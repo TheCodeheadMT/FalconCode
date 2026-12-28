@@ -193,6 +193,10 @@ span.CodeMirror-matchingbracket{color:#fff!important;background:#3a4a5e}
 .ach{list-style:none;display:grid;gap:12px}
 .ach li{color:var(--muted)}.ach li.got strong{color:var(--accent)}
 .ach strong{display:block;color:var(--text);font-weight:600}
+.paint label{display:grid;grid-template-columns:56px 1fr auto;gap:14px;align-items:center;cursor:pointer}
+.paint input{width:56px;height:44px;padding:3px;background:var(--panel-2);border:1px solid var(--border-control);border-radius:var(--r);cursor:pointer}
+.paint input::-webkit-color-swatch-wrapper{padding:0}.paint input::-webkit-color-swatch{border:0;border-radius:3px}.paint input::-moz-color-swatch{border:0;border-radius:3px}
+.paint small{display:block;color:var(--muted);font-size:14px}.paint code{color:var(--muted);font-size:14px}
 .swatches{display:flex;gap:10px;flex-wrap:wrap}
 .swatches button{width:44px;height:44px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--border-control);cursor:pointer}
 .swatches button[aria-pressed=true]{box-shadow:0 0 0 3px var(--text)}

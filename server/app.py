@@ -414,6 +414,7 @@ def equip(body: Item, user=Depends(cadet), con=Depends(get_con)):
 
 
 HEX = r"^#[0-9a-fA-F]{6}$"
+PAINT = r"^(#[0-9a-fA-F]{6})?$"
 
 
 class Avatar(BaseModel):
@@ -426,6 +427,10 @@ class Avatar(BaseModel):
     mission: str = Field("", pattern="^(|air|space|cyber)$")
     aircraft: str = CRAFTS["air"]["options"][0]["id"]
     satellite: str = CRAFTS["space"]["options"][0]["id"]
+    # Aircraft paint. Empty means the factory color.
+    primary: str = Field("", pattern=PAINT)
+    secondary: str = Field("", pattern=PAINT)
+    accent: str = Field("", pattern=PAINT)
 
 
 @app.post("/api/avatar")

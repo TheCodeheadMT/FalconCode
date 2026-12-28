@@ -11,10 +11,11 @@ export const smooth = (keys, n) => {               // Catmull-Rom through rows o
 export const sheet = (s, paths, close = false) => B.MeshBuilder.CreateRibbon('sheet', { pathArray: paths, closePath: close, sideOrientation: B.Mesh.DOUBLESIDE }, s.scene);
 
 // An airframe skin: panel seams, sawtooth access doors, fasteners and light wear, plus a matching height map.
-export function hull(s, base, seam, { gloss = 0.46, camo } = {}) {
+// Each slot keeps one material. A new color repaints it in place, so the aircraft is not rebuilt.
+export function hull(s, slot, base, camo) {
   s.hulls ??= {};
-  const key = base + seam + camo;
-  if (s.hulls[key]) return s.hulls[key];
+  const key = base + camo, had = s.hulls[slot];
+  if (had?.paintKey === key) return had;
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, S = 1024;
   const lines = [], doors = [];
   for (let i = 0; i < 9; i++) lines.push([0, (i + 0.2 + rnd() * 0.5) * 114, S, null]);
@@ -29,17 +30,19 @@ export function hull(s, base, seam, { gloss = 0.46, camo } = {}) {
     }
     g.fillStyle = rivet; for (const [x, y, w, h] of lines) for (let t = 8; t < (h || w); t += 15) g.fillRect(h ? x + 4 : x + t, h ? y + t : y + 4, 1.2, 1.2);
   };
-  const albedo = s.painted(S, S, (g) => {
-    g.fillStyle = base; g.fillRect(0, 0, S, S);
+  const [r, gr, b] = [1, 3, 5].map((i) => parseInt(base.slice(i, i + 2), 16)), dark = 0.3 * r + 0.59 * gr + 0.11 * b < 60;   // seams must show on dark paint too
+  const draw = (g) => {
+    g.globalAlpha = 1; g.fillStyle = base; g.fillRect(0, 0, S, S);
     if (camo) { g.fillStyle = camo; for (let i = 0; i < 15; i++) { const x = rnd() * S, y = rnd() * S, r = 80 + rnd() * 130; g.beginPath(); for (let k = 0; k < 6; k++) { const a = k * 1.047 + rnd() * 0.7; g.lineTo(x + r * Math.cos(a), y + r * 0.7 * Math.sin(a)); } g.fill(); } }
     for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '10,14,18' : '235,240,245'},${rnd() * 0.03})`; g.fillRect(rnd() * S, rnd() * S, 30 + rnd() * 100, 6 + rnd() * 30); }
-    g.globalAlpha = 0.6; paint(g, seam, 'rgba(255,255,255,.035)', 'rgba(15,20,25,.25)'); g.globalAlpha = 1;
-  });
-  const bump = s.relief(S, (g) => { g.fillStyle = '#999'; g.fillRect(0, 0, S, S); paint(g, '#333', '#a6a6a6', '#707070'); });
-  const m = new B.PBRMaterial(key, s.scene);
-  m.albedoTexture = albedo; m.bumpTexture = bump; m.metallic = 0.35; m.roughness = gloss; m.backFaceCulling = false; m.twoSidedLighting = true;
+    paint(g, dark ? 'rgba(255,255,255,.16)' : 'rgba(10,16,22,.22)', 'rgba(255,255,255,.02)', 'rgba(15,20,25,.15)');
+  };
+  if (had) { draw(had.albedoTexture.getContext()); had.albedoTexture.update(); had.paintKey = key; return had; }
+  s.seams ??= s.relief(S, (g) => { g.fillStyle = '#999'; g.fillRect(0, 0, S, S); paint(g, '#333', '#a6a6a6', '#707070'); });
+  const m = new B.PBRMaterial('hull-' + slot, s.scene); m.paintKey = key;
+  m.albedoTexture = s.painted(S, S, draw); m.bumpTexture = s.seams; m.metallic = 0.35; m.roughness = 0.46; m.backFaceCulling = false; m.twoSidedLighting = true;
   m.clearCoat.isEnabled = true; m.clearCoat.intensity = 0.25; m.clearCoat.roughness = 0.35;
-  return (s.hulls[key] = m);
+  return (s.hulls[slot] = m);
 }
 
 // A smooth wing. Corners: root front, root back, tip front, tip back. t0 and t1 are thickness.

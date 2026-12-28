@@ -172,3 +172,14 @@ def test_overview_filters_by_lesson(world):
     o = c.get("/api/instructor/overview?lesson=12").json()
     assert [f["tag"] for f in o["focus"]] == ["boundary"] and {t["lesson"] for t in o["table"]} == {12}
     assert c.get("/api/instructor/overview?lesson=11").json()["focus"] == []
+
+def test_aircraft_colors_are_saved_and_checked(world):
+    c = sign_in(world)
+    base = dict(helmet="#e7ebef", stripe="#ff8a3d", skin="#b98262", visor="visor-smoke", suit="suit-sage")
+    mine = dict(primary="#112233", secondary="#ABCDEF", accent="#ff0000")
+    got = c.post("/api/avatar", json={**base, **mine}).json()["state"]["avatar"]
+    assert {k: got[k] for k in mine} == mine
+    assert c.get("/api/me").json()["avatar"]["accent"] == "#ff0000"
+    assert c.post("/api/avatar", json=base).json()["state"]["avatar"]["primary"] == ""      # back to factory colors
+    for bad in ("red", "#12345", "url(x)", "#1122334"):
+        assert c.post("/api/avatar", json={**base, "primary": bad}).status_code == 422

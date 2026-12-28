@@ -1,12 +1,24 @@
 // The three aircraft. Each one takes the same five upgrades.
 import { B, V, arch, bodyShell, foil, hull, pair, sheet, smooth, tube } from './shapes.js';
 
+/** The colors in use: the cadet's choice, or the factory color where they have not chosen one. */
+export function paintOf(look, camo) {
+  const f = camo ? ['#7f95a6', '#33475a'] : ['#8b949c', '#626c75'];
+  return { primary: look.primary || f[0], secondary: look.secondary || f[1], accent: look.accent || '#ff8a3d' };
+}
+/** Paint the aircraft. Safe to call on every move of a color picker. */
+export function coat(s) {
+  const camo = s.gear.has('air-paint'), c = paintOf(s.look, camo);
+  const skin = hull(s, 'primary', c.primary, camo ? c.secondary : ''), second = hull(s, 'secondary', c.secondary, '');
+  const trim = (s.hulls.accent ??= Object.assign(new B.PBRMaterial('hull-accent', s.scene), { metallic: 0.2, roughness: 0.5, backFaceCulling: false, twoSidedLighting: true }));
+  trim.albedoColor = B.Color3.FromHexString(c.accent).toLinearSpace();
+  return { skin, belly: second, second, trim };
+}
 function kit(s) {
-  const paint = s.gear.has('air-paint');
   if (!s.glass) { const m = (s.glass = new B.PBRMaterial('glass', s.scene)); m.albedoColor = B.Color3.FromHexString('#7a5318').toLinearSpace(); m.metallic = 0.65; m.roughness = 0.05; m.alpha = 0.72; m.backFaceCulling = false; m.clearCoat.isEnabled = true; }
   return {
-    skin: paint ? hull(s, '#7f95a6', '#4d5f6e', { camo: '#33475a' }) : hull(s, '#8b949c', '#5f6870'), belly: paint ? hull(s, '#9db0be', '#6c7f8d') : hull(s, '#79828a', '#525b63'),
-    edge: s.mat('#4c555d', 0.4, 0.5), hot: s.mat('#5b5450', 0.95, 0.3), black: s.mat('#0a0c0f', 0.1, 0.9), trim: s.mat('#ff8a3d', 0.2, 0.5), metal: s.mat('#c4cbd1', 0.85, 0.3), white: s.mat('#a9b0b6', 0.2, 0.5),
+    ...coat(s),
+    edge: s.mat('#4c555d', 0.4, 0.5), hot: s.mat('#5b5450', 0.95, 0.3), black: s.mat('#0a0c0f', 0.1, 0.9), metal: s.mat('#c4cbd1', 0.85, 0.3), white: s.mat('#a9b0b6', 0.2, 0.5),
     tyre: s.mat('#14171a', 0.05, 0.85), lit: s.mat('#66f0b6', 0, 1, 2),
   };
 }
@@ -46,7 +58,7 @@ const canopy = (s, j, m, rows, base, bows) => {
 };
 
 export function fighter(s, j, w) {
-  const g = s.gear, m = kit(s), { skin, belly, edge, black, trim, metal } = m;
+  const g = s.gear, m = kit(s), { skin, belly, second, edge, black, trim, metal } = m;
   // Body rows: z, half width at the chine, top, bottom, chine height, top fullness
   bodyShell(s, j, skin, belly, [[6.3, 0.015, 0.01, -0.01, 0, 1.3], [5.6, 0.2, 0.14, -0.09, 0.01, 1.4], [4.6, 0.42, 0.29, -0.2, 0.02, 1.5], [3.4, 0.62, 0.42, -0.32, 0.03, 1.6], [2.2, 0.95, 0.5, -0.42, 0.03, 1.35], [1.0, 1.5, 0.55, -0.5, 0.02, 1.15], [-0.4, 1.85, 0.56, -0.5, 0.01, 1.15], [-1.9, 1.85, 0.52, -0.46, 0, 1.2], [-3.2, 1.6, 0.42, -0.36, 0, 1.3], [-4.3, 1.28, 0.3, -0.26, 0, 1.6], [-4.9, 1.12, 0.22, -0.2, 0, 1.8]]);
   canopy(s, j, m, [[4.35, 0.02, 0.28], [3.9, 0.2, 0.5], [3.2, 0.32, 0.76], [2.4, 0.36, 0.86], [1.5, 0.31, 0.8], [0.7, 0.2, 0.68], [0.0, 0.04, 0.55]], 0.28, [13]);
@@ -59,10 +71,10 @@ export function fighter(s, j, w) {
     s.put(s.faces(lip(0.88, 1.9).map((p) => p.asArray()), [[0, 1, 2], [0, 2, 3]]), j, black);
   }
   pair(s, j, skin, [1.45, 0.02, 0.9], [1.5, 0.0, -3.3], [5.1, -0.06, -2.15], [5.1, -0.06, -2.95], 0.3, 0.06);
-  pair(s, j, edge, [1.6, 0.02, 0.84], [1.6, 0.02, 0.62], [5.12, -0.06, -2.1], [5.12, -0.06, -2.24], 0.07, 0.03);
-  pair(s, j, edge, [2.3, 0.0, -2.72], [2.3, -0.02, -3.27], [4.3, -0.04, -2.62], [4.3, -0.05, -3.02], 0.1, 0.05);
+  pair(s, j, second, [1.6, 0.02, 0.84], [1.6, 0.02, 0.62], [5.12, -0.06, -2.1], [5.12, -0.06, -2.24], 0.07, 0.03);
+  pair(s, j, second, [2.3, 0.0, -2.72], [2.3, -0.02, -3.27], [4.3, -0.04, -2.62], [4.3, -0.05, -3.02], 0.1, 0.05);
   pair(s, j, skin, [1.12, 0.02, -3.5], [1.12, 0.02, -5.1], [3.0, -0.04, -5.0], [3.0, -0.04, -5.65], 0.13, 0.04);
-  pair(s, j, skin, [0.98, 0.3, -2.2], [1.02, 0.24, -4.2], [1.95, 1.85, -3.9], [1.95, 1.85, -4.75], 0.16, 0.05);
+  pair(s, j, second, [0.98, 0.3, -2.2], [1.02, 0.24, -4.2], [1.95, 1.85, -3.9], [1.95, 1.85, -4.75], 0.16, 0.05);
   pair(s, j, trim, [1.84, 1.68, -3.68], [1.84, 1.68, -4.72], [1.96, 1.87, -3.92], [1.96, 1.87, -4.77], 0.075, 0.055);
   const big = g.has('air-engines');
   for (const k of [1, -1]) {
@@ -75,7 +87,7 @@ export function fighter(s, j, w) {
   gear(s, j, m, [[0, 3.1, 0.25], [1.25, -1.5, 0.37], [-1.25, -1.5, 0.37]]); lamps(s, j, 5.13, -0.05, -2.5);
   if (g.has('air-tanks')) for (const k of [1, -1]) tank(s, j, m, [k * 2.7, -0.52, -0.9]);
   if (g.has('air-avionics')) {
-    s.put(sheet(s, smooth([[0.3, 0.02, 0.56], [-0.5, 0.17, 0.74], [-1.8, 0.16, 0.72], [-3.1, 0.03, 0.5]], 20).map((r) => arch(r, 12))), j, edge);
+    s.put(sheet(s, smooth([[0.3, 0.02, 0.56], [-0.5, 0.17, 0.74], [-1.8, 0.16, 0.72], [-3.1, 0.03, 0.5]], 20).map((r) => arch(r, 12))), j, second);
     s.put(s.cyl(1.1, 0.015, 0.05), j, metal, [0, 0, 6.75], [Math.PI / 2, 0, 0]);
     for (const x of [-0.13, 0, 0.13]) s.put(s.box(0.1, 0.09, 0.02), j, m.lit, [x, 0.57, 3.2], [-0.4, 0, 0]);
     for (const k of [1, -1]) s.put(s.box(0.5, 0.012, 0.06), j, s.mat('#a5ffd8', 0, 1, 1.6), [k * 0.42, 0.2, 4.35], [0, k * -0.2, k * -0.45]);
@@ -84,19 +96,19 @@ export function fighter(s, j, w) {
 }
 
 export function helicopter(s, j, w) {
-  const g = s.gear, m = kit(s), { skin, belly, edge, black, trim, metal } = m, big = g.has('air-engines');
+  const g = s.gear, m = kit(s), { skin, belly, second, edge, black, trim, metal } = m, big = g.has('air-engines');
   bodyShell(s, j, skin, belly, [[3.75, 0.03, 0.03, -0.12, -0.05, 1.6], [3.3, 0.3, 0.16, -0.36, -0.06, 1.7], [2.4, 0.56, 0.36, -0.6, -0.05, 1.7], [1.2, 0.72, 0.6, -0.72, -0.02, 1.5], [0, 0.78, 0.74, -0.72, 0.02, 1.5], [-1.2, 0.7, 0.72, -0.56, 0.08, 1.5], [-2.3, 0.42, 0.55, -0.16, 0.18, 1.6], [-3.6, 0.23, 0.46, 0.04, 0.24, 1.8], [-5.0, 0.17, 0.42, 0.1, 0.26, 1.9], [-5.7, 0.1, 0.4, 0.14, 0.27, 2]]);
   canopy(s, j, m, [[3.1, 0.04, 0.1], [2.75, 0.32, 0.42], [2.2, 0.45, 0.74], [1.6, 0.5, 0.98], [1.0, 0.5, 1.1], [0.5, 0.42, 1.0], [0.1, 0.2, 0.8]], 0.08, [9, 16]);
   for (const [z, y] of [[2.1, 0.2], [1.1, 0.42]]) { s.put(s.box(0.6, 0.24, 0.8), j, black, [0, y, z]); s.put(s.box(0.32, 0.5, 0.12), j, s.mat('#2b3138', 0.2, 0.7), [0, y + 0.22, z - 0.3], [-0.2, 0, 0]); }
   // Engines beside the mast, then the rotor
   for (const k of [1, -1]) {
     const x = k * 0.62, q = big ? 1.25 : 1;
-    s.put(tube(s, [[x, 0.74, 0.55], [x, 0.78, 0], [x, 0.76, -0.9], [k * 0.7, 0.72, -1.5]], [0.21 * q, 0.27 * q, 0.25 * q, 0.17 * q], 22), j, skin);
+    s.put(tube(s, [[x, 0.74, 0.55], [x, 0.78, 0], [x, 0.76, -0.9], [k * 0.7, 0.72, -1.5]], [0.21 * q, 0.27 * q, 0.25 * q, 0.17 * q], 22), j, second);
     s.put(s.ring(0.42 * q, 0.05, 28), j, edge, [x, 0.74, 0.56], [Math.PI / 2, 0, 0]); s.put(s.ball(0.3 * q, 20), j, black, [x, 0.74, 0.52]);
     s.put(s.cyl(0.35, 0.3 * q, 0.36 * q, 24), j, m.hot, [k * 0.71, 0.72, -1.6], [-Math.PI / 2, 0, 0]);
     flame(s, w, j, [k * 0.72, 0.72, -1.8], 0.14 * q, 1.1, big, false);
   }
-  s.put(sheet(s, smooth([[0.7, 0.03, 0.7], [0.3, 0.28, 1.02], [-0.5, 0.32, 1.08], [-1.5, 0.2, 0.9], [-2.3, 0.04, 0.6]], 18).map((r) => arch(r, 14, 0.6))), j, edge);
+  s.put(sheet(s, smooth([[0.7, 0.03, 0.7], [0.3, 0.28, 1.02], [-0.5, 0.32, 1.08], [-1.5, 0.2, 0.9], [-2.3, 0.04, 0.6]], 18).map((r) => arch(r, 14, 0.6))), j, second);
   s.put(s.cyl(0.62, 0.15, 0.24), j, metal, [0, 1.28, -0.3]);
   const rotor = (w.rotor = new B.TransformNode('rotor', s.scene)); rotor.parent = j; rotor.position.set(0, 1.58, -0.3);
   s.put(s.cyl(0.16, 0.34, 0.46, 28), rotor, metal); s.put(s.cyl(0.05, 0.62, 0.62, 28), rotor, edge, [0, -0.06, 0]);
@@ -107,8 +119,8 @@ export function helicopter(s, j, w) {
     s.put(foil(s, [4.35, -0.07, 0.17], [4.35, -0.05, -0.19], [4.8, -0.11, -0.12], [4.8, -0.1, -0.27], 0.12, 0.06), arm, trim);
   }
   // Tail: a swept fin with an enclosed fan
-  s.put(foil(s, [0, 0.3, -4.7], [0, 0.3, -6.1], [0, 1.75, -6.0], [0, 1.75, -6.6], 0.5, 0.25), j, skin); s.put(foil(s, [0, 1.55, -5.84], [0, 1.55, -6.54], [0, 1.77, -6.02], [0, 1.77, -6.61], 0.3, 0.24), j, trim);
-  s.put(s.ring(1.12, 0.17, 44), j, skin, [0, 0.42, -5.75], [0, 0, Math.PI / 2]); s.put(s.cyl(0.1, 0.98, 0.98, 36), j, black, [0, 0.42, -5.75], [0, 0, Math.PI / 2]);
+  s.put(foil(s, [0, 0.3, -4.7], [0, 0.3, -6.1], [0, 1.75, -6.0], [0, 1.75, -6.6], 0.5, 0.25), j, second); s.put(foil(s, [0, 1.55, -5.84], [0, 1.55, -6.54], [0, 1.77, -6.02], [0, 1.77, -6.61], 0.3, 0.24), j, trim);
+  s.put(s.ring(1.12, 0.17, 44), j, second, [0, 0.42, -5.75], [0, 0, Math.PI / 2]); s.put(s.cyl(0.1, 0.98, 0.98, 36), j, black, [0, 0.42, -5.75], [0, 0, Math.PI / 2]);
   const fan = (w.fan = new B.TransformNode('fan', s.scene)); fan.parent = j; fan.position.set(0.07, 0.42, -5.75);
   for (let i = 0; i < 9; i++) { const a = i * 0.69813; s.put(s.box(0.03, 0.36, 0.09), fan, metal, [0, 0.28 * Math.cos(a), 0.28 * Math.sin(a)], [a, 0, 0]); } s.put(s.cyl(0.06, 0.2), fan, edge, null, [0, 0, Math.PI / 2]);
   pair(s, j, skin, [0.14, 0.32, -4.3], [0.14, 0.32, -4.95], [1.35, 0.32, -4.6], [1.35, 0.32, -5.0], 0.26, 0.16); pair(s, j, trim, [1.33, 0.32, -4.58], [1.33, 0.32, -5.0], [1.4, 0.5, -4.7], [1.4, 0.5, -5.04], 0.16, 0.1);
@@ -126,7 +138,7 @@ export function helicopter(s, j, w) {
 }
 
 export function bomber(s, j, w) {
-  const g = s.gear, m = kit(s), { skin, belly, edge, black, trim, metal } = m, big = g.has('air-engines'), H = 6.6;
+  const g = s.gear, m = kit(s), { skin, belly, second, edge, black, trim, metal } = m, big = g.has('air-engines'), H = 6.6;
   const front = (x) => 4.4 - 0.74 * (Math.sqrt(x * x + 0.16) - 0.4), back = (x) => { const a = Math.abs(x); return a < 2.7 ? -2.9 + (a / 2.7) * 2.2 : -0.7 - ((a - 2.7) / (H - 2.7)) * 1.2; };
   const prof = (c) => 10 * (0.2969 * Math.sqrt(c) - 0.126 * c - 0.3516 * c * c + 0.2843 * c ** 3 - 0.1036 * c ** 4);
   const thick = (x, up) => { const q = 1 - Math.abs(x) / H; return up ? 0.05 + 0.26 * q + 0.56 * Math.exp(-((x / 1.15) ** 2)) : 0.05 + 0.2 * q + 0.24 * Math.exp(-((x / 1.7) ** 2)); };
@@ -138,10 +150,10 @@ export function bomber(s, j, w) {
   // Cockpit windows, control surfaces and wingtip bands
   for (const k of [1, -1]) {
     patch(k * 0.03, k * 0.36, 0.085, 0.15, s.glass); patch(k * 0.41, k * 0.72, 0.09, 0.15, s.glass); patch(k * 0.03, k * 0.72, 0.082, 0.153, black, 0.006);
-    patch(k * 3.0, k * 4.4, 0.85, 0.99, edge, 0.006); patch(k * 4.5, k * 6.1, 0.82, 0.99, edge, 0.006); patch(k * 6.3, k * 6.58, 0.02, 0.98, trim, 0.006);
+    patch(k * 3.0, k * 4.4, 0.85, 0.99, second, 0.006); patch(k * 4.5, k * 6.1, 0.82, 0.99, second, 0.006); patch(k * 6.3, k * 6.58, 0.02, 0.98, trim, 0.006);
     // Engines sit on top, with raised intakes and flat exhausts
     const cx = k * 1.55, hi = big ? 0.46 : 0.34, wd = big ? 0.58 : 0.5, zs = [2.05, 1.7, 1.1, 0.4, -0.3, -0.9, -1.3], up = [0.8, 1, 1.05, 0.95, 0.7, 0.35, 0.05];
-    s.put(sheet(s, zs.map((z, i) => Array.from({ length: 19 }, (_, q) => { const a = (Math.PI * q) / 18, x = cx + wd * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.7; return V(x, over(x, z) - 0.03 + hi * up[i] * Math.sin(a) ** 0.8, z + 0.12 * Math.sin(a)); }))), j, skin);
+    s.put(sheet(s, zs.map((z, i) => Array.from({ length: 19 }, (_, q) => { const a = (Math.PI * q) / 18, x = cx + wd * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.7; return V(x, over(x, z) - 0.03 + hi * up[i] * Math.sin(a) ** 0.8, z + 0.12 * Math.sin(a)); }))), j, second);
     s.put(sheet(s, [0, 1].map((e) => Array.from({ length: 19 }, (_, q) => { const a = (Math.PI * q) / 18, x = cx + (wd - 0.05) * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.7; return V(x, over(x, 1.95) - 0.03 + e * (hi * 0.8 - 0.05) * Math.sin(a) ** 0.8, 1.95); }))), j, black);
     patch(cx - 0.42, cx + 0.42, 0.8, 0.97, m.hot, 0.012); patch(cx - 0.34, cx + 0.34, 0.83, 0.93, big ? s.mat('#ff8a3a', 0, 1, 1.1) : black, 0.02);
     const slot = new B.TransformNode('slot', s.scene); slot.parent = j; slot.position.set(cx, 0.1, back(1.55) + 0.05); slot.scaling.set(1.9, 0.4, 1); flame(s, w, slot, [0, 0, 0], big ? 0.24 : 0.18, 2.4, big, false);

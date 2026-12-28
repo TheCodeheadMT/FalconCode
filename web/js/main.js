@@ -1,5 +1,6 @@
 import { h, api, toast, sound } from './ui.js';
 import { Stage } from './stage.js';
+import { paintOf } from './aircraft.js';
 import { python } from './python.js';
 import * as arcade from './games.js';
 import * as rounds from './rounds.js';
@@ -33,7 +34,7 @@ const missionDone = (k) => blocksOf(k).every((b) => !nextIn(b));
 const nextUp = (k) => { const q = [k, ...Object.keys(X.missions).filter((m) => m !== k)].find((m) => nextOf(m)); return q && { k: q, step: nextOf(q) }; };
 const nextButton = (k) => { const n = nextUp(k); return n && h('a', { class: 'btn primary', href: linkTo(n.step) }, `${n.k === k ? 'Start next' : `Start ${X.missions[n.k].name}`}: ${n.step.title}`); };
 // Everything the avatar endpoint stores, with defaults for a cadet who has not saved a look yet.
-const look = () => ({ helmet: '#e7ebef', stripe: '#ff8a3d', skin: '#b98262', visor: 'visor-smoke', suit: 'suit-sage', unit: 'bolt', mission: '', aircraft: 'fighter', satellite: 'recon', ...S.avatar });
+const look = () => ({ helmet: '#e7ebef', stripe: '#ff8a3d', skin: '#b98262', visor: 'visor-smoke', suit: 'suit-sage', unit: 'bolt', mission: '', aircraft: 'fighter', satellite: 'recon', primary: '', secondary: '', accent: '', ...S.avatar });
 const craftOf = (k) => { const c = X.crafts[k]; return c && c.options.find((o) => o.id === look()[c.part]); };
 function craftPicker(k, after) {
   const c = X.crafts[k]; if (!c) return null;
@@ -41,6 +42,20 @@ function craftPicker(k, after) {
   return h('div', { class: 'group', 'data-part': c.part }, h('h2', {}, c.title), h('div', { class: 'seg', role: 'group', 'aria-label': c.title }, c.options.map((o) => h('button', { 'aria-pressed': String(o === on), title: o.name,
     onclick: () => act(async () => { apply(await api('avatar', { ...look(), [c.part]: o.id })); stage.show(k, true); after(); app.querySelector(`[data-part="${c.part}"] [aria-pressed=true]`)?.focus(); }) }, o.short))),
     h('p', { class: 'muted' }, h('b', {}, on.name + '. '), on.text));
+}
+// Three color selectors. The aircraft repaints while a cadet drags, and saves when they finish.
+function paintPicker() {
+  const now = () => paintOf(look(), stage.gear.has('air-paint')), boxes = {};
+  const save = (colors) => act(async () => { apply(await api('avatar', { ...look(), ...colors })); sync(); });
+  const row = (part, name, where) => {
+    const pick = h('input', { type: 'color', 'aria-describedby': 'paint-' + part, oninput: () => { code.textContent = pick.value; stage.paint({ [part]: pick.value }); }, onchange: () => save({ [part]: pick.value }) }), code = h('code', {});
+    boxes[part] = [pick, code];
+    return h('label', {}, pick, h('span', {}, h('b', {}, name), h('small', { id: 'paint-' + part }, where)), code);
+  };
+  const reset = h('button', { class: 'btn small', onclick: () => { save({ primary: '', secondary: '', accent: '' }); boxes.primary[0].focus(); } }, 'Use factory colors');
+  const sync = () => { for (const [part, c] of Object.entries(now())) { boxes[part][0].value = c; boxes[part][1].textContent = c; } reset.hidden = !['primary', 'secondary', 'accent'].some((q) => look()[q]); };
+  const el = h('div', { class: 'group paint' }, h('h2', {}, 'Paint'), row('primary', 'Primary', 'Top and wings'), row('secondary', 'Secondary', 'Underside, tail and camouflage'), row('accent', 'Accent', 'Tips and markings'), h('div', {}, reset));
+  sync(); return el;
 }
 let map = null;
 const mapFor = (k) => (map = k === 'cyber' ? accessMap(X.networks, X.home, (n) => stage.levelOf(n), Object.fromEntries(X.shop.map((i) => [i.id, i.name]))) : null);
@@ -279,7 +294,7 @@ function hangar() {
   const redraw = (id) => { hangar(); app.querySelector(`[data-id="${id}"] button`)?.focus(); };
   show(topbar('hangar'), h('main', { class: 'dock' },
     h('div', { class: 'seg', role: 'group', 'aria-label': 'System' }, Object.entries(X.missions).map(([q, v]) => h('button', { 'aria-pressed': String(q === k), onclick: () => { store.set('mission', q); outfit(); hangar(); app.querySelector('.seg [aria-pressed=true]').focus(); } }, v.name))),
-    h('div', { class: 'group' }, h('h1', {}, X.missions[k].system.split(',')[0].replace('The ', '')), !X.crafts[k] && h('p', { class: 'muted' }, 'Point at an upgrade to preview it.')), craftPicker(k, hangar),
+    h('div', { class: 'group' }, h('h1', {}, X.missions[k].system.split(',')[0].replace('The ', '')), !X.crafts[k] && h('p', { class: 'muted' }, 'Point at an upgrade to preview it.')), craftPicker(k, hangar), k === 'air' && paintPicker(),
     X.crafts[k] && h('div', {}, h('h2', { style: 'font-size:20px' }, 'Upgrades'), h('p', { class: 'muted' }, `Point at one to preview it. Upgrades fit every ${X.crafts[k].part}.`)),
     h('ul', { class: 'items', onmouseleave: () => outfit() }, X.shop.filter((i) => i.group === k).map((i, at, all2) => {
       const n = lessonOf(i), head = at === 0 || lessonOf(all2[at - 1]) !== n;

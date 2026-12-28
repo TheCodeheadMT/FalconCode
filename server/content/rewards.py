@@ -25,7 +25,7 @@ SHOP = [
     _i("air-avionics", "air", "Avionics suite", 80, "air-11-2", "A lit cockpit, a sensor dome and a nose probe."),
     _i("air-engines", "air", "High-output engines", 110, "air-11-3", "Larger engines with a visible exhaust glow."),
     _i("air-targeting", "air", "Targeting computer", 130, "air-11-4", "Missiles under the wings and a sensor ball.", "One extra shield in Scramble.", "scramble"),
-    _i("air-paint", "air", "Aggressor paint", 90, "air-11-game", "A splinter camouflage pattern."),
+    _i("air-paint", "air", "Aggressor paint", 90, "air-11-game", "Splinter camouflage in your primary and secondary colors."),
     _i("air-radar", "air", "Ground radar", 90, "air-12-2", "A radar with a turning dish beside the pad.", "Forgives one miss in Sentry.", "sentry"),
     _i("air-turrets", "air", "Point defense", 120, "air-12-game", "Two turrets that watch the hangar door."),
     _i("air-table", "air", "Mission hologram", 100, "air-13-2", "A table with a live 3D map of the range.", "Forgives one miss in Assembly line.", "relay"),

@@ -2,6 +2,7 @@
 import * as air from './world-air.js';
 import * as space from './world-space.js';
 import * as cyber from './world-cyber.js';
+import { coat } from './aircraft.js';
 const WORLDS = { air, space, cyber };
 const B = window.BABYLON;
 const V = (x, y, z) => new B.Vector3(x, y, z);
@@ -14,7 +15,7 @@ const VIEWS = {
   cyber: { a: 0.9, b: 1.33, r: 17, t: [0, 2.35, 0], lim: [null, null, 0.6, 1.5, 9, 22] },
 };
 
-const LOOK = { helmet: '#e7ebef', stripe: '#ff8a3d', skin: '#b98262', visor: 'visor-smoke', suit: 'suit-sage', unit: 'bolt', mission: '', aircraft: 'fighter', satellite: 'recon' };
+const LOOK = { helmet: '#e7ebef', stripe: '#ff8a3d', skin: '#b98262', visor: 'visor-smoke', suit: 'suit-sage', unit: 'bolt', mission: '', aircraft: 'fighter', satellite: 'recon', primary: '', secondary: '', accent: '' };
 const SIZE = { air: { helicopter: 0.94, bomber: 1.12 } };   // how far back the camera stands for each craft
 
 export class Stage {
@@ -251,12 +252,17 @@ export class Stage {
   levelOf(net) { return this.gear.has(net.needs) || this.opened?.has(net.needs) ? 'access' : this.gear.has('cyber-scanner') || this.opened?.has('cyber-scanner') ? 'located' : 'unknown'; }
 
   outfit(gear, look, ident = this.ident, opened = this.opened) {
-    const sig = JSON.stringify([[...gear].sort(), look, ident, [...(opened || [])].sort()]);
+    const { primary, secondary, accent, ...shape } = look || {};   // paint does not change any shape
+    this.paint({ primary, secondary, accent });
+    const sig = JSON.stringify([[...gear].sort(), shape, ident, [...(opened || [])].sort()]);
     if (sig === this.sig) return;
     this.sig = sig; this.gear = gear; this.ident = ident; this.opened = opened;
     this.look = { ...LOOK, ...look };
     if (this.ok) for (const w of Object.keys(this.worlds)) this.dress(w);
   }
+
+  // Show new aircraft colors at once, without rebuilding anything.
+  paint(colors) { Object.assign(this.look, colors); if (this.ok && this.worlds?.air) coat(this); }
 
   celebrate() { this.boost = 1.3; }
   hold(on) { this.held = on; }
