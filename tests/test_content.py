@@ -74,6 +74,27 @@ def test_content_is_complete(ch):
     ("cyber-14-1", BY["cyber-14-1"]["starter"]["guided"], "off_by_one"),
     ("cyber-14-2", BY["cyber-14-2"]["starter"]["guided"], "off_by_one"),
     ("cyber-14-3", BY["cyber-14-3"]["starter"]["guided"], "loop_filter"),
+] + [(k, BY[k]["starter"]["guided"], v) for k, v in {
+    "air-17-1": "index_base", "air-17-2": "append_result", "air-17-3": "list_length", "air-17-4": "row_col",
+    "space-17-1": "index_base", "space-17-2": "list_method", "space-17-3": "list_method", "space-17-4": "table_index",
+    "cyber-17-1": "not_a_list", "cyber-17-2": "list_method", "cyber-17-3": "type_conversion", "cyber-17-4": "row_col",
+    "air-18-1": "read_vs_readlines", "air-18-2": "file_mode", "air-18-3": "write_str", "air-18-4": "split_field",
+    "space-18-1": "read_vs_readlines", "space-18-2": "file_mode", "space-18-3": "newline", "space-18-4": "split_field",
+    "cyber-18-1": "too_many_inputs", "cyber-18-2": "file_closed", "cyber-18-3": "file_mode", "cyber-18-4": "type_conversion",
+    "air-19-1": "off_by_one", "air-19-2": "loop_filter", "air-19-3": "accumulator_reset", "air-19-4": "nested_break",
+    "space-19-1": "range_step", "space-19-2": "loop_item", "space-19-3": "bad_start", "space-19-4": "nested_ranges",
+    "cyber-19-1": "range_args", "cyber-19-2": "item_vs_index", "cyber-19-3": "compound", "cyber-19-4": "nested_count",
+    "air-20-1": "line_break", "air-20-2": "type_conversion", "air-20-3": "open_in_loop", "air-20-4": "loop_characters",
+    "space-20-1": "header_row", "space-20-2": "newline", "space-20-3": "split_field", "space-20-4": "file_mode",
+    "cyber-20-1": "split_field", "cyber-20-2": "type_conversion", "cyber-20-3": "line_break", "cyber-20-4": "related_field",
+    "air-21-1": "accumulator_reset", "air-21-2": "build_rows", "air-21-3": "search_else", "air-21-4": "early_return",
+    "space-21-1": "type_conversion", "space-21-2": "build_rows", "space-21-3": "collect", "space-21-4": "uses_global",
+    "cyber-21-1": "header_row", "cyber-21-2": "row_col", "cyber-21-3": "print_vs_return", "cyber-21-4": "early_return",
+}.items()] + [
+    ("air-18-2", 'e = input()\nb = open("logbook.txt", "a")\nb.write(e + "\\n")', "not_closed"),
+    ("air-18-1", 'f = open("sortie.txt")', "file_name"),
+    ("air-18-2", "e = input()", "not_written"),
+    ("cyber-17-3", 'n = int(input())\na = ["login", "upload", "scan", "reset"]\nprint(a[n], a[4])', "index_range"),
 ])
 def test_common_mistakes_are_named(cid, code, tag):
     assert H.grade(code, BY[cid])["tag"] == tag
@@ -100,7 +121,9 @@ def test_hints_lead_to_a_working_answer(ch):
     assert len(nudges) >= 3 and all(isinstance(x, str) for x in nudges) and isinstance(ch["task"], list)
     code = last["code"]
     n = CHALLENGES[ch["id"]][1]
-    if n and n > 11:                     # later lessons: the block goes under the lines that read input
+    if n and n > 14:                     # these lessons show the whole program
+        assert code + "\n" == ch["solution"]
+    elif n and n > 11:                     # later lessons: the block goes under the lines that read input
         top = []
         for x in ch["starter"]["guided"].splitlines():
             if x.strip() and "input(" not in x: break
@@ -134,3 +157,31 @@ def test_a_silent_endless_loop_stops_and_shows_its_line():
 def test_memory_shows_how_a_variable_changed():
     r = H.run_once("n = 0\nwhile n < 3:\n    n += 1")
     assert r["memory"] == [{"name": "n", "type": "int", "value": "3", "past": ["0", "1", "2"]}]
+
+def test_pretend_files_behave_like_real_ones(tmp_path, monkeypatch):
+    """Run the same programs on real files and on the harness's pretend ones."""
+    programs = ['f=open("a.txt")\nprint(f.read())\nf.close()', 'f=open("a.txt")\nprint(f.readlines())\nf.close()', 'f=open("a.txt")\nprint(repr(f.readline()), repr(f.readline()))\nf.close()',
+                'with open("a.txt") as f:\n    for x in f:\n        print(repr(x))', 'f=open("a.txt","a")\nprint(f.write("three"))\nf.close()\nprint(open("a.txt").read())',
+                'f=open("a.txt","w")\nf.write("x\\n")\nf.close()', 'f=open("b.txt","w")\nprint("hi", 5, file=f)\nf.close()', 'open("nope.txt")', 'f=open("a.txt")\nf.write("x")',
+                'f=open("a.txt","w")\nf.read()', 'f=open("a.txt","w")\nf.write(5)', 'f=open("a.txt")\nf.close()\nf.read()', 'f=open("a.txt")\nf.append(1)', 'open(5.5)']
+    monkeypatch.chdir(tmp_path)
+    for code in programs:
+        (tmp_path / "a.txt").write_text("one\ntwo\n"); (tmp_path / "b.txt").unlink(missing_ok=True)
+        fake = H.run_once(code, files={"a.txt": "one\ntwo\n"})
+        import contextlib, io
+        out, err = io.StringIO(), None
+        with contextlib.redirect_stdout(out):
+            try: exec(code, {})
+            except Exception as e: err = (type(e).__name__, str(e))
+        got = fake["error"] and (fake["error"]["type"], fake["error"]["msg"])
+        import gc; gc.collect()
+        if "5.5" in code: assert got[0] == err[0]
+        else: assert got == err, code
+        assert fake["printed"] == out.getvalue(), code
+        real = {p.name: p.read_text() for p in tmp_path.glob("*.txt")}
+        assert fake["files"] == real, code
+
+def test_cadet_code_never_touches_real_files(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    H.run_once('f = open("x.txt", "w")\nf.write("hi")\nf.close()')
+    assert not list(tmp_path.iterdir())

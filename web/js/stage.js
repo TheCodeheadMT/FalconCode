@@ -9,14 +9,14 @@ const V = (x, y, z) => new B.Vector3(x, y, z);
 const C = (hex) => B.Color3.FromHexString(hex).toLinearSpace();
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const VIEWS = {
-  air: { a: 0.78, b: 1.36, r: 15.5, t: [0.2, 1.5, 0.2], lim: [0.1, 2.9, 0.9, 1.52, 9, 17] },
+  air: { a: 1.05, b: 1.36, r: 15.5, t: [0.2, 1.5, 0.2], lim: [0.1, 2.9, 0.9, 1.52, 9, 17] },
   avatar: { a: 1.15, b: 1.45, r: 2.5, t: [3.7, 1.12, 3.9], lim: [-0.4, 3.2, 1.0, 1.54, 1.1, 6] },
   space: { a: 0.9, b: 1.2, r: 11, t: [0, 0, 0], lim: [null, null, 0.5, 2.0, 7, 22] },
   cyber: { a: 0.9, b: 1.33, r: 17, t: [0, 2.35, 0], lim: [null, null, 0.6, 1.5, 9, 22] },
 };
 
-const LOOK = { helmet: '#e7ebef', stripe: '#ff8a3d', skin: '#b98262', visor: 'visor-smoke', suit: 'suit-sage', unit: 'bolt', mission: '', aircraft: 'fighter', satellite: 'recon', primary: '', secondary: '', accent: '' };
-const SIZE = { air: { helicopter: 0.94, bomber: 1.12 } };   // how far back the camera stands for each craft
+const LOOK = { helmet: '#e7ebef', stripe: '#ffc72c', skin: '#b98262', visor: 'visor-smoke', suit: 'suit-sage', unit: 'bolt', mission: '', aircraft: 'fighter', satellite: 'recon', primary: '', secondary: '', accent: '' };
+const SIZE = { air: { helicopter: 0.94, bomber: 1.12, airlifter: 1.16 } };   // how far back the camera stands for each craft
 
 export class Stage {
   constructor(canvas) {
@@ -25,7 +25,7 @@ export class Stage {
     this.gear = new Set();
     this.look = { ...LOOK };
     this.ident = {}; this.networks = []; this.calm = calm;
-    this.view = null;
+    this.view = null; this.day = false;
     this.boost = 0;
     this.time = 0;
     this.shift = 0;
@@ -211,6 +211,20 @@ export class Stage {
 
   reframe() { if (this.ok && this.view) this.show(this.view, true); }
 
+  // The light in each world. The airfield and hangar have daylight in light mode and dusk in dark mode.
+  mood(world) {
+    const m = { air: this.day ? ['#b4d3ee', 3.9, '#fff3e0', 1.15, 1.25] : ['#0a1426', 3.4, '#ffe0bd', 0.9, 1.15], space: ['#02040a', 4.2, '#fff4e4', 0.1, 1.5], cyber: ['#020a1a', 2.2, '#dbe8ff', 0.3, 0.9] }[world], c = C(m[0]);
+    this.scene.clearColor = new B.Color4(c.r, c.g, c.b, 1);
+    this.sun.intensity = m[1]; this.sun.diffuse = C(m[2]); this.fill.intensity = m[3]; this.scene.environmentIntensity = m[4];
+    if (this.fx) this.fx.bloomWeight = world === 'air' && this.day ? 0.2 : 0.45;   // white buildings must not glow at noon
+    this.sun.direction = world === 'space' ? V(-0.8, -0.35, -0.5) : V(-0.5, -1, -0.6);
+  }
+
+  daylight(day) {
+    if (day === this.day) return; this.day = day; if (!this.ok) return;
+    this.worlds.air?.light(day); if (this.view) this.mood(this.view === 'avatar' ? 'air' : this.view);
+  }
+
   // shift: the share of the width, from the left, that a panel covers.
   show(view, again = false, shift = this.shift) {
     if (!this.ok) return;
@@ -220,18 +234,13 @@ export class Stage {
     this.view = view; this.shift = shift;
     if (!this.worlds[world]) { this.worlds[world] = WORLDS[world].build(this); this.dress(world); }
     for (const [k, w] of Object.entries(this.worlds)) { w.root.setEnabled(k === world); if (k === 'space' && w.links) w.links.setEnabled(k === world); }
-    const mood = {
-      air: ['#0a0e14', 3.4, '#ffe0bd', 0.9, 1.15], space: ['#02040a', 4.2, '#fff4e4', 0.1, 1.5], cyber: ['#04090d', 2.2, '#d8fff0', 0.3, 0.9],
-    }[world];
-    const c = B.Color3.FromHexString(mood[0]).toLinearSpace();
-    this.scene.clearColor = new B.Color4(c.r, c.g, c.b, 1);
-    this.sun.intensity = mood[1]; this.sun.diffuse = C(mood[2]); this.fill.intensity = mood[3]; this.scene.environmentIntensity = mood[4];
-    this.sun.direction = world === 'space' ? V(-0.8, -0.35, -0.5) : V(-0.5, -1, -0.6);
+    this.mood(world);
     if (!changed && !again) return;
     const v = VIEWS[view], cam = this.cam, wide = view === 'air';
     // The hangar has walls, so widen the lens there instead of backing the camera into one.
     cam.fov = wide ? 2 * Math.atan(Math.tan(0.36) * this.zoom()) : 0.72;
     const z = wide ? 1 : this.zoom(), to = { a: v.a, b: v.b, r: v.r * z, t: V(...v.t) };
+    if (view === 'avatar' && this.look.aircraft === 'airlifter') to.t.z = 5.3;   // the cadet stands clear of the propellers
     for (const k of ['lowerAlphaLimit', 'upperAlphaLimit', 'lowerBetaLimit', 'upperBetaLimit', 'lowerRadiusLimit', 'upperRadiusLimit']) cam[k] = null;
     const width = 2 * to.r * Math.tan(cam.fov / 2) * this.engine.getAspectRatio(cam);
     cam.targetScreenOffset.x = (this.shift / 2) * width;
@@ -243,7 +252,7 @@ export class Stage {
   dress(world) {
     const w = this.worlds[world], had = new Set(this.scene.materials), old = w.loose || [];
     WORLDS[world].dress(this);
-    const kept = new Set([...Object.values(this.mats || {}), ...Object.values(this.hulls || {}), ...Object.values(this.cloths || {}), this.glass, this.foilM, w.cell]);
+    const kept = new Set([...Object.values(this.mats || {}), ...Object.values(this.hulls || {}), ...Object.values(this.cloths || {}), this.glass, this.foilM, w.cell, ...(w.field?.mats || [])]);
     w.loose = this.scene.materials.filter((m) => !had.has(m) && !kept.has(m));
     old.forEach((m) => m.dispose());
   }

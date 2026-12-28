@@ -35,6 +35,18 @@ export function toast(title, text, kind = '') {
   setTimeout(() => el.remove(), 5200);
 }
 
+const SUN = 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.700 17.700l2.100 2.100M4.200 19.800l2.100-2.100M17.700 6.300l2.100-2.100', MOON = 'M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500Z';
+/** A button that switches between light and dark mode. Its label names the mode it switches to. */
+export function modeButton() {
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path'), label = h('span', {});
+  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'aria-hidden': 'true' })) svg.setAttribute(k, v);
+  svg.append(path);
+  const draw = () => { const dark = window.falconTheme.mode === 'dark'; path.setAttribute('d', dark ? SUN : MOON); label.textContent = dark ? 'Light mode' : 'Dark mode'; };
+  const el = h('button', { class: 'btn small mode', type: 'button', onclick: () => window.falconTheme.set(window.falconTheme.mode === 'dark' ? 'light' : 'dark') }, svg, label);
+  const listen = () => { if (el.isConnected) draw(); else removeEventListener('themechange', listen); };
+  draw(); addEventListener('themechange', listen); return el;
+}
+
 let audio;
 export const sound = {
   get on() { return localStorage.getItem('sound') === 'on'; },

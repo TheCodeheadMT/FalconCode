@@ -1,6 +1,6 @@
 # FalconCode
 
-A Python-learning game for CS110. Cadets write real Python to build a jet, a satellite network and an AI cyber toolkit. It covers the tutorial and Lessons 11 to 14 (intro, conditionals, functions and while loops) in all three missions. A lesson opens once a cadet finishes the one before it in any mission.
+A Python-learning game for CS110. Cadets write real Python to build a jet, a satellite network and an AI cyber toolkit. It covers the tutorial and Lessons 11 to 14 (intro, conditionals, functions and while loops) and 17 to 21 (lists, files, for loops and working with data) in all three missions. A lesson opens once a cadet finishes the one before it in any mission.
 
 ## Try the demo on this computer
 
@@ -38,7 +38,7 @@ Before real cadets use it:
 
 | Path | What it holds |
 |---|---|
-| `server/content/lesson11.py` to `lesson14.py` | Lesson text, challenges, tests, hints, starter code and minigame rounds |
+| `server/content/lesson11.py` to `lesson21.py` | Lesson text, challenges, tests, hints, starter code and minigame rounds |
 | `server/content/campaign.py` | Puts the lessons together into missions. Add new lessons here |
 | `server/content/kit.py` | Short helpers for writing challenge tests |
 | `server/content/misconceptions.py` | Error names, coaching text and class activities |
@@ -47,15 +47,19 @@ Before real cadets use it:
 | `web/js/harness.py` | Runs and grades cadet code, in the browser and in tests |
 | `web/js/stage.js` | 3D engine, camera, materials and automatic quality |
 | `web/js/world-air.js`, `world-space.js`, `world-cyber.js` | 3D models for each mission |
-| `web/js/aircraft.js`, `shapes.js` | The fighter, helicopter and bomber, and shared shape builders |
+| `web/js/aircraft.js`, `shapes.js` | The fighter, special operations helicopter, bomber and airlifter, and shared shape builders |
+| `web/js/airfield.js` | The airfield where the airlifter parks, and the day and dusk skies |
+| `web/js/theme.js`, `web/css/base.css` | Light and dark mode, and the USAFA colors |
 | `web/js/operators.js` | Operator reference shown in the minigames |
 | `server/content/crafts.py` | Aircraft and satellites a cadet can choose |
 | `web/js/patches.js` | Mission and unit patch art |
 | `web/js/accessmap.js` | Adversary access map |
 | `server/content/networks.py` | The made-up adversary networks and what opens them |
 | `web/js/upgrades.js` | 3D models for the Lesson 12 to 14 upgrades |
+| `web/js/upgrades-data.js` | 3D models for the Lesson 17 to 21 upgrades |
 | `web/js/games.js` | The Lesson 11 minigames: Scramble, Burn window and Packet sort |
 | `web/js/rounds.js` | The Lesson 12 to 14 minigames, played in rounds |
+| `web/js/data-games.js` | The Lesson 17 to 21 minigames: Trace, Logbook, Lights, Decoder and Analyst |
 
 ## Tests
 

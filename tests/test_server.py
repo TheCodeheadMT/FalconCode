@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 from server import db
 from server.app import app
-from server.content.campaign import BLOCKS, TUTORIAL
+from server.content.campaign import BLOCKS, BUILT, TUTORIAL
 
 @pytest.fixture
 def world(tmp_path, monkeypatch):
@@ -155,15 +155,15 @@ def test_next_lesson_opens_in_every_mission(world):
     c = sign_in(world); tutorial(c)
     assert launch(c, "space-12-1").status_code == 409
     s = finish(c, "air", 11)["state"]
-    assert s["open"] == [11, 12] and s["tiers"]["space"] == {"11": 2, "12": 1, "13": 1, "14": 1}
+    assert s["open"] == [11, 12] and s["tiers"]["space"] == {"11": 2} | {str(n): 1 for n in BUILT if n > 11}
     assert launch(c, "space-12-2").status_code == 409
     assert launch(c, "space-12-1").json()["gained"]["xp"] == 50
     assert launch(c, "air-13-1").status_code == 409
 
 def test_a_whole_mission_can_be_finished(world):
     c = sign_in(world); tutorial(c)
-    got = [a for n in (11, 12, 13, 14) for a in finish(c, "cyber", n)["achievements"]]
-    assert {"decider", "toolsmith", "loop-master", "campaign"} <= set(got) and "triad" not in got
+    got = [a for n in BUILT for a in finish(c, "cyber", n)["achievements"]]
+    assert {"decider", "toolsmith", "loop-master", "indexer", "archivist", "range-officer", "codebreaker", "data-analyst", "campaign"} <= set(got) and "triad" not in got
 
 def test_overview_filters_by_lesson(world):
     c = sign_in(world); tutorial(c); finish(c, "air", 11)

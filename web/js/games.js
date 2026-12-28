@@ -56,9 +56,9 @@ export function scramble({ relaxed, perk, done, stat }) {
   const finish = () => { if (over) return; over = true; setTimeout(() => done({ stars: shields <= 0 ? 0 : shields >= 3 ? 3 : shields, misses }), 700); };
   const field = arena((g, w, H, dt) => {
     const base = H - 34;
-    g.strokeStyle = '#22303e'; g.lineWidth = 1;
+    g.strokeStyle = '#2c4a75'; g.lineWidth = 1;
     for (let r = 90; r < H * 1.3; r += 90) { g.beginPath(); g.arc(w / 2, base, r, Math.PI, 0); g.stroke(); }
-    g.fillStyle = color('--accent');
+    g.fillStyle = color('--screen-accent');
     for (let i = 0; i < full; i++) { g.globalAlpha = i < shields ? 1 : 0.18; g.fillRect(w / 2 - full * 30 + i * 60 + 4, base + 10, 52, 6); }
     g.globalAlpha = 1;
     if (!over) {
@@ -78,15 +78,15 @@ export function scramble({ relaxed, perk, done, stat }) {
         if (shields <= 0) finish();
         continue;
       }
-      g.save(); g.translate(x, y); g.fillStyle = o.y > 0.72 ? '#ff8f86' : '#a5b2bf';
+      g.save(); g.translate(x, y); g.fillStyle = o.y > 0.72 ? '#ff8f86' : '#b4c3d8';
       g.beginPath(); g.moveTo(0, 17); g.lineTo(24, -9); g.lineTo(7, -5); g.lineTo(0, -13); g.lineTo(-7, -5); g.lineTo(-24, -9); g.fill();
       g.font = '600 20px "JetBrains Mono"'; g.textAlign = 'center'; const tw = g.measureText(o.text).width;
-      g.fillStyle = '#192230'; g.fillRect(-tw / 2 - 10, 23, tw + 20, 32); g.fillStyle = '#edf1f5'; g.fillText(o.text, 0, 46); g.restore();
+      g.fillStyle = '#10294d'; g.fillRect(-tw / 2 - 10, 23, tw + 20, 32); g.fillStyle = '#edf1f5'; g.fillText(o.text, 0, 46); g.restore();
     }
     for (const s of [...shots]) {
       s.k += dt * 3.4; const e = Math.min(1, s.k), x = w / 2 + (s.x * w - w / 2) * e, y = base + (24 + s.y * (base - 50) - base) * e;
-      g.strokeStyle = color('--accent'); g.lineWidth = 3; g.beginPath(); g.moveTo(w / 2 + (x - w / 2) * 0.8, base + (y - base) * 0.8); g.lineTo(x, y); g.stroke();
-      if (e === 1) { shots.splice(shots.indexOf(s), 1); sparks.add(x, y, color('--accent'), 30); }
+      g.strokeStyle = color('--screen-accent'); g.lineWidth = 3; g.beginPath(); g.moveTo(w / 2 + (x - w / 2) * 0.8, base + (y - base) * 0.8); g.lineTo(x, y); g.stroke();
+      if (e === 1) { shots.splice(shots.indexOf(s), 1); sparks.add(x, y, color('--screen-accent'), 30); }
     }
     sparks.draw(g, dt);
     if (!over && sent === TOTAL && !live.length && !shots.length) finish();
@@ -146,22 +146,22 @@ export function sort({ relaxed, perk, done, stat }) {
   };
   const field = arena((g, w, H, dt) => {
     const cw = Math.min(w, 860), left = (w - cw) / 2, gx = (n) => left + cw * (n + 0.5) / 5, y0 = H * 0.36;
-    g.strokeStyle = '#22303e'; g.lineWidth = 2;
+    g.strokeStyle = '#2c4a75'; g.lineWidth = 2;
     GATES.forEach((_, n) => { g.beginPath(); g.moveTo(w / 2, y0 + 40); g.bezierCurveTo(w / 2, H * 0.7, gx(n), H * 0.6, gx(n), H); g.stroke(); });
     if (hold > 0 && !fly) { hold -= dt; if (hold > 0) { sparks.draw(g, dt); return; } }
     if (i < TOTAL) {
       let x = w / 2, y = y0, text = deck[i][0], tint = '#edf1f5';
       if (fly) {
         fly.k = Math.min(1, fly.k + dt * 2.6); const e = fly.k ** 2;
-        x += (gx(fly.lane) - x) * Math.min(1, fly.k * 1.3); y += (H - 20 - y0) * e; text = fly.text; tint = fly.ok ? color('--accent') : '#ff8f86';
+        x += (gx(fly.lane) - x) * Math.min(1, fly.k * 1.3); y += (H - 20 - y0) * e; text = fly.text; tint = fly.ok ? color('--screen-accent') : '#ff8f86';
         if (fly.k === 1) { sparks.add(x, H - 20, tint); fly = null; i++; t = 0; if (i === TOTAL) { over = true; setTimeout(() => done({ stars: wrong <= 1 ? 3 : wrong <= 4 ? 2 : wrong <= 7 ? 1 : 0, misses }), 900); } }
       } else if (!over) {
         t += dt; const left2 = Math.max(0, 1 - t / time);
-        g.fillStyle = '#27333f'; g.fillRect(w / 2 - 150, y0 - 66, 300, 6); g.fillStyle = left2 < 0.3 ? '#ff8f86' : color('--accent'); g.fillRect(w / 2 - 150, y0 - 66, 300 * left2, 6);
+        g.fillStyle = '#2c4a75'; g.fillRect(w / 2 - 150, y0 - 66, 300, 6); g.fillStyle = left2 < 0.3 ? '#ff8f86' : color('--screen-accent'); g.fillRect(w / 2 - 150, y0 - 66, 300 * left2, 6);
         if (t >= time) send(null);
       }
       g.font = `600 ${w < 500 ? 22 : 30}px "JetBrains Mono"`; g.textAlign = 'center'; const tw = g.measureText(text).width + 44;
-      g.fillStyle = '#192230'; g.strokeStyle = tint; g.lineWidth = 2; g.beginPath(); g.roundRect(x - tw / 2, y - 34, tw, 64, 6); g.fill(); g.stroke();
+      g.fillStyle = '#10294d'; g.strokeStyle = tint; g.lineWidth = 2; g.beginPath(); g.roundRect(x - tw / 2, y - 34, tw, 64, 6); g.fill(); g.stroke();
       g.fillStyle = '#edf1f5'; g.fillText(text, x, y + 8);
     }
     sparks.draw(g, dt);
@@ -200,7 +200,7 @@ export function burn({ perk, done, stat, editor }) {
   const field = arena((g, w, H, dt) => {
     const R = rounds[n].r(rounds[n].given), k = Math.min(w, H) / 2 / 185, cx = w / 2, cy = H / 2;
     for (const [a, b, c] of sky) { g.fillStyle = `rgba(255,255,255,${0.15 + c * 0.5})`; g.fillRect(a * w, b * H, 1 + c, 1 + c); }
-    g.setLineDash([7, 8]); g.strokeStyle = color('--accent'); g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R * k, 0, 6.283); g.stroke(); g.setLineDash([]);
+    g.setLineDash([7, 8]); g.strokeStyle = color('--screen-accent'); g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R * k, 0, 6.283); g.stroke(); g.setLineDash([]);
     const s = g.createRadialGradient(cx - planet * k * 0.4, cy - planet * k * 0.4, 4, cx, cy, planet * k); s.addColorStop(0, '#7fb0e8'); s.addColorStop(1, '#173a68');
     g.fillStyle = s; g.beginPath(); g.arc(cx, cy, planet * k, 0, 6.283); g.fill();
     if (ghost) { g.strokeStyle = 'rgba(237,241,245,.5)'; g.lineWidth = 1.5; g.setLineDash([2, 6]); g.beginPath(); ghost.p.forEach(([x, y], i) => (i ? g.lineTo(cx + x * k, cy - y * k) : g.moveTo(cx + x * k, cy - y * k))); g.stroke(); g.setLineDash([]); }

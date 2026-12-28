@@ -1,16 +1,18 @@
-import { h, api, toast, sound } from './ui.js';
+import { h, api, modeButton, toast, sound } from './ui.js';
 import { Stage } from './stage.js';
 import { paintOf } from './aircraft.js';
 import { python } from './python.js';
 import * as arcade from './games.js';
 import * as rounds from './rounds.js';
+import * as dataGames from './data-games.js';
 import { operators } from './operators.js';
 import { accessMap } from './accessmap.js';
 import { MISSION_PATCHES, UNITS, drawMission, drawUnit, fontReady } from './patches.js';
 
-const games = { ...arcade, ...rounds };
+const games = { ...arcade, ...rounds, ...dataGames };
 const app = document.getElementById('app');
 const stage = new Stage(document.getElementById('view'));
+stage.daylight(window.falconTheme.mode === 'light'); addEventListener('themechange', (e) => stage.daylight(e.detail === 'light'));
 let S = null, X = null, leave = null;
 const store = { get: (k) => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v) };
 const passed = (id) => !!S.progress[id]?.passed;
@@ -34,7 +36,7 @@ const missionDone = (k) => blocksOf(k).every((b) => !nextIn(b));
 const nextUp = (k) => { const q = [k, ...Object.keys(X.missions).filter((m) => m !== k)].find((m) => nextOf(m)); return q && { k: q, step: nextOf(q) }; };
 const nextButton = (k) => { const n = nextUp(k); return n && h('a', { class: 'btn primary', href: linkTo(n.step) }, `${n.k === k ? 'Start next' : `Start ${X.missions[n.k].name}`}: ${n.step.title}`); };
 // Everything the avatar endpoint stores, with defaults for a cadet who has not saved a look yet.
-const look = () => ({ helmet: '#e7ebef', stripe: '#ff8a3d', skin: '#b98262', visor: 'visor-smoke', suit: 'suit-sage', unit: 'bolt', mission: '', aircraft: 'fighter', satellite: 'recon', primary: '', secondary: '', accent: '', ...S.avatar });
+const look = () => ({ helmet: '#e7ebef', stripe: '#ffc72c', skin: '#b98262', visor: 'visor-smoke', suit: 'suit-sage', unit: 'bolt', mission: '', aircraft: 'fighter', satellite: 'recon', primary: '', secondary: '', accent: '', ...S.avatar });
 const craftOf = (k) => { const c = X.crafts[k]; return c && c.options.find((o) => o.id === look()[c.part]); };
 function craftPicker(k, after) {
   const c = X.crafts[k]; if (!c) return null;
@@ -83,7 +85,7 @@ function topbar(tab) {
     h('nav', { 'aria-label': 'Main' }, passed('tut-3') && tabs.map(([href, t, k]) => h('a', { href, 'aria-current': k === tab && 'page' }, t))),
     h('div', { class: 'credits' }, S.credits, ' ', h('small', {}, 'credits')),
     h('div', { class: 'rank' }, h('span', {}, h('b', {}, S.callsign), ' ', h('span', { class: 'muted' }, `Level ${r.level} ${r.title}`)),
-      h('div', { class: 'bar', role: 'img', 'aria-label': `${r.into} of ${r.need} XP to the next level`, title: `${r.into} of ${r.need} XP to the next level` }, h('i', { style: `width:${(100 * r.into) / r.need}%` }))));
+      h('div', { class: 'bar', role: 'img', 'aria-label': `${r.into} of ${r.need} XP to the next level`, title: `${r.into} of ${r.need} XP to the next level` }, h('i', { style: `width:${(100 * r.into) / r.need}%` }))), modeButton());
 }
 function show(...kids) { leave?.(); leave = null; if (map && !kids.includes(map)) map = null; app.replaceChildren(...kids.filter(Boolean)); scrollTo(0, 0); }
 
@@ -99,7 +101,7 @@ function signIn(message) {
     h('label', { class: 'field' }, 'Email', h('input', { name: 'email', type: 'email', autocomplete: 'username', required: true })),
     h('label', { class: 'field' }, 'Access code', h('input', { name: 'code', autocomplete: 'off', required: true, spellcheck: 'false' }), h('small', {}, 'Your instructor gave you this code.')),
     err, h('button', { class: 'btn primary' }, 'Sign in'));
-  show(h('main', { class: 'dock auth' }, h('h1', {}, 'FalconCode'), h('p', {}, 'Learn Python. Build a jet, a satellite network and an AI cyber toolkit as you go.'), form));
+  show(h('div', { class: 'corner' }, modeButton()), h('main', { class: 'dock auth' }, h('h1', {}, 'FalconCode'), h('p', {}, 'Learn Python. Build a jet, a satellite network and an AI cyber toolkit as you go.'), form));
 }
 
 async function profile(first) {
@@ -113,7 +115,7 @@ async function profile(first) {
     h('label', { class: 'field' }, 'Section', h('select', { name: 'section', required: true }, h('option', { value: '' }, 'Choose your section'), sections.map((s) => h('option', { value: s, selected: s === S.section }, s)))),
     h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'opt', checked: S.opt_in }), h('span', {}, 'Show me on the leaderboard', h('br'), h('small', { class: 'muted' }, 'Shows your callsign, section, level and XP. You can change this later.'))),
     err, h('div', { class: 'row-btns' }, h('button', { class: 'btn primary' }, first ? 'Report for duty' : 'Save'), !first && h('a', { class: 'btn', href: '#/avatar' }, 'Cancel')));
-  show(h('main', { class: 'dock auth' }, h('h2', { style: 'font-size:44px' }, first ? 'Choose your callsign' : 'Edit your profile'),
+  show(h('div', { class: 'corner' }, modeButton()), h('main', { class: 'dock auth' }, h('h2', { style: 'font-size:44px' }, first ? 'Choose your callsign' : 'Edit your profile'),
     h('p', { class: 'muted' }, 'Your instructors can see your progress and the errors you hit, so they can plan class time. This is not graded.'), form));
 }
 
@@ -154,6 +156,9 @@ function makeEditor(value, onRun) {
   return ed;
 }
 
+// A text file, shown with its name.
+const paper = (name, body, says) => h('div', { class: 'paper' }, h('p', {}, h('code', {}, name), ` ${says}:`), h('pre', {}, clip(body.replace(/\n$/, '')) || '(empty)'));
+
 function code(id) {
   const tut = X.tutorial.find((c) => c.id === id), { k, b } = tut ? { k: 'air' } : locate(id);
   if (!k || (b && !isOpen(b))) return go('#/');
@@ -165,7 +170,7 @@ function code(id) {
   const tier = tut ? 1 : S.tiers[k][b.n], starter = tier === 1 ? ch.starter.guided : tier === 2 ? ch.starter.light : '# Your code\n';
   const key = `draft:${S.callsign}:${id}`, ed = makeEditor(store.get(key) ?? S.progress[id]?.code ?? starter, () => go2('run'));
   ed.on('change', () => { store.set(key, ed.getValue()); ed.eachLine((l) => ed.removeLineClass(l, 'background', 'bad-line')); });
-  const sample = ch.tests[0].inputs, inputs = h('input', { value: sample.join(', '), 'aria-label': 'Values typed into input(), separated by commas', autocomplete: 'off' });
+  const sample = ch.tests[0].inputs, files = ch.tests[0].files, inputs = h('input', { value: sample.join(', '), 'aria-label': 'Values typed into input(), separated by commas', autocomplete: 'off' });
   const out = h('div', { class: 'out', 'aria-live': 'polite' }), mem = h('div', { class: 'mem' }), slot = h('div', { class: 'slot' });
   const run = h('button', { class: 'btn', onclick: () => go2('run'), title: 'Ctrl+Enter' }, 'Run'), launch = h('button', { class: 'btn primary', onclick: () => go2('launch') }, 'Launch');
   const say = (...kids) => out.replaceChildren(...kids.filter(Boolean));
@@ -179,12 +184,13 @@ function code(id) {
     say(h('p', { class: 'muted' }, kind === 'run' ? 'Running…' : 'Checking…'));
     try {
       const src = ed.getValue();
-      const r = kind === 'run' ? await python.run(src, inputs.value.trim() ? inputs.value.split(',').map((v) => v.trim()) : []) : await python.grade(src, ch);
+      const r = kind === 'run' ? await python.run(src, inputs.value.trim() ? inputs.value.split(',').map((v) => v.trim()) : [], {}, files) : await python.grade(src, ch);
       memory(r.memory);
       const e = r.error;
       if (e?.line) { const n = e.line - 1; if (ed.getLineHandle(n)) ed.addLineClass(n, 'background', 'bad-line'); }
       const coach = r.tag && (kind === 'launch' || e) && X.coach[r.tag];
       say(h('h2', {}, 'Output'), h('pre', {}, clip(r.screen) || (e ? '' : 'Nothing was printed.')),
+        ...Object.entries(r.wrote || {}).map(([name, body]) => paper(name, body, 'now holds')),
         e && h('pre', { class: 'error' }, `${e.type}${e.line ? ` on line ${e.line}` : ''}: ${e.msg}`),
         coach && h('div', { class: 'coach' }, h('strong', {}, coach.title), h('span', {}, r.coach || coach.coach)),
         kind === 'launch' && h('ul', { class: 'checks' }, r.checks.map((c) => h('li', { class: c.ok ? '' : 'no' }, h('b', {}, c.ok ? 'Pass' : 'Not yet'), h('span', {}, c.label, !c.ok && c.why && !e && h('small', {}, c.why))))));
@@ -209,16 +215,19 @@ function code(id) {
     tipBtn.textContent = seen ? 'Get another hint' : 'Get a hint'; tipBtn.hidden = seen >= total;
     tipNote.textContent = seen >= total ? 'That was the last hint.' : seen || passed(id) ? `${total - seen} left. Each one tells you a little more.` : `${total} hints. The first one uses up the 10-credit no-hint bonus. The rest are free.`;
   };
-  const first = ch.tests[0], want = first.seq ? [...first.seq, ...first.text] : [...first.text, ...first.nums];
-  const py = (v) => (v === true ? 'True' : v === false ? 'False' : typeof v === 'string' ? `"${v}"` : v), sampleCall = ch.tests.flatMap((t) => t.calls || [])[0];
   const list2 = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : `${a[0]}`);
+  const first = ch.tests[0], want = first.seq ? [...first.seq, ...first.text] : [...first.text, ...first.nums], inputs1 = first.inputs.length > 0, given1 = [files && 'the file holds what you see above', inputs1 && `the ${first.inputs.length > 1 ? 'inputs are' : 'input is'} ${list2(first.inputs)}`].filter(Boolean).join(' and ');
+  const py = (v) => (Array.isArray(v) ? `[${v.map(py).join(', ')}]` : v === true ? 'True' : v === false ? 'False' : typeof v === 'string' ? `"${v}"` : v), sampleCall = ch.tests.flatMap((t) => t.calls || [])[0];
   const given = tier === 1 ? 'The editor already holds some code. It is unfinished or has a mistake in it, so fix it and complete it.' : tier === 2 ? 'The editor holds a short start. You write the rest.' : 'The editor is empty. You write the whole program.';
   drawHints(); memory(); idle();
   show(topbar(tut ? '' : 'home'), h('main', { class: 'work' },
     h('section', { class: 'brief' }, h('p', { class: 'muted' }, tut ? `Tutorial, step ${at + 1} of ${list.length}` : `${X.missions[k].op}, Lesson ${b.n}, challenge ${at + 1} of ${list.length}`), h('h1', {}, ch.title),
       h('section', { class: 'task' }, h('h2', {}, 'Your task'), h('ol', {}, ch.task.map((t) => h('li', {}, t))),
         ch.formula && h('p', {}, h('b', {}, 'Formula: '), ch.formula),
-        first.inputs.length > 0 && want.length > 0 && h('p', {}, h('b', {}, 'Check: '), `if the ${first.inputs.length > 1 ? 'inputs are' : 'input is'} ${list2(first.inputs)}, your program should print ${list2(want)}.`),
+        files && Object.entries(files).map(([name, body]) => paper(name, body, 'holds')),
+        given1 && !first.lines && want.length > 0 && h('p', {}, h('b', {}, 'Check: '), `if ${given1}, your program should print ${list2(want)}.`),
+        first.lines && h('div', { class: 'paper' }, h('p', {}, h('b', {}, 'Check: '), `if ${given1}, your program should print:`), h('pre', {}, first.lines.join('\n'))),
+        first.wrote && Object.entries(first.wrote).map(([name, rows]) => paper(name, rows.join('\n'), inputs1 ? `should hold this at the end, if ${given1}` : 'should hold this at the end')),
         sampleCall && h('p', {}, h('b', {}, first.inputs.length ? 'Also: ' : 'Check: '), h('code', {}, `${sampleCall.fn}(${sampleCall.args.map(py).join(', ')})`), ' should return ', h('code', {}, py(sampleCall.want)), '.')),
       hints,
       h('section', { class: 'context' }, h('h2', {}, 'What you start with'), h('p', {}, given)),
@@ -259,7 +268,7 @@ function debrief(ch, res, again) {
 function play(id) {
   const { k, b } = locate(id), g = b?.game;
   if (!k || !isOpen(b) || (!passed(id) && nextIn(b).id !== id)) return go('#/');
-  const coding = g.kind === 'burn' || g.kind === 'autopilot', timed = g.kind === 'scramble' || g.kind === 'sort';
+  const coding = ['burn', 'autopilot', 'lights', 'analyst'].includes(g.kind), timed = g.kind === 'scramble' || g.kind === 'sort';
   store.set('mission', k); viewing[k] = b.n; theme(k); stage.place(null); stage.show(k, false, 0);
   const perkItem = X.shop.find((i) => i.group === k && i.game === g.kind), perk = !!S.owned[perkItem.id];
   const relaxed = h('input', { type: 'checkbox', checked: store.get('relaxed') === '1', onchange: (e) => store.set('relaxed', e.target.checked ? '1' : '0') });
@@ -322,15 +331,22 @@ function avatar() {
   const toggle = (label, note, on, set) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: on, onchange: (e) => set(e.target.checked) }), h('span', {}, label, note && [h('br'), h('small', { class: 'muted' }, note)]));
   show(topbar('avatar'), h('main', { class: 'dock' }, h('div', { class: 'group' }, h('h1', {}, S.callsign), h('p', { class: 'muted' }, `Section ${S.section}. ${S.opt_in ? 'On' : 'Not on'} the leaderboard.`)),
     swatch('Helmet', 'helmet', [['#e7ebef', 'White'], ['#2b3036', 'Black'], ['#5f6b4f', 'Olive'], ['#24406e', 'Navy'], ['#a33b2e', 'Red'], ['#c79a2f', 'Gold']]),
-    swatch('Stripe', 'stripe', [['#ff8a3d', 'Orange'], ['#4be3a0', 'Green'], ['#6f9bff', 'Blue'], ['#f4f6f8', 'White'], ['#e0405a', 'Crimson'], ['#a06bff', 'Violet']]),
+    swatch('Stripe', 'stripe', [['#ffc72c', 'Class yellow'], ['#003594', 'Academy blue'], ['#ff8a3d', 'Orange'], ['#4be3a0', 'Green'], ['#6f9bff', 'Light blue'], ['#f4f6f8', 'White'], ['#e0405a', 'Crimson'], ['#a06bff', 'Violet']]),
     swatch('Skin tone', 'skin', [['#f1cfb4', 'Tone 1'], ['#dba67f', 'Tone 2'], ['#b98262', 'Tone 3'], ['#8f5d40', 'Tone 4'], ['#643f2b', 'Tone 5'], ['#3f281d', 'Tone 6']]),
     h('div', { class: 'group', 'data-part': 'mission' }, h('h2', {}, 'Mission patch'), h('p', { class: 'muted' }, 'Pass a mission\'s first challenge to earn its patch. Finish all its lessons for the gold edition.'), h('div', { class: 'badges' },
       Object.keys(MISSION_PATCHES).map((q) => badge('mission', q, X.missions[q].name, (g, z) => drawMission(g, z, q, missionDone(q)), !passed(blocksOf(q)[0].challenges[0].id) && 'Locked'))), L.mission && h('button', { class: 'link', style: 'justify-self:start', onclick: () => save('mission', '') }, 'Take off the mission patch')),
     h('div', { class: 'group', 'data-part': 'unit' }, h('h2', {}, `Unit patch, section ${S.section}`), h('p', { class: 'muted' }, 'Worn on both shoulders. It uses your stripe color.'), h('div', { class: 'badges' }, UNITS.map(([id, name]) => badge('unit', id, name, (g, z) => drawUnit(g, z, id, L.stripe, S.section))))),
     gear('Visor', 'visor', { id: 'visor-smoke', name: 'Smoke visor' }), gear('Flight suit', 'suit', { id: 'suit-sage', name: 'Sage suit' }),
-    h('div', { class: 'group' }, h('h2', {}, 'Settings'), toggle('Sound effects', '', sound.on, (v) => { store.set('sound', v ? 'on' : 'off'); sound.play('tap'); }),
+    h('div', { class: 'group' }, h('h2', {}, 'Settings'), modePicker(), toggle('Sound effects', '', sound.on, (v) => { store.set('sound', v ? 'on' : 'off'); sound.play('tap'); }),
       toggle('Simpler graphics', 'Use this if the game feels slow. The page reloads.', store.get('quality') === 'low', (v) => { store.set('quality', v ? 'low' : 'high'); location.reload(); }),
       h('div', { class: 'row-btns' }, h('a', { class: 'btn small', href: '#/profile' }, 'Edit profile'), h('button', { class: 'btn small', onclick: () => act(async () => { await api('logout', {}); S = null; location.hash = ''; signIn(); }) }, 'Sign out')))));
+}
+
+function modePicker() {
+  const list = [['auto', 'Match device'], ['light', 'Light'], ['dark', 'Dark']], el = h('div', { class: 'seg', role: 'group', 'aria-label': 'Color mode' });
+  const draw = () => el.replaceChildren(...list.map(([id, name]) => h('button', { 'aria-pressed': String(window.falconTheme.choice === id), onclick: () => { window.falconTheme.set(id); draw(); el.querySelector('[aria-pressed=true]').focus(); } }, name)));
+  const sync = () => { if (el.isConnected) draw(); else removeEventListener('themechange', sync); };
+  draw(); addEventListener('themechange', sync); return el;
 }
 
 async function board() {

@@ -6,13 +6,25 @@
 @font-face{font-family:"Barlow Condensed";font-weight:700;src:url(/vendor/fonts/barlow-condensed-700.woff2);font-display:swap}
 @font-face{font-family:"JetBrains Mono";font-weight:400;src:url(/vendor/fonts/jetbrains-mono-400.woff2);font-display:swap}
 @font-face{font-family:"JetBrains Mono";font-weight:600;src:url(/vendor/fonts/jetbrains-mono-600.woff2);font-display:swap}
-:root{color-scheme:dark;scrollbar-color:#4a5a6b transparent;
-  --bg:#0a0e14;--panel:#111822;--panel-2:#192230;--line:#27333f;--border-control:#66788a;
-  --text:#edf1f5;--muted:#a5b2bf;--ok:#5fdc9f;--bad:#ff8f86;--focus:#fff;
-  --air:#ff9a55;--space:#94b4ff;--cyber:#55e0a4;--accent:var(--air);--on-accent:#14100b;
+/* USAFA colors: Academy Blue #003594, Class Royal #002554, silver, white and yellow (usafa.edu/brand/brand-colors). */
+:root{scrollbar-color:#728397 transparent;
+  --royal:#002554;--yellow:#ffc72c;--screen:#071a35;--screen-accent:#ffc72c;
   --head:"Barlow Condensed",sans-serif;--body:Barlow,sans-serif;--mono:"JetBrains Mono",monospace;
   --r:6px;
 }
+:root,[data-theme=light]{color-scheme:light;
+  --bg:#f4f7fa;--panel:#fff;--panel-2:#e8eff8;--line:#c8d2de;--border-control:#6a7c92;
+  --text:#0e2341;--muted:#46586b;--ok:#17633c;--bad:#a6192e;--focus:#003594;
+  --accent:#003594;--on-accent:#fff;--gold:#7a5700;--mark:#003594;--note:#fff1c9;
+  --code:#fff;--code-num:#5f7085;--code-pick:#cbdcf5;--code-key:#003594;--code-str:#17633c;--code-digit:#8f3d00;--code-note:#566779;--code-op:#8a1c58;--code-def:#6b4700;
+}
+[data-theme=dark],.top,.debrief,.sample{color-scheme:dark;
+  --bg:#061224;--panel:#0b1d38;--panel-2:#142b4e;--line:#294569;--border-control:#6f8cb3;
+  --text:#eef3fa;--muted:#b4c3d8;--ok:#8fe0b4;--bad:#ffa3ad;--focus:#fff;
+  --accent:#a9cdff;--on-accent:#002554;--gold:#ffc72c;--mark:#7fb0f5;--note:#3b311d;
+  --code:#081a33;--code-num:#8ba0bd;--code-pick:#28497a;--code-key:#a9cdff;--code-str:#a5dd9b;--code-digit:#ffc78f;--code-note:#9db0c9;--code-op:#f0b0d0;--code-def:#ffd970;
+}
+.top,.debrief{color:var(--text)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 /* No ligatures: >= and != must look the way they are typed. */

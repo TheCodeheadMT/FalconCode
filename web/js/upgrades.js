@@ -1,9 +1,7 @@
-// 3D parts for the Lesson 12 to 14 upgrades. None of them attach to one craft, so they fit every aircraft and satellite.
+// 3D parts for the Lesson 12 to 14 upgrades (upgrades-data.js has Lessons 17 to 21). None of them attach to one craft, so they fit every aircraft and satellite.
 import { halo } from './world-space.js';
-const B = window.BABYLON, V = (x, y, z) => new B.Vector3(x, y, z), TAU = 6.2832;
-const node = (s, parent, pos = [0, 0, 0], rot = [0, 0, 0]) => { const n = new B.TransformNode('up', s.scene); n.parent = parent; n.position.set(...pos); n.rotation.set(...rot); return n; };
-const glow = (s, hex, alpha = 1) => { const m = new B.StandardMaterial('glow', s.scene); m.disableLighting = true; m.emissiveColor = B.Color3.FromHexString(hex); m.alpha = alpha; m.backFaceCulling = false; if (alpha < 1) m.alphaMode = B.Engine.ALPHA_ADD; return m; };
-const around = (n, fn) => { for (let i = 0; i < n; i++) fn((i / n) * TAU, i); };
+import { B, V, TAU, around, glow, node, rodOf } from './shapes.js';
+import * as data from './upgrades-data.js';
 
 // Each builder returns a function that animates its parts. Time t is in seconds, q is lower with reduced motion.
 const AIR = {
@@ -30,8 +28,8 @@ const AIR = {
     const base = node(s, root, [-9.4, 0, 2.2]); s.put(s.cyl(0.9, 1.3, 1.7, 8), base, m.dark, [0, 0.45, 0]); s.put(s.cyl(0.14, 2.7, 2.5, 8), base, m.gray, [0, 0.96, 0]); s.put(s.ring(2.35, 0.04), base, m.orange, [0, 1.04, 0]);
     const n = 18, top = (i, k) => { const x = i / n - 0.5, z = k / n - 0.5, r = Math.hypot(x, z); return V(x * 2, Math.max(0, 0.75 * Math.exp(-((x - 0.12) ** 2 + (z + 0.1) ** 2) * 26) + 0.45 * Math.exp(-((x + 0.22) ** 2 + (z - 0.18) ** 2) * 40) + 0.05 * Math.sin(i * 1.7) * Math.cos(k * 1.3)) * (r < 0.5 ? 1 : 0), z * 2); };
     const lines = []; for (let a = 0; a <= n; a++) for (const f of [(b) => [a, b], (b) => [b, a]]) { const p = Array.from({ length: n + 1 }, (_, b) => top(...f(b))).filter((v) => Math.hypot(v.x, v.z) < 1); if (p.length > 1) lines.push(p); }
-    const map = node(s, base, [0, 1.2, 0]), hill = B.MeshBuilder.CreateLineSystem('hill', { lines }, s.scene); hill.color = B.Color3.FromHexString('#ffb072'); hill.alpha = 0.8; hill.parent = map;
-    s.casting = false; s.put(s.cyl(0.9, 2.2, 1.6, 32), base, glow(s, '#ff8a3d', 0.07), [0, 1.5, 0]); const pin = s.put(s.cyl(0.24, 0.14, 0.001, 4), map, glow(s, '#ffffff'), [0.24, 0.95, -0.2]); s.casting = true;
+    const map = node(s, base, [0, 1.2, 0]), hill = B.MeshBuilder.CreateLineSystem('hill', { lines }, s.scene); hill.color = B.Color3.FromHexString('#ffd970'); hill.alpha = 0.8; hill.parent = map;
+    s.casting = false; s.put(s.cyl(0.9, 2.2, 1.6, 32), base, glow(s, '#ffc72c', 0.07), [0, 1.5, 0]); const pin = s.put(s.cyl(0.24, 0.14, 0.001, 4), map, glow(s, '#ffffff'), [0.24, 0.95, -0.2]); s.casting = true;
     return (t, dt, q) => { map.rotation.y += dt * 0.25 * q; pin.position.y = 0.95 + 0.05 * Math.sin(t * 2); };
   },
   'air-robots'(s, root, m) {
@@ -55,8 +53,8 @@ const AIR = {
     return (t) => drones.forEach((d) => { d.position.set(d.k * 4.2 - 0.9 + 0.15 * Math.sin(t * 0.7 + d.k), 5.6 + 0.16 * Math.sin(t * 1.1 + d.k * 2), -3.4); d.rotation.set(0, 0, 0.09 * Math.sin(t * 0.7 + d.k * 1.3)); });
   },
   'air-dome'(s, root, m) {
-    s.casting = false; const skin = halo(s, 9.9, '#ff9d5c', 3, 0.7), net = s.put(B.MeshBuilder.CreateIcoSphere('dome', { radius: 9.8, subdivisions: 5 }, s.scene), root, s.wire('#ffb27a', 0.16)); skin.parent = root; skin.scaling.y = net.scaling.y = 0.66;
-    s.put(s.ring(19.6, 0.05, 128), root, glow(s, '#ff9d5c'), [0, 0.03, 0]); around(8, (a) => s.put(s.cyl(0.3, 0.3, 0.6, 8), root, m.dark, [9.8 * Math.cos(a), 0.15, 9.8 * Math.sin(a)])); s.casting = true;
+    s.casting = false; const skin = halo(s, 9.9, '#ffd45c', 3, 0.7), net = s.put(B.MeshBuilder.CreateIcoSphere('dome', { radius: 9.8, subdivisions: 5 }, s.scene), root, s.wire('#ffdb80', 0.16)); skin.parent = root; skin.scaling.y = net.scaling.y = 0.66;
+    s.put(s.ring(19.6, 0.05, 128), root, glow(s, '#ffd45c'), [0, 0.03, 0]); around(8, (a) => s.put(s.cyl(0.3, 0.3, 0.6, 8), root, m.dark, [9.8 * Math.cos(a), 0.15, 9.8 * Math.sin(a)])); s.casting = true;
     return (t) => { net.material.alpha = 0.14 + 0.05 * Math.sin(t * 1.3) + s.boost * 0.15; };
   },
 };
@@ -101,7 +99,7 @@ const SPACE = {
 
 const CYBER = {
   'cyber-decoys'(s, { globe, R }, m) {
-    const wire = s.wire('#d8fff0', 0.55), core = glow(s, '#4be3a0', 0.35);
+    const wire = s.wire('#e2edff', 0.55), core = glow(s, '#5c9dff', 0.35);
     const list = [[2, -28], [-28, 78], [33, -150], [58, -32], [-48, -120], [8, 66]].map(([lat, lon], i) => {
       const a = (lat * Math.PI) / 180, o = (lon * Math.PI) / 180, up = V(Math.cos(a) * Math.cos(o), Math.sin(a), Math.cos(a) * Math.sin(o)), n = node(s, globe); n.position = up.scale(R + 0.24); n.rotationQuaternion = B.Quaternion.FromUnitVectorsToRef(B.Axis.Y, up, new B.Quaternion());
       const box = node(s, n); s.put(s.box(0.26, 0.34, 0.26), box, wire); for (const y of [-0.1, 0, 0.1]) s.put(s.box(0.2, 0.05, 0.2), box, core, [0, y, 0]); s.put(s.cyl(0.24, 0.012), n, core, [0, -0.2, 0]); box.i = i; return box;
@@ -109,7 +107,7 @@ const CYBER = {
     return (t, dt, q) => { list.forEach((b) => { b.rotation.y += dt * 0.6 * q; b.position.y = 0.03 * Math.sin(t * 1.4 + b.i); }); };
   },
   'cyber-towers'(s, { floor }, m) {
-    const beam = glow(s, '#4be3a0', 0.1), still = node(s, floor);
+    const beam = glow(s, '#5c9dff', 0.1), still = node(s, floor);
     around(6, (a) => {
       const n = node(s, still, [6.6 * Math.cos(a + 0.5), 0, 6.6 * Math.sin(a + 0.5)], [0, -a - 0.5, 0]); s.put(s.cyl(0.25, 1.0, 1.2, 6), n, m.steel, [0, 0.12, 0]); s.put(s.cyl(2.3, 0.22, 0.5, 6), n, m.steel, [0, 1.35, 0]);
       for (const y of [0.8, 1.5, 2.2]) s.put(s.ring(0.56 - y * 0.09, 0.035, 6), n, m.green, [0, y, 0]); s.put(s.cyl(0.14, 0.62, 0.3, 6), n, m.steel, [0, 2.56, 0]); s.put(B.MeshBuilder.CreatePolyhedron('eye', { type: 1, size: 0.17 }, s.scene), n, m.white, [0, 2.92, 0]); s.put(s.cyl(3.6, 0.5, 0.1, 20), n, beam, [0, 4.8, 0]);
@@ -131,7 +129,7 @@ const CYBER = {
   },
   'cyber-pulse'(s, { globe, R }) {
     const [lat, lon] = s.home || [39, -105], a = (lat * Math.PI) / 180, o = (lon * Math.PI) / 180, up = V(Math.cos(a) * Math.cos(o), Math.sin(a), Math.cos(a) * Math.sin(o)), n = node(s, globe); n.rotationQuaternion = B.Quaternion.FromUnitVectorsToRef(B.Axis.Y, up, new B.Quaternion());
-    const waves = [0, 1, 2].map(() => s.put(s.ring(2, 0.012, 96), n, glow(s, '#b8ffe2', 0.8))); let p = 0;
+    const waves = [0, 1, 2].map(() => s.put(s.ring(2, 0.012, 96), n, glow(s, '#cfe0ff', 0.8))); let p = 0;
     return (t, dt, q) => { p += dt * 0.09 * q * (1 + s.boost * 4); waves.forEach((r, i) => { const f = (p + i / 3) % 1, ang = 0.02 + f * 3.0, k = R * 1.012 * Math.sin(ang); r.position.y = R * 1.012 * Math.cos(ang); r.scaling.set(k, 1, k); r.material.alpha = 0.85 * (1 - f); }); };
   },
   'cyber-crown'(s, { over, R }, m) {
@@ -141,13 +139,13 @@ const CYBER = {
     s.put(gem(0.22), c, m.white, up.asArray()); s.fuse(c); return (t, dt, q) => { c.rotation.y += dt * 0.2 * q; c.position.y = R + 0.95 + 0.05 * Math.sin(t); };
   },
 };
-function rodOf(s, a, b, r) { return B.MeshBuilder.CreateTube('rod', { path: [V(...a), V(...b)], radius: r, tessellation: 8 }, s.scene); }
 
-const metals = (s) => ({ steel: s.mat('#a9b2bb', 0.9, 0.25), white: s.mat('#c3c9cf', 0.2, 0.4), dark: s.mat('#262d35', 0.6, 0.4), gray: s.mat('#737e89', 0.5, 0.4), lens: s.mat('#0b1420', 0.9, 0.05), orange: s.mat('#ff8a3d', 0, 0.8, 0.9), led: s.mat('#f2f7ff', 0, 1, 2.4), jet: s.mat('#ffb27a', 0, 1, 3), green: s.mat('#3ddc84', 0, 1, 2.5), red: s.mat('#ff5d5d', 0, 1, 2.5), foil: s.mat('#e0a640', 0.75, 0.35), blue: s.mat('#8fdcff', 0, 1, 1.6), panel: s.mat('#1b3a86', 0.5, 0.2), lit: s.mat('#ffe9b8', 0, 1, 1.4) });
-const holo = (s) => ({ steel: s.mat('#31505a', 0.85, 0.25), black: s.mat('#0c1519', 0.6, 0.35), green: s.mat('#4be3a0', 0, 1, 1.8), white: s.mat('#d8fff0', 0, 1, 2), warm: s.mat('#ffb45c', 0, 1, 1.8) });
+
+const metals = (s) => ({ steel: s.mat('#a9b2bb', 0.9, 0.25), white: s.mat('#c3c9cf', 0.2, 0.4), dark: s.mat('#262d35', 0.6, 0.4), gray: s.mat('#737e89', 0.5, 0.4), lens: s.mat('#0b1420', 0.9, 0.05), orange: s.mat('#ffc72c', 0, 0.8, 0.9), led: s.mat('#f2f7ff', 0, 1, 2.4), jet: s.mat('#ffdb80', 0, 1, 3), green: s.mat('#3ddc84', 0, 1, 2.5), red: s.mat('#ff5d5d', 0, 1, 2.5), foil: s.mat('#e0a640', 0.75, 0.35), blue: s.mat('#8fdcff', 0, 1, 1.6), panel: s.mat('#1b3a86', 0.5, 0.2), lit: s.mat('#ffe9b8', 0, 1, 1.4) });
+const holo = (s) => ({ steel: s.mat('#34507a', 0.85, 0.25), black: s.mat('#0c1519', 0.6, 0.35), green: s.mat('#5c9dff', 0, 1, 1.8), white: s.mat('#e2edff', 0, 1, 2), warm: s.mat('#ffc72c', 0, 1, 1.8) });
 
 /** Build every owned upgrade for one world. Call the result each frame. */
 export function fit(s, world, place) {
-  const m = world === 'cyber' ? holo(s) : metals(s), run = Object.entries({ air: AIR, space: SPACE, cyber: CYBER }[world]).filter(([id]) => s.gear.has(id)).map(([, make]) => make(s, place, m));
+  const m = world === 'cyber' ? holo(s) : metals(s), run = Object.entries({ air: { ...AIR, ...data.AIR }, space: { ...SPACE, ...data.SPACE }, cyber: { ...CYBER, ...data.CYBER } }[world]).filter(([id]) => s.gear.has(id)).map(([, make]) => make(s, place, m));
   return (t, dt) => { const q = s.calm ? 0.1 : 1; for (const f of run) f(t, dt, q); };
 }

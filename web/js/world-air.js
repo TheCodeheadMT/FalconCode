@@ -1,10 +1,11 @@
 import { drawMission, drawName, drawUnit } from './patches.js';
-import { bomber, fighter, helicopter } from './aircraft.js';
+import { airlifter, bomber, fighter, helicopter } from './aircraft.js';
+import * as airfield from './airfield.js';
 import { fit } from './upgrades.js';
 import { B, V, sheet, smooth, tube } from './shapes.js';
-const CRAFT = { fighter, helicopter, bomber };
+const CRAFT = { fighter, helicopter, bomber, airlifter };
 export function build(s) {
-  const root = new B.TransformNode('air', s.scene), w = { root };
+  const top = new B.TransformNode('air', s.scene), root = new B.TransformNode('hangar', s.scene), w = { root: top, hall: root }; root.parent = top;
   const floor = B.MeshBuilder.CreateGround('floor', { width: 44, height: 44 }, s.scene), fm = new B.PBRMaterial('floor', s.scene);
   fm.albedoTexture = s.painted(2048, 2048, (g, S) => {
     g.fillStyle = '#5a636c'; g.fillRect(0, 0, S, S);
@@ -12,19 +13,14 @@ export function build(s) {
     g.strokeStyle = 'rgba(25,30,36,.5)'; g.lineWidth = 2; for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo((i * S) / 6, 0); g.lineTo((i * S) / 6, S); g.moveTo(0, (i * S) / 6); g.lineTo(S, (i * S) / 6); g.stroke(); }
     g.fillStyle = '#e9b93a'; g.fillRect(S / 2 - 6, 0, 12, S);
     g.strokeStyle = '#eef2f5'; g.lineWidth = 7; g.beginPath(); g.arc(S / 2, S / 2, S * 0.175, 0, 6.2832); g.stroke();
-    g.strokeStyle = 'rgba(255,138,61,.95)'; g.lineWidth = 20; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(S / 2, S / 2, S * 0.186, i * 1.5708 + 0.5, i * 1.5708 + 1.07); g.stroke(); }
+    g.strokeStyle = 'rgba(255,199,44,.95)'; g.lineWidth = 20; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(S / 2, S / 2, S * 0.186, i * 1.5708 + 0.5, i * 1.5708 + 1.07); g.stroke(); }
   });
   fm.metallic = 0; fm.roughness = 0.32; floor.material = fm; floor.parent = root; floor.receiveShadows = true;
 
-  const sky = s.painted(1536, 640, (g, W, H) => {
-    const k = g.createLinearGradient(0, 0, 0, H); [[0, '#1a2c50'], [0.35, '#5a6a97'], [0.56, '#d79a7e'], [0.7, '#ffcf98'], [1, '#ffe2b8']].forEach(([p, c]) => k.addColorStop(p, c)); g.fillStyle = k; g.fillRect(0, 0, W, H);
-    const sun = g.createRadialGradient(W * 0.36, H * 0.66, 4, W * 0.36, H * 0.66, H * 0.6); sun.addColorStop(0, 'rgba(255,244,214,.95)'); sun.addColorStop(0.08, 'rgba(255,226,170,.6)'); sun.addColorStop(1, 'rgba(255,200,140,0)'); g.fillStyle = sun; g.fillRect(0, 0, W, H);
-    const n = (x, q) => { let y = 0, a = 1, f = 0.004; for (let i = 0; i < 7; i++) { y += a * Math.abs(Math.sin(x * f + q * (i + 1.3))); a *= 0.52; f *= 2.1; } return y; };
-    [['#8d86a0', 0.72, 82, 1.3], ['#5c607f', 0.79, 74, 4.1], ['#2f3a55', 0.86, 52, 8.7], ['#161f31', 0.94, 26, 2.2]].forEach(([c, base, amp, q]) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 2) g.lineTo(x, H * base - amp * (n(x, q) - 0.9)); g.lineTo(W, H); g.fill(); });
-  });
+  const sky = s.painted(1536, 640, (g, W, H) => airfield.paintSky(g, W, H, s.day));
   const back = B.MeshBuilder.CreatePlane('sky', { width: 74, height: 31 }, s.scene); back.material = s.flat(sky); back.position.set(0, 10.5, -36); back.rotation.y = Math.PI; back.parent = root;
 
-  const wall = s.mat('#7b868f', 0.1, 0.75), rib = s.mat('#39434d', 0.5, 0.45), trim = s.mat('#ff8a3d', 0, 0.8, 0.9), led = s.mat('#f2f7ff', 0, 1, 2.4), dark = s.mat('#1d242c', 0.4, 0.5);
+  const wall = s.mat('#7b868f', 0.1, 0.75), rib = s.mat('#39434d', 0.5, 0.45), trim = s.mat('#ffc72c', 0, 0.8, 0.9), led = s.mat('#f2f7ff', 0, 1, 2.4), dark = s.mat('#1d242c', 0.4, 0.5);
   for (const k of [1, -1]) {
     s.put(s.box(0.4, 12, 44), root, wall, [k * 17, 6, 0]); s.put(s.box(6, 12, 0.6), root, wall, [k * 14.2, 6, -21]); s.put(s.box(0.35, 12, 0.9), root, rib, [k * 11.2, 6, -21]);
     s.put(s.box(0.1, 0.1, 42), root, trim, [k * 16.7, 0.35, 0]); s.put(s.box(0.12, 2.6, 42), root, dark, [k * 16.75, 1.6, 0]);
@@ -44,14 +40,16 @@ export function build(s) {
     w.dull = () => { fm.reflectionTexture = null; fm.environmentIntensity = 0.5; mir.dispose(); w.mirror = null; };
   } else fm.environmentIntensity = 0.5;
   w.tick = (t, dt) => tick(s, t, dt);
+  w.light = (day) => { airfield.paintSky(sky.getContext(), 1536, 640, day); sky.update(); w.field?.sky(day); };
   return w;
 }
 
 export function dress(s) {
   const w = s.worlds.air; w.jet?.dispose(); w.pilot?.dispose(); w.kit?.dispose(); s.casting = true;
+  const out = s.look.aircraft === 'airlifter'; if (out) w.field ??= airfield.build(s, w.root); w.hall.setEnabled(!out); w.field?.root.setEnabled(out);
   const j = (w.jet = new B.TransformNode('jet', s.scene)); j.parent = w.root; j.position.y = 1.62;
-  w.flames = []; w.rotor = w.fan = null; (CRAFT[s.look.aircraft] || fighter)(s, j, w);
-  w.pilot = pilot(s); w.pilot.parent = w.root; w.pilot.position.set(3.7, 0, 3.9); w.pilot.rotation.y = 0.35;
+  w.flames = []; w.rotor = w.fan = w.props = null; (CRAFT[s.look.aircraft] || fighter)(s, j, w);
+  w.pilot = pilot(s); w.pilot.parent = w.root; w.pilot.position.set(3.7, 0, out ? 5.3 : 3.9); w.pilot.rotation.y = 0.35;
   w.kit = new B.TransformNode('kit', s.scene); w.kit.parent = w.root; w.move = fit(s, 'air', w.kit); s.casting = false;
   s.fuse(j); s.fuse(w.pilot);
   if (w.mirror) w.mirror.renderList = [...w.fixed, ...w.jet.getChildMeshes(), ...w.pilot.getChildMeshes(), ...w.kit.getChildMeshes()];
@@ -115,6 +113,8 @@ function tick(s, t, dt) {
   }
   if (w.jet) w.jet.position.y = 1.62 + (calm ? 0 : s.boost * 0.012 * Math.sin(t * 60));
   if (w.rotor) { const turn = dt * (calm ? 0.1 : 1.1 + s.boost * 16); w.rotor.rotation.y -= turn; w.fan.rotation.x += turn * 2.5; }
+  if (w.props) for (const p of w.props) p.rotation.z -= dt * (calm ? 0.1 : 1.3 + s.boost * 22);
+  if (w.hall && !w.hall.isEnabled()) w.field.tick(t, dt, calm);
   w.move?.(t, dt);
   if (w.pilot) w.pilot.scaling.y = 1 + (calm ? 0 : 0.003 * Math.sin(t * 1.7));
 }

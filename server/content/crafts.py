@@ -5,8 +5,9 @@ The first one in each list is the default. Every upgrade in the shop fits every 
 CRAFTS = {
     "air": {"part": "aircraft", "title": "Your aircraft", "options": [
         {"id": "fighter", "short": "Fighter", "name": "Jet fighter", "text": "Fast and agile. It protects friendly airspace."},
-        {"id": "helicopter", "short": "Helicopter", "name": "Helicopter", "text": "A rotary-wing aircraft. It can hover and land almost anywhere."},
+        {"id": "helicopter", "short": "Special ops", "name": "Special operations helicopter", "text": "Flies low at night to drop off and pick up small teams. It can refuel in the air."},
         {"id": "bomber", "short": "Bomber", "name": "Strategic bomber", "text": "A long-range flying wing that carries heavy loads."},
+        {"id": "airlifter", "short": "Airlift", "name": "Tactical airlifter", "text": "A four-engine cargo aircraft that can land on short, rough runways. It parks on the airfield."},
     ]},
     "space": {"part": "satellite", "title": "Your satellite", "options": [
         {"id": "recon", "short": "Recon", "name": "Reconnaissance satellite", "text": "Takes detailed pictures of the ground with a large telescope."},

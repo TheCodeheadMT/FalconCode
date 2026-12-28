@@ -74,3 +74,51 @@ def test_autopilot_ends():
     assert H.drive("forward()", b)["end"] == "short"
     assert H.drive("while not at_goal()\n    forward()", b)["tag"] == "missing_colon"
     assert H.drive("frward()", b)["tag"] == "undefined_name"
+
+def play(kind, answer, r):
+    return json.loads(H.play_json(answer, json.dumps({"game": kind, "round": r})))
+
+@pytest.mark.parametrize("r", rounds("trace"))
+def test_trace(r):
+    want = play("trace", "?", r)["printed"]
+    assert want and play("trace", want, r)["right"] and len(play("trace", want, r)["steps"]) == r["code"].count("\n") + 1
+    for wrong, tag in r["traps"].items():
+        got = play("trace", wrong, r)
+        assert not got["right"] and got["tag"] == tag and tag in MISCONCEPTIONS
+
+def test_trace_forgives_quotes_and_decimals():
+    r = {"code": 'x = ["a", "b"]\nprint(x)', "traps": {}}
+    assert play("trace", "[a,b]", r)["right"] and not play("trace", "[b, a]", r)["right"]
+    assert play("trace", "30", {"code": "x = [30]\nprint(sum(x) / 1)", "traps": {}})["right"]
+
+@pytest.mark.parametrize("r", rounds("logbook"))
+def test_logbook(r):
+    assert r["code"].count("____") == 1 and play("logbook", r["solution"], r)["right"]
+    for wrong in ('"r"', '"w"', '"x"', '","', '" "', "read()", "total", "str(total)", "a", ""):
+        if wrong != r["solution"]:
+            got = play("logbook", wrong, r)
+            assert not got["right"] and got["tag"] in MISCONCEPTIONS, wrong
+
+@pytest.mark.parametrize("r", rounds("lights"))
+def test_lights(r):
+    got = play("lights", r["solution"], r)
+    assert got["right"] and not play("lights", r["start"], r).get("right")
+    assert play("lights", "\n".join("light(%s)" % ", ".join(map(str, x)) for x in r["want"]), r)["error"]["type"] == "No for loop yet"
+    assert all(0 <= v < m for x in r["want"] for v, m in zip(x, r["shape"]))
+
+@pytest.mark.parametrize("r", rounds("decoder"))
+def test_decoder(r):
+    assert all(v["ok"] for v in play("decoder", r["solution"], r)["values"]) and len(r["lines"]) == len(r["want"])
+    assert play("decoder", "line", r)["tag"] in MISCONCEPTIONS
+    if r["solution"].startswith(("int(line", "float(line")) and " - " not in r["solution"] and " + " not in r["solution"]:
+        assert play("decoder", r["solution"].split("(", 1)[1][:-1], r)["tag"] == "type_conversion"
+
+@pytest.mark.parametrize("r", rounds("analyst"))
+def test_analyst(r):
+    assert all(v["ok"] for v in play("analyst", r["solution"], r)["values"])
+    assert not all(v["ok"] for v in play("analyst", r["start"], r)["values"])
+    # One fixed answer can't win, because the two tables have different answers.
+    assert r["want"][0] != r["want"][1]
+    assert play("analyst", "def answer(rows):\n    print(1)", r)["tag"] == "print_vs_return"
+    assert play("analyst", "def answer(rows):\n    for row in rows:\n        return row[2]", r)["tag"] == "early_return"
+    assert play("analyst", "x = 1", r)["tag"] == "no_function"

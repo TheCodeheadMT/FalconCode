@@ -1,4 +1,4 @@
-import { h, api, toast } from './ui.js';
+import { h, api, modeButton, toast } from './ui.js';
 const app = document.getElementById('app');
 const f = { section: '', lesson: '', mission: '', days: '0' };
 let tab = 'teach';
@@ -12,7 +12,7 @@ function login(msg = '') {
   const err = h('p', { class: 'error', role: 'alert' }, msg);
   const form = h('form', { onsubmit: async (e) => { e.preventDefault(); const d = new FormData(form); try { const r = await api('login', { email: d.get('email'), code: d.get('code') }); r.role === 'instructor' ? draw() : (location.href = '/'); } catch (x) { err.textContent = x.message; } } },
     h('label', { class: 'field' }, 'Email', h('input', { name: 'email', type: 'email', required: true, autocomplete: 'username' })), h('label', { class: 'field' }, 'Access code', h('input', { name: 'code', required: true, autocomplete: 'off' })), err, h('button', { class: 'btn primary' }, 'Sign in'));
-  app.replaceChildren(h('main', { class: 'login' }, h('h1', {}, 'Instructor sign in'), form));
+  app.replaceChildren(h('div', { class: 'corner' }, modeButton()), h('main', { class: 'login' }, h('h1', {}, 'Instructor sign in'), form));
 }
 
 const select = (label, key, options) => h('label', { class: 'field' }, label, h('select', { onchange: (e) => { f[key] = e.target.value; draw(); } }, options.map(([v, t]) => h('option', { value: v, selected: f[key] === v }, t))));
@@ -57,7 +57,7 @@ async function draw() {
   try { d = await api('instructor/overview?' + new URLSearchParams({ ...f, lesson: f.lesson || 0 })); }
   catch (e) { return e.status === 401 || e.status === 403 ? login(e.status === 403 ? e.message : '') : app.replaceChildren(h('main', {}, h('p', { class: 'error' }, e.message), h('div', {}, h('button', { class: 'btn', onclick: draw }, 'Try again')))); }
   const t = (k, label) => h('button', { 'aria-pressed': String(tab === k), onclick: () => { tab = k; draw(); } }, label);
-  app.replaceChildren(h('header', { class: 'top' }, h('span', { class: 'brand' }, 'FalconCode'), h('div', { class: 'tabs' }, t('teach', 'What to teach'), t('roster', 'Roster')), h('button', { class: 'btn small', onclick: async () => { await api('logout', {}); login(); } }, 'Sign out')),
+  app.replaceChildren(h('header', { class: 'top' }, h('span', { class: 'brand' }, 'FalconCode'), h('div', { class: 'tabs' }, t('teach', 'What to teach'), t('roster', 'Roster')), modeButton(), h('button', { class: 'btn small', onclick: async () => { await api('logout', {}); login(); } }, 'Sign out')),
     d.demo && h('p', { class: 'demo' }, 'Demo data. These cadets and their mistakes are made up.') || '', h('main', {}, tab === 'teach' ? teach(d) : roster(d)));
 }
 draw();

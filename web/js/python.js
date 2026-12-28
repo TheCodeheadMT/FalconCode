@@ -34,7 +34,7 @@ function call(op, code, arg) {
 }
 export const python = {
   start: () => worker || boot(),
-  run: (code, inputs = [], preset = {}) => call('run', code, { inputs, preset }),
+  run: (code, inputs = [], preset = {}, files = {}) => call('run', code, { inputs, preset, files }),
   grade: (code, challenge) => call('grade', code, challenge),
   play: (code, args) => call('play', code, args),
   watch(f) { watchers.add(f); f(status); return () => watchers.delete(f); },

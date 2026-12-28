@@ -4,11 +4,11 @@ import { h, sound } from './ui.js';
 import { python } from './python.js';
 import { Sparks, arena, calm, color } from './games.js';
 
-const BAD = '#ff8f86', LINE = '#22303e', INK = '#edf1f5', MONO = '"JetBrains Mono"';
+export const BAD = '#ff8f86', LINE = '#2c4a75', INK = '#edf1f5', MONO = '"JetBrains Mono"';
 const plural = (n, one, many = one + 's') => (n === 1 ? one : many);
 
 // The parts every round-based game shares: the score, the feedback box and moving to the next round.
-function series({ g, perk, done, stat, tip }, { begin, control, field, launch, label }) {
+export function series({ g, perk, done, stat, tip }, { begin, control, field, launch, label }) {
   const misses = [], out = h('div', { class: 'out', 'aria-live': 'polite' }), given = h('div', { class: 'given' });
   let n = 0, missed = 0, busy = false, dead = false;
   const go = h('button', { class: 'btn primary', onclick: () => api.fire() }, label);
@@ -36,9 +36,9 @@ function series({ g, perk, done, stat, tip }, { begin, control, field, launch, l
   return { el, stop: () => { dead = true; field.stop(); } };
 }
 
-const typed = (label, placeholder, onEnter) => h('input', { class: 'typed', 'aria-label': label, placeholder, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); onEnter(); } } });
+export const typed = (label, placeholder, onEnter) => h('input', { class: 'typed', 'aria-label': label, placeholder, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); onEnter(); } } });
 
-function icon(g, theme, x, y, size, tint, turn = 0) {
+export function icon(g, theme, x, y, size, tint, turn = 0) {
   g.save(); g.translate(x, y); g.rotate(turn); g.scale(size, size); g.fillStyle = g.strokeStyle = tint; g.lineWidth = 0.14;
   const shape = (p) => { g.beginPath(); p.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath(); g.fill(); };
   if (theme === 'air') shape([[1, 0], [0.35, 0.16], [-0.1, 0.85], [-0.38, 0.85], [-0.2, 0.2], [-0.62, 0.17], [-0.85, 0.42], [-1, 0.4], [-0.88, 0], [-1, -0.4], [-0.85, -0.42], [-0.62, -0.17], [-0.2, -0.2], [-0.38, -0.85], [-0.1, -0.85], [0.35, -0.16]]);
@@ -58,15 +58,15 @@ export function sentry(o) {
     g.strokeStyle = LINE; g.lineWidth = 1; for (let r = 80; r < Math.hypot(w, H); r += 80) { g.beginPath(); g.arc(w / 2, H, r, Math.PI, 0); g.stroke(); }
     if (got && sweep < 1) {
       sweep = Math.min(1, sweep + dt / (calm ? 0.3 : 1.5)); const x = sweep * w, k = g.createLinearGradient(x - 130, 0, x, 0);
-      k.addColorStop(0, 'transparent'); k.addColorStop(1, color('--accent')); g.globalAlpha = 0.35; g.fillStyle = k; g.fillRect(x - 130, 0, 130, H); g.globalAlpha = 1;
+      k.addColorStop(0, 'transparent'); k.addColorStop(1, color('--screen-accent')); g.globalAlpha = 0.35; g.fillStyle = k; g.fillRect(x - 130, 0, 130, H); g.globalAlpha = 1;
       if (sweep === 1) after?.();
     }
     rows.forEach((r, i) => {
       const inRow = Math.floor(i / cols) === lines - 1 ? rows.length - cols * (lines - 1) : cols;
       const x = ((i % cols) + 0.5) * (w / inRow) + 6 * Math.sin(t * 0.7 + i * 2), y = (Math.floor(i / cols) + (tight ? 0.27 : 0.32)) * ch + 4 * Math.sin(t + i), seen = got && sweep * w >= x;
       const flag = seen && got[i], wrong = seen && got[i] !== want[i];
-      icon(g, theme, x, y, tight ? 15 : 21, flag ? color('--accent') : '#a5b2bf', theme === 'air' ? 0.12 * Math.sin(t + i) : 0);
-      if (flag) { g.strokeStyle = color('--accent'); g.lineWidth = 2; const q = tight ? 23 : 32; for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { g.beginPath(); g.moveTo(x + a * q, y + b * (q - 10)); g.lineTo(x + a * q, y + b * q); g.lineTo(x + a * (q - 10), y + b * q); g.stroke(); } }
+      icon(g, theme, x, y, tight ? 15 : 21, flag ? color('--screen-accent') : '#b4c3d8', theme === 'air' ? 0.12 * Math.sin(t + i) : 0);
+      if (flag) { g.strokeStyle = color('--screen-accent'); g.lineWidth = 2; const q = tight ? 23 : 32; for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { g.beginPath(); g.moveTo(x + a * q, y + b * (q - 10)); g.lineTo(x + a * q, y + b * q); g.lineTo(x + a * (q - 10), y + b * q); g.stroke(); } }
       g.textAlign = 'center'; g.font = `400 14px ${MONO}`; g.fillStyle = INK; let ty = y + (tight ? 35 : 52);
       for (const [k, v] of Object.entries(r)) { g.fillText(`${k} ${typeof v === 'string' ? `"${v}"` : v}`, x, ty); ty += 18; }
       if (wrong) { g.font = '600 14px Barlow'; g.fillStyle = BAD; g.fillText(want[i] ? 'Missed' : 'False alarm', x, ty); }
@@ -110,23 +110,23 @@ export function sentry(o) {
 export function relay(o) {
   const sparks = new Sparks(); let steps = [], k = 0, after = null, start = 0, goal = 0, limit = 1, end = null, s;
   const expr = typed('Your expression', 'Type a function call', () => s.fire()), tiles = h('div', { class: 'tiles' });
-  const box = (g, x, y, w, hh, line, fill = '#192230') => { g.fillStyle = fill; g.strokeStyle = line; g.lineWidth = 2; g.beginPath(); g.roundRect(x - w / 2, y - hh / 2, w, hh, 6); g.fill(); g.stroke(); };
+  const box = (g, x, y, w, hh, line, fill = '#10294d') => { g.fillStyle = fill; g.strokeStyle = line; g.lineWidth = 2; g.beginPath(); g.roundRect(x - w / 2, y - hh / 2, w, hh, 6); g.fill(); g.stroke(); };
   const field = arena((g, w, H, dt) => {
     if (after && k < steps.length + 1) { k = Math.min(steps.length + 1, k + dt * (calm ? 6 : 1.5)); if (k === steps.length + 1) { const f = after; after = null; f(); } }
     const n = limit + 2, gap = H / (n + 0.4), y = (i) => gap * (i + 0.7), bw = Math.min(330, w - 60), bh = Math.min(62, gap * 0.62), cx = w / 2;
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeStyle = LINE; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, y(0)); g.lineTo(cx, y(n - 1)); g.stroke();
-    if (k > 0) { g.strokeStyle = color('--accent'); g.beginPath(); g.moveTo(cx, y(0)); g.lineTo(cx, y(0) + (y(n - 1) - y(0)) * Math.min(1, end ? k / (steps.length + 1) : (Math.min(k, steps.length)) / (n - 1))); g.stroke(); }
+    if (k > 0) { g.strokeStyle = color('--screen-accent'); g.beginPath(); g.moveTo(cx, y(0)); g.lineTo(cx, y(0) + (y(n - 1) - y(0)) * Math.min(1, end ? k / (steps.length + 1) : (Math.min(k, steps.length)) / (n - 1))); g.stroke(); }
     const word = (t, x, yy, size, c = INK) => { g.fillStyle = c; g.font = `600 ${size}px ${MONO}`; g.fillText(t, x, yy); };
-    const tag = (t, x, yy) => { g.fillStyle = '#a5b2bf'; g.font = '500 14px Barlow'; g.fillText(t, x, yy); };
-    box(g, cx, y(0), 130, bh, color('--accent')); tag('Start', cx, y(0) - bh * 0.24); word(start, cx, y(0) + bh * 0.16, 21);
+    const tag = (t, x, yy) => { g.fillStyle = '#b4c3d8'; g.font = '500 14px Barlow'; g.fillText(t, x, yy); };
+    box(g, cx, y(0), 130, bh, color('--screen-accent')); tag('Start', cx, y(0) - bh * 0.24); word(start, cx, y(0) + bh * 0.16, 21);
     for (let i = 0; i < limit; i++) {
       const st = steps[i], on = st && k >= i + 0.6, bad = on && st.value === 'None';
-      box(g, cx, y(i + 1), bw, bh, on ? (bad ? BAD : color('--accent')) : LINE, on ? '#192230' : '#0f151e');
+      box(g, cx, y(i + 1), bw, bh, on ? (bad ? BAD : color('--screen-accent')) : LINE, on ? '#10294d' : '#0a2040');
       if (on) word(`${st.name}(${st.args}) → ${st.value}`, cx, y(i + 1), w < 420 ? 16 : 19, bad ? BAD : INK); else tag(`Call ${i + 1}`, cx, y(i + 1));
     }
-    const hit = end === 'win' && k >= steps.length + 1; box(g, cx, y(n - 1), 130, bh, hit ? color('--accent') : '#66788a'); tag('Goal', cx, y(n - 1) - bh * 0.24); word(goal, cx, y(n - 1) + bh * 0.16, 21);
+    const hit = end === 'win' && k >= steps.length + 1; box(g, cx, y(n - 1), 130, bh, hit ? color('--screen-accent') : '#6f8cb3'); tag('Goal', cx, y(n - 1) - bh * 0.24); word(goal, cx, y(n - 1) + bh * 0.16, 21);
     g.textBaseline = 'alphabetic'; sparks.draw(g, dt);
-    if (hit && !sparks.done) { sparks.done = true; sparks.add(cx, y(n - 1), color('--accent'), 40); }
+    if (hit && !sparks.done) { sparks.done = true; sparks.add(cx, y(n - 1), color('--screen-accent'), 40); }
   });
   s = series(o, {
     field, label: 'Send it through',
@@ -166,17 +166,17 @@ export function autopilot(o) {
     }
     boards.forEach((b, n) => {
       const cols = b.map[0].length, rows = b.map.length, c = Math.min((pw - 40) / cols, (ph - 64) / rows, 62), x0 = (wide ? n * pw : 0) + (pw - c * cols) / 2, y0 = (wide ? 0 : n * ph) + 34 + (ph - 44 - c * rows) / 2, X = (v) => x0 + (v + 0.5) * c, Y = (v) => y0 + (v + 0.5) * c;
-      g.font = '600 15px Barlow'; g.textAlign = 'center'; g.fillStyle = '#a5b2bf'; g.fillText(`Map ${n + 1}${runs && (n < at || (n === at && !after)) ? (runs[n].end === 'goal' ? ': reached' : ': not reached') : ''}`, x0 + (c * cols) / 2, y0 - 14);
+      g.font = '600 15px Barlow'; g.textAlign = 'center'; g.fillStyle = '#b4c3d8'; g.fillText(`Map ${n + 1}${runs && (n < at || (n === at && !after)) ? (runs[n].end === 'goal' ? ': reached' : ': not reached') : ''}`, x0 + (c * cols) / 2, y0 - 14);
       b.map.forEach((row, y) => [...row].forEach((q, x) => {
-        g.fillStyle = q === '#' ? '#0e141d' : '#1d2836'; g.beginPath(); g.roundRect(x0 + x * c + 1.5, y0 + y * c + 1.5, c - 3, c - 3, 4); g.fill();
-        if (q === '#') { g.strokeStyle = '#1a2430'; g.lineWidth = 1; g.beginPath(); for (let d = 0.25; d < 1; d += 0.25) { g.moveTo(x0 + (x + d) * c, y0 + y * c + 4); g.lineTo(x0 + x * c + 4, y0 + (y + d) * c); } g.stroke(); }
-        if (q === 'G') { g.strokeStyle = color('--accent'); g.lineWidth = 3; g.beginPath(); g.arc(X(x), Y(y), c * (0.3 + (calm ? 0 : 0.05 * Math.sin(t * 4))), 0, 6.3); g.stroke(); g.fillStyle = color('--accent'); g.beginPath(); g.arc(X(x), Y(y), c * 0.09, 0, 6.3); g.fill(); }
+        g.fillStyle = q === '#' ? '#0a2040' : '#16315a'; g.beginPath(); g.roundRect(x0 + x * c + 1.5, y0 + y * c + 1.5, c - 3, c - 3, 4); g.fill();
+        if (q === '#') { g.strokeStyle = '#1c3a68'; g.lineWidth = 1; g.beginPath(); for (let d = 0.25; d < 1; d += 0.25) { g.moveTo(x0 + (x + d) * c, y0 + y * c + 4); g.lineTo(x0 + x * c + 4, y0 + (y + d) * c); } g.stroke(); }
+        if (q === 'G') { g.strokeStyle = color('--screen-accent'); g.lineWidth = 3; g.beginPath(); g.arc(X(x), Y(y), c * (0.3 + (calm ? 0 : 0.05 * Math.sin(t * 4))), 0, 6.3); g.stroke(); g.fillStyle = color('--screen-accent'); g.beginPath(); g.arc(X(x), Y(y), c * 0.09, 0, 6.3); g.fill(); }
       }));
       const p = runs && n <= at ? runs[n].path : null, f = p ? (n < at ? p.length - 1 : i) : 0, a = p ? p[Math.floor(f)] : [b.map.find((r) => r.includes('S')).indexOf('S'), b.map.findIndex((r) => r.includes('S')), b.face], z = p?.[Math.min(p.length - 1, Math.floor(f) + 1)] || a, e = f % 1;
-      if (p) { g.strokeStyle = color('--accent'); g.globalAlpha = 0.55; g.lineWidth = 3; g.beginPath(); p.slice(0, Math.floor(f) + 1).forEach(([x, y]) => g.lineTo(X(x), Y(y))); g.lineTo(X(a[0] + (z[0] - a[0]) * e), Y(a[1] + (z[1] - a[1]) * e)); g.stroke(); g.globalAlpha = 1; }
+      if (p) { g.strokeStyle = color('--screen-accent'); g.globalAlpha = 0.55; g.lineWidth = 3; g.beginPath(); p.slice(0, Math.floor(f) + 1).forEach(([x, y]) => g.lineTo(X(x), Y(y))); g.lineTo(X(a[0] + (z[0] - a[0]) * e), Y(a[1] + (z[1] - a[1]) * e)); g.stroke(); g.globalAlpha = 1; }
       let turn = z[2] - a[2]; if (turn === 3) turn = -1; if (turn === -3) turn = 1;
       const px = X(a[0] + (z[0] - a[0]) * e), py = Y(a[1] + (z[1] - a[1]) * e); icon(g, theme, px, py, c * 0.36, runs && n === at && !after && runs[n].end !== 'goal' ? BAD : '#fff', (a[2] + turn * e) * Math.PI / 2);
-      if (sparks.want === n) { sparks.want = null; sparks.add(px, py, runs[n].end === 'goal' ? color('--accent') : BAD, 34); }
+      if (sparks.want === n) { sparks.want = null; sparks.add(px, py, runs[n].end === 'goal' ? color('--screen-accent') : BAD, 34); }
     });
     sparks.draw(g, dt);
   });

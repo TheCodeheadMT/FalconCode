@@ -2,10 +2,11 @@
 
 To add a lesson, write a module like lesson12.py and add it to BUILT.
 """
-from . import lesson11, lesson12, lesson13, lesson14
+from . import lesson11, lesson12, lesson13, lesson14, lesson17, lesson18, lesson19, lesson20, lesson21
 from .lesson11 import TUTORIAL
 
-BUILT = {11: lesson11, 12: lesson12, 13: lesson13, 14: lesson14}
+BUILT = {11: lesson11, 12: lesson12, 13: lesson13, 14: lesson14,
+         17: lesson17, 18: lesson18, 19: lesson19, 20: lesson20, 21: lesson21}
 
 OBJECTIVES = {k: v for m in BUILT.values() for k, v in m.OBJECTIVES.items()}
 

@@ -66,3 +66,23 @@ export function bodyShell(s, parent, skin, belly, keys) {
   const shell = (top) => rows.map(([z, hw, yt, yb, yc, q]) => Array.from({ length: 25 }, (_, i) => { const a = (Math.PI * i) / 24, c = Math.cos(a), n = 2 / (top ? q : 1.7); return V(hw * Math.sign(c) * Math.abs(c) ** (top ? 1 : 0.8), yc + ((top ? yt : yb) - yc) * Math.sin(a) ** n, z); }));
   s.put(sheet(s, shell(true)), parent, skin); s.put(sheet(s, shell(false)), parent, belly);
 }
+
+// Helpers for the upgrade models
+export const TAU = 6.2832;
+export const node = (s, parent, pos = [0, 0, 0], rot = [0, 0, 0]) => { const n = new B.TransformNode('up', s.scene); n.parent = parent; n.position.set(...pos); n.rotation.set(...rot); return n; };
+export const glow = (s, hex, alpha = 1) => { const m = new B.StandardMaterial('glow', s.scene); m.disableLighting = true; m.emissiveColor = B.Color3.FromHexString(hex); m.alpha = alpha; m.backFaceCulling = false; if (alpha < 1) m.alphaMode = B.Engine.ALPHA_ADD; return m; };
+export const around = (n, fn) => { for (let i = 0; i < n; i++) fn((i / n) * TAU, i); };
+export function rodOf(s, a, b, r) { return B.MeshBuilder.CreateTube('rod', { path: [V(...a), V(...b)], radius: r, tessellation: 8 }, s.scene); }
+
+/** Points on a body made by bodyShell, for windows and doors. Angle a runs from the right side (0) over the top to the left side (PI). Below 0 is the underside. */
+export function skinOf(keys) {
+  const rows = smooth(keys, 56);
+  return (z, a, lift = 0) => {
+    let i = 0; while (i < rows.length - 2 && rows[i + 1][0] > z) i++;
+    const p = rows[i], n = rows[i + 1], f = Math.min(1, Math.max(0, (p[0] - z) / (p[0] - n[0] || 1))), [, hw, yt, yb, yc, q] = p.map((v, k) => v + (n[k] - v) * f);
+    const c = Math.cos(a), u = Math.sin(a), top = u >= 0;
+    return V(hw * Math.sign(c) * Math.abs(c) ** (top ? 1 : 0.8) + lift * c, yc + ((top ? yt : yb) - yc) * Math.abs(u) ** (2 / (top ? q : 1.7)) + lift * u, z);
+  };
+}
+/** A panel that follows that skin, from z0 to z1 and from a0 to a1. */
+export const decal = (s, parent, mat, at, z0, z1, a0, a1, lift = 0.022) => s.put(sheet(s, Array.from({ length: 9 }, (_, i) => Array.from({ length: 13 }, (_, k) => at(z0 + ((z1 - z0) * i) / 8, a0 + ((a1 - a0) * k) / 12, lift)))), parent, mat);

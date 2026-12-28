@@ -26,7 +26,7 @@ export function drawMission(g, s, kind, done) {
   const R = s * 0.48, [name, field] = MISSION_PATCHES[kind], rim = done ? '#e3b04b' : '#c9d1d9';
   g.clearRect(0, 0, s, s); g.save(); g.translate(s / 2, s / 2);
   const disc = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 6.2832); g.fill(); };
-  disc(R, rim); disc(R * 0.94, { air: '#1d2c46', space: '#131a3c', cyber: '#0b2a25' }[kind]); disc(R * 0.68, rim);
+  disc(R, rim); disc(R * 0.94, { air: '#003594', space: '#0b1c4a', cyber: '#002554' }[kind]); disc(R * 0.68, rim);
   g.save(); g.beginPath(); g.arc(0, 0, R * 0.65, 0, 6.2832); g.clip();
   const u = R * 0.65;
   if (kind === 'air') {
@@ -35,7 +35,7 @@ export function drawMission(g, s, kind, done) {
     g.fillStyle = '#233453'; poly(g, [[-u, u], [-u, u * 0.45], [-u * 0.5, u * 0.05], [-u * 0.15, u * 0.42], [u * 0.3, u * 0.12], [u, u * 0.6], [u, u]]); g.fill();
     g.save(); g.rotate(0.6); g.fillStyle = '#f4f6f8';
     poly(g, [[0, -0.85], [0.1, -0.45], [0.14, -0.1], [0.72, 0.32], [0.7, 0.44], [0.17, 0.32], [0.14, 0.5], [0.34, 0.72], [0, 0.62], [-0.34, 0.72], [-0.14, 0.5], [-0.17, 0.32], [-0.7, 0.44], [-0.72, 0.32], [-0.14, -0.1], [-0.1, -0.45]].map(([x, y]) => [x * u, y * u])); g.fill();
-    g.fillStyle = '#ff8a3d'; poly(g, [[0, -0.42], [0.06, -0.12], [0, 0.1], [-0.06, -0.12]].map(([x, y]) => [x * u, y * u])); g.fill(); g.restore();
+    g.fillStyle = '#ffc72c'; poly(g, [[0, -0.42], [0.06, -0.12], [0, 0.1], [-0.06, -0.12]].map(([x, y]) => [x * u, y * u])); g.fill(); g.restore();
   } else if (kind === 'space') {
     g.fillStyle = '#0b1030'; g.fillRect(-u, -u, 2 * u, 2 * u);
     g.fillStyle = '#fff'; for (let i = 0; i < 22; i++) { const a = i * 2.4, r = u * Math.sqrt(i / 22); g.fillRect(r * Math.cos(a), r * Math.sin(a) - u * 0.2, s * 0.006, s * 0.006); }
@@ -43,11 +43,11 @@ export function drawMission(g, s, kind, done) {
     g.strokeStyle = '#f0c36a'; g.lineWidth = u * 0.06; g.beginPath(); g.ellipse(0, u * 0.12, u * 0.86, u * 0.3, -0.35, 0, 6.2832); g.stroke();
     g.fillStyle = '#fff1c4'; poly(g, Array.from({ length: 8 }, (_, i) => { const r = i % 2 ? 0.13 : 0.55, a = (i * Math.PI) / 4 - Math.PI / 2; return [r * u * Math.cos(a), r * u * Math.sin(a) - u * 0.2]; })); g.fill();
   } else {
-    g.fillStyle = '#06201b'; g.fillRect(-u, -u, 2 * u, 2 * u); g.strokeStyle = '#4be3a0'; g.lineWidth = u * 0.035;
+    g.fillStyle = '#001a3d'; g.fillRect(-u, -u, 2 * u, 2 * u); g.strokeStyle = '#a9cdff'; g.lineWidth = u * 0.035;
     for (const r of [0.05, 0.42, 0.78]) { g.beginPath(); g.ellipse(0, 0, u * r, u * 0.8, 0, 0, 6.2832); g.stroke(); }
     for (const y of [-0.42, 0, 0.42]) { const x = Math.sqrt(0.64 - y * y); g.beginPath(); g.moveTo(-x * u, y * u); g.lineTo(x * u, y * u); g.stroke(); }
     g.fillStyle = '#f4f6f8'; poly(g, [[0, -0.6], [0.46, -0.42], [0.42, 0.16], [0, 0.6], [-0.42, 0.16], [-0.46, -0.42]].map(([x, y]) => [x * u, y * u])); g.fill();
-    g.fillStyle = '#0b2a25'; g.beginPath(); g.arc(0, -u * 0.1, u * 0.15, 0, 6.2832); g.fill(); poly(g, [[-0.07, -0.02], [0.07, -0.02], [0.12, 0.32], [-0.12, 0.32]].map(([x, y]) => [x * u, y * u])); g.fill();
+    g.fillStyle = '#002554'; g.beginPath(); g.arc(0, -u * 0.1, u * 0.15, 0, 6.2832); g.fill(); poly(g, [[-0.07, -0.02], [0.07, -0.02], [0.12, 0.32], [-0.12, 0.32]].map(([x, y]) => [x * u, y * u])); g.fill();
   }
   g.restore();
   g.fillStyle = '#f4f6f8'; arcText(g, name, R * 0.81, -Math.PI / 2, R * 0.23); g.fillStyle = rim; arcText(g, done ? 'MISSION COMPLETE' : field, R * 0.81, Math.PI / 2, R * (done ? 0.15 : 0.2), true);
