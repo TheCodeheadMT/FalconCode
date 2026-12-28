@@ -1,0 +1,6 @@
+* text=auto eol=lf
+web/vendor/** -text linguist-vendored
+*.woff2 binary
+*.env binary
+*.wasm binary
+*.zip binary

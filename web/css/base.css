@@ -1,0 +1,38 @@
+@font-face{font-family:Barlow;font-weight:400;src:url(/vendor/fonts/barlow-400.woff2);font-display:swap}
+@font-face{font-family:Barlow;font-weight:500;src:url(/vendor/fonts/barlow-500.woff2);font-display:swap}
+@font-face{font-family:Barlow;font-weight:600;src:url(/vendor/fonts/barlow-600.woff2);font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url(/vendor/fonts/barlow-condensed-500.woff2);font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url(/vendor/fonts/barlow-condensed-600.woff2);font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(/vendor/fonts/barlow-condensed-700.woff2);font-display:swap}
+@font-face{font-family:"JetBrains Mono";font-weight:400;src:url(/vendor/fonts/jetbrains-mono-400.woff2);font-display:swap}
+@font-face{font-family:"JetBrains Mono";font-weight:600;src:url(/vendor/fonts/jetbrains-mono-600.woff2);font-display:swap}
+:root{
+  --bg:#0a0e14;--panel:#111822;--panel-2:#192230;--line:#27333f;--border-control:#66788a;
+  --text:#edf1f5;--muted:#a5b2bf;--ok:#5fdc9f;--bad:#ff8f86;--focus:#fff;
+  --air:#ff9a55;--space:#94b4ff;--cyber:#55e0a4;--accent:var(--air);--on-accent:#14100b;
+  --head:"Barlow Condensed",sans-serif;--body:Barlow,sans-serif;--mono:"JetBrains Mono",monospace;
+  --r:6px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 var(--body);-webkit-text-size-adjust:100%}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}
+h1,h2,h3{font-family:var(--head);font-weight:600;line-height:1.1;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:8px 18px;border:1px solid var(--border-control);border-radius:var(--r);background:transparent;font-weight:600;cursor:pointer;text-decoration:none;color:inherit;white-space:nowrap}
+.btn:hover{background:color-mix(in srgb,var(--text) 9%,transparent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.small{min-height:36px;padding:5px 12px;font-size:15px}
+.link{background:none;border:0;padding:4px 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;color:inherit}
+label.field{display:grid;gap:6px;font-weight:500}
+label.field small,.muted{color:var(--muted);font-weight:400}
+input:not([type=checkbox]):not([type=color]),select,textarea{width:100%;min-height:44px;padding:9px 12px;background:var(--panel-2);border:1px solid var(--border-control);border-radius:var(--r)}
+.check{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.check input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent);flex:none}
+.error{color:var(--bad)}
+code,pre{font-family:var(--mono);font-size:14px}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}

@@ -1,0 +1,567 @@
+"""FalconCode web server: enrollment, progress, rewards, leaderboards and analytics."""
+import csv
+import io
+import json
+import mimetypes
+import os
+import re
+import statistics
+import threading
+import time
+from contextlib import asynccontextmanager
+
+from fastapi import Cookie, Depends, FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from . import db
+from .content import rewards as R
+from .content.lesson11 import LESSONS, MISSIONS, OBJECTIVES, TUTORIAL
+from .content.misconceptions import MISCONCEPTIONS
+
+# Some systems, Windows included, serve these with a type browsers refuse to run.
+for _ext, _type in {".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".woff2": "font/woff2"}.items():
+    mimetypes.add_type(_type, _ext)
+
+HTTPS = os.environ.get("FALCON_HTTPS") == "1"
+DEMO = os.environ.get("FALCON_DEMO") == "1"
+WEB = db.ROOT / "web"
+WINDOW, EMAIL_LIMIT, IP_LIMIT = 900, 8, 300
+EMAIL = re.compile(r"^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$")
+
+CHALLENGES = {c["id"]: ("tutorial", c) for c in TUTORIAL}
+for _k, _m in MISSIONS.items():
+    CHALLENGES.update({c["id"]: (_k, c) for c in _m["challenges"]})
+GAMES = {m["game"]["id"]: k for k, m in MISSIONS.items()}
+MISSION_ITEMS = {k: [c["id"] for c in m["challenges"]] + [m["game"]["id"]] for k, m in MISSIONS.items()}
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    db.init()
+    yield
+
+
+app = FastAPI(title="FalconCode", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+
+
+@app.middleware("http")
+async def headers(request: Request, call_next):
+    # Browsers attach Origin to cross-site writes; refuse any that are not ours.
+    origin = request.headers.get("origin")
+    if request.method not in ("GET", "HEAD") and origin and origin.split("://")[-1] != request.headers.get("host"):
+        return Response("Cross-site request refused", 403)
+    res = await call_next(request)
+    path = request.url.path
+    res.headers["X-Content-Type-Options"] = "nosniff"
+    res.headers["Referrer-Policy"] = "same-origin"
+    # Pyodide needs eval and WebAssembly. Nothing may load from another site.
+    res.headers["Content-Security-Policy"] = (
+        "default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' data: blob:; object-src 'none'; "
+        "base-uri 'none'; frame-ancestors 'self'")
+    if path.startswith("/api/"):
+        res.headers["Cache-Control"] = "no-store"
+    elif path.startswith("/vendor/"):
+        res.headers["Cache-Control"] = "public, max-age=2592000"
+    else:
+        res.headers["Cache-Control"] = "no-cache"
+    return res
+
+
+def get_con():
+    con = db.connect()
+    try:
+        yield con
+    finally:
+        con.close()
+
+
+class Tx:
+    """A write transaction that commits on success and rolls back on error.
+
+    Writers wait in line on a lock, which is much fairer under load than letting
+    them all retry against SQLite's own lock.
+    """
+
+    line = threading.Lock()
+
+    def __init__(self, con):
+        self.con = con
+
+    def __enter__(self):
+        self.line.acquire()
+        try:
+            self.con.execute("BEGIN IMMEDIATE")
+        except BaseException:
+            self.line.release()
+            raise
+        return self.con
+
+    def __exit__(self, kind, *_):
+        try:
+            self.con.execute("ROLLBACK" if kind else "COMMIT")
+        finally:
+            self.line.release()
+
+
+def session_user(con=Depends(get_con), falcon=Cookie(None)):
+    row = falcon and con.execute(
+        "SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires>?",
+        (db.token_hash(falcon), time.time())).fetchone()
+    if not row:
+        raise HTTPException(401, "Please sign in.")
+    return row
+
+
+def cadet(user=Depends(session_user)):
+    if not user["registered_at"]:
+        raise HTTPException(403, "Finish registration first.")
+    return user
+
+
+def instructor(user=Depends(session_user)):
+    if user["role"] != "instructor":
+        raise HTTPException(403, "This page is for instructors.")
+    return user
+
+
+# ---------- sign in and registration ----------
+
+class Login(BaseModel):
+    email: str = Field(max_length=200)
+    code: str = Field(max_length=40)
+
+
+@app.post("/api/login")
+def login(body: Login, request: Request, response: Response, con=Depends(get_con)):
+    email, now = body.email.strip().lower(), time.time()
+    ip = "ip:" + (request.client.host if request.client else "?")
+    count = lambda who: con.execute("SELECT count(*) FROM login_failures WHERE who=? AND ts>?", (who, now - WINDOW)).fetchone()[0]
+    if count(email) >= EMAIL_LIMIT or count(ip) >= IP_LIMIT:
+        raise HTTPException(429, "Too many tries. Wait 15 minutes, then try again.")
+    user = con.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
+    stored = user["code_hash"] if user else "00" * 16 + "$" + "0" * 128
+    if not db.check_code(body.code, stored) or not user:
+        with Tx(con):
+            con.execute("DELETE FROM login_failures WHERE ts<?", (now - WINDOW,))
+            con.executemany("INSERT INTO login_failures VALUES(?,?)", [(email, now), (ip, now)])
+        raise HTTPException(401, "That email and code don't match. Check both and try again.")
+    with Tx(con):
+        con.execute("DELETE FROM login_failures WHERE who=?", (email,))
+        token = db.new_session(con, user["id"])
+    response.set_cookie("falcon", token, max_age=db.SESSION_DAYS * 86400, httponly=True, samesite="strict", secure=HTTPS)
+    return {"role": user["role"], "registered": bool(user["registered_at"])}
+
+
+@app.post("/api/logout")
+def logout(response: Response, con=Depends(get_con), falcon=Cookie(None)):
+    if falcon:
+        con.execute("DELETE FROM sessions WHERE token_hash=?", (db.token_hash(falcon),))
+    response.delete_cookie("falcon")
+    return {"ok": True}
+
+
+class Profile(BaseModel):
+    callsign: str = Field(min_length=2, max_length=16, pattern=r"^[A-Za-z0-9][A-Za-z0-9 _-]*[A-Za-z0-9]$")
+    section: str = Field(max_length=40)
+    opt_in: bool = False
+
+
+@app.get("/api/sections")
+def sections(_u=Depends(session_user), con=Depends(get_con)):
+    return [r["name"] for r in con.execute("SELECT name FROM sections ORDER BY name")]
+
+
+@app.post("/api/profile")
+def profile(body: Profile, user=Depends(session_user), con=Depends(get_con)):
+    if not con.execute("SELECT 1 FROM sections WHERE name=?", (body.section,)).fetchone():
+        raise HTTPException(422, "Choose a section from the list.")
+    with Tx(con):
+        if con.execute("SELECT 1 FROM users WHERE lower(callsign)=lower(?) AND id<>?", (body.callsign, user["id"])).fetchone():
+            raise HTTPException(409, "That callsign is taken. Try another.")
+        con.execute("UPDATE users SET callsign=?, section=?, opt_in=?, registered_at=coalesce(registered_at, ?) WHERE id=?",
+                    (body.callsign, body.section, body.opt_in, time.time(), user["id"]))
+    return state(con, user["id"])
+
+
+# ---------- game state ----------
+
+def progress_of(con, uid):
+    return {r["item"]: r for r in con.execute("SELECT * FROM progress WHERE user_id=?", (uid,))}
+
+
+def mission_done(prog, key):
+    return all(i in prog and prog[i]["passed_at"] for i in MISSION_ITEMS[key])
+
+
+def tier_for(prog, key):
+    """1 for a cadet's first mission in this lesson, 2 for the second, 3 for the third."""
+    for item in MISSION_ITEMS[key]:
+        if item in prog:
+            return prog[item]["tier"]
+    return min(3, 1 + sum(mission_done(prog, k) for k in MISSIONS if k != key))
+
+
+def state(con, uid):
+    u = con.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+    prog = progress_of(con, uid)
+    return {
+        "email": u["email"], "role": u["role"], "registered": bool(u["registered_at"]), "callsign": u["callsign"],
+        "section": u["section"], "opt_in": bool(u["opt_in"]), "xp": u["xp"], "credits": u["credits"],
+        "rank": R.level_for(u["xp"]), "avatar": json.loads(u["avatar"]), "demo": DEMO,
+        "progress": {k: {"passed": bool(p["passed_at"]), "stars": p["stars"], "hints": p["hints"], "code": p["code"]} for k, p in prog.items()},
+        "tiers": {k: tier_for(prog, k) for k in MISSIONS},
+        "owned": {r["item"]: bool(r["equipped"]) for r in con.execute("SELECT * FROM owned WHERE user_id=?", (uid,))},
+        "earned": [r["achievement"] for r in con.execute("SELECT achievement FROM earned WHERE user_id=? ORDER BY ts", (uid,))],
+    }
+
+
+@app.get("/api/me")
+def me(user=Depends(session_user), con=Depends(get_con)):
+    with Tx(con):
+        con.execute("UPDATE users SET last_seen=? WHERE id=?", (time.time(), user["id"]))
+    return state(con, user["id"])
+
+
+@app.get("/api/content")
+def content(_u=Depends(session_user)):
+    hide = lambda c: {k: v for k, v in c.items() if k != "solution"}
+    return {
+        "tutorial": [hide(c) for c in TUTORIAL],
+        "missions": {k: {**m, "challenges": [hide(c) for c in m["challenges"]]} for k, m in MISSIONS.items()},
+        "lessons": [{"n": n, "title": t, "stage": s} for n, t, s in LESSONS], "objectives": OBJECTIVES,
+        "coach": {k: {"title": v["title"], "coach": v["coach"]} for k, v in MISCONCEPTIONS.items()},
+        "shop": R.SHOP, "achievements": {k: {"name": n, "text": t} for k, (n, t) in R.ACHIEVEMENTS.items()},
+    }
+
+
+def ensure_row(con, uid, item):
+    prog = progress_of(con, uid)
+    if item not in prog:
+        key = CHALLENGES[item][0] if item in CHALLENGES else GAMES[item]
+        tier = tier_for(prog, key) if key in MISSIONS else 1
+        con.execute("INSERT INTO progress(user_id,item,tier) VALUES(?,?,?)", (uid, item, tier))
+    return con.execute("SELECT * FROM progress WHERE user_id=? AND item=?", (uid, item)).fetchone()
+
+
+def require_open(con, uid, item):
+    """Items open in order: the tutorial first, then each mission's challenges."""
+    prog = progress_of(con, uid)
+    done = lambda i: i in prog and prog[i]["passed_at"]
+    tut = [c["id"] for c in TUTORIAL]
+    if item in tut:
+        before = tut[:tut.index(item)]
+    else:
+        items = MISSION_ITEMS[CHALLENGES[item][0] if item in CHALLENGES else GAMES[item]]
+        before = tut + items[:items.index(item)]
+    if not all(done(i) for i in before):
+        raise HTTPException(409, "Finish the earlier step first.")
+
+
+def pay(con, uid, xp, credits):
+    con.execute("UPDATE users SET xp=xp+?, credits=credits+? WHERE id=?", (xp, credits, uid))
+
+
+def award(con, uid, item=None):
+    """Grant any newly earned achievements and return their ids."""
+    prog = progress_of(con, uid)
+    row = prog.get(item)
+    done = lambda i: i in prog and prog[i]["passed_at"]
+    challenge = item in CHALLENGES and CHALLENGES[item][0] != "tutorial" and row and row["passed_at"]
+    rules = {
+        "first-light": all(done(c["id"]) for c in TUTORIAL),
+        "clean-launch": challenge and row["fails"] == 0,
+        "debugger": item in CHALLENGES and row and row["passed_at"] and row["errors"] > 0,
+        "persistent": challenge and row["fails"] >= 5,
+        "own-wings": any(mission_done(prog, k) and all(prog[i]["hints"] == 0 for i in v) for k, v in MISSION_ITEMS.items()),
+        "outfitter": bool(con.execute("SELECT 1 FROM owned WHERE user_id=?", (uid,)).fetchone()),
+        "ace": any(prog[g]["stars"] == 3 for g in GAMES if g in prog),
+        "joint-force": all(any(done(c["id"]) for c in m["challenges"]) for m in MISSIONS.values()),
+        "triad": all(mission_done(prog, k) for k in MISSIONS),
+    }
+    fresh = []
+    for key, ok in rules.items():
+        if ok and con.execute("INSERT OR IGNORE INTO earned VALUES(?,?,?)", (uid, key, time.time())).rowcount:
+            fresh.append(key)
+    return fresh
+
+
+class Attempt(BaseModel):
+    item: str
+    kind: str = Field(pattern="^(run|launch)$")
+    passed: bool = False
+    tag: str | None = Field(None, max_length=40)
+    error: str | None = Field(None, max_length=300)
+    line: int | None = None
+    code: str = Field("", max_length=8000)
+
+
+@app.post("/api/attempt")
+def attempt(body: Attempt, user=Depends(cadet), con=Depends(get_con)):
+    if body.item not in CHALLENGES:
+        raise HTTPException(404, "Unknown challenge.")
+    uid, tag = user["id"], body.tag if body.tag in MISCONCEPTIONS else None
+    gained = {"xp": 0, "credits": 0}
+    with Tx(con):
+        require_open(con, uid, body.item)
+        row = ensure_row(con, uid, body.item)
+        launch = body.kind == "launch"
+        win = launch and body.passed
+        con.execute("INSERT INTO events(user_id,ts,item,kind,passed,tag,error,line,code) VALUES(?,?,?,?,?,?,?,?,?)",
+                    (uid, time.time(), body.item, body.kind, win, None if win else tag, body.error, body.line, body.code))
+        # Counts stop once a challenge is passed, so replays do not skew the analytics.
+        if not row["passed_at"]:
+            con.execute("UPDATE progress SET launches=launches+?, fails=fails+?, errors=errors+?, passed_at=?, code=? WHERE user_id=? AND item=?",
+                        (launch, launch and not win, bool(body.error), time.time() if win else None, body.code, uid, body.item))
+            if win:
+                gained["xp"] = round(R.XP_CHALLENGE * R.TIER_XP[row["tier"]])
+                gained["credits"] = (R.CREDITS_CHALLENGE + (R.CREDITS_FIRST_TRY if row["fails"] == 0 else 0)
+                                     + (R.CREDITS_NO_HINTS if row["hints"] == 0 else 0))
+                pay(con, uid, **gained)
+        fresh = award(con, uid, body.item) if win else []
+    return {"gained": gained, "achievements": fresh, "state": state(con, uid)}
+
+
+class Item(BaseModel):
+    item: str
+
+
+@app.post("/api/hint")
+def hint(body: Item, user=Depends(cadet), con=Depends(get_con)):
+    if body.item not in CHALLENGES:
+        raise HTTPException(404, "Unknown challenge.")
+    with Tx(con):
+        require_open(con, user["id"], body.item)
+        row = ensure_row(con, user["id"], body.item)
+        if not row["passed_at"] and row["hints"] < len(CHALLENGES[body.item][1]["hints"]):
+            con.execute("UPDATE progress SET hints=hints+1 WHERE user_id=? AND item=?", (user["id"], body.item))
+            con.execute("INSERT INTO events(user_id,ts,item,kind) VALUES(?,?,?,'hint')", (user["id"], time.time(), body.item))
+    return state(con, user["id"])
+
+
+class Miss(BaseModel):
+    tag: str = Field(max_length=40)
+    text: str = Field(max_length=200)
+
+
+class GameResult(BaseModel):
+    item: str
+    stars: int = Field(ge=0, le=3)
+    misses: list[Miss] = Field(default_factory=list, max_length=60)
+
+
+@app.post("/api/game")
+def game(body: GameResult, user=Depends(cadet), con=Depends(get_con)):
+    if body.item not in GAMES:
+        raise HTTPException(404, "Unknown minigame.")
+    uid = user["id"]
+    with Tx(con):
+        require_open(con, uid, body.item)
+        row = ensure_row(con, uid, body.item)
+        better = max(0, body.stars - row["stars"])
+        gained = {"xp": round(R.XP_GAME_STAR * better * R.TIER_XP[row["tier"]]), "credits": R.CREDITS_GAME_STAR * better}
+        con.execute("UPDATE progress SET launches=launches+1, stars=max(stars,?), passed_at=coalesce(passed_at,?) WHERE user_id=? AND item=?",
+                    (body.stars, time.time() if body.stars else None, uid, body.item))
+        con.execute("INSERT INTO events(user_id,ts,item,kind,passed) VALUES(?,?,?,'game',?)", (uid, time.time(), body.item, body.stars > 0))
+        con.executemany("INSERT INTO events(user_id,ts,item,kind,tag,code) VALUES(?,?,?,'miss',?,?)",
+                        [(uid, time.time(), body.item, m.tag, m.text) for m in body.misses if m.tag in MISCONCEPTIONS])
+        pay(con, uid, **gained)
+        fresh = award(con, uid, body.item)
+    return {"gained": gained, "achievements": fresh, "state": state(con, uid)}
+
+
+@app.post("/api/buy")
+def buy(body: Item, user=Depends(cadet), con=Depends(get_con)):
+    item, uid = R.SHOP_BY_ID.get(body.item), user["id"]
+    if not item:
+        raise HTTPException(404, "Unknown item.")
+    with Tx(con):
+        prog = progress_of(con, uid)
+        if con.execute("SELECT 1 FROM owned WHERE user_id=? AND item=?", (uid, item["id"])).fetchone():
+            raise HTTPException(409, "You already own this.")
+        if item["needs"] and not (item["needs"] in prog and prog[item["needs"]]["passed_at"]):
+            raise HTTPException(409, "Finish the matching challenge to unlock this.")
+        if not con.execute("UPDATE users SET credits=credits-? WHERE id=? AND credits>=?", (item["price"], uid, item["price"])).rowcount:
+            raise HTTPException(409, "You need more credits for this.")
+        con.execute("INSERT INTO owned(user_id,item) VALUES(?,?)", (uid, item["id"]))
+        fresh = award(con, uid)
+    return {"achievements": fresh, "state": state(con, uid)}
+
+
+@app.post("/api/equip")
+def equip(body: Item, user=Depends(cadet), con=Depends(get_con)):
+    con.execute("UPDATE owned SET equipped=1-equipped WHERE user_id=? AND item=?", (user["id"], body.item))
+    return {"state": state(con, user["id"])}
+
+
+HEX = r"^#[0-9a-fA-F]{6}$"
+
+
+class Avatar(BaseModel):
+    helmet: str = Field(pattern=HEX)
+    stripe: str = Field(pattern=HEX)
+    skin: str = Field(pattern=HEX)
+    visor: str = Field(max_length=20)
+    suit: str = Field(max_length=20)
+
+
+@app.post("/api/avatar")
+def avatar(body: Avatar, user=Depends(cadet), con=Depends(get_con)):
+    for part, free in (("visor", "visor-smoke"), ("suit", "suit-sage")):
+        value = getattr(body, part)
+        if value != free and not (value.startswith(part + "-") and con.execute(
+                "SELECT 1 FROM owned WHERE user_id=? AND item=?", (user["id"], value)).fetchone()):
+            raise HTTPException(409, "Buy that item first.")
+    con.execute("UPDATE users SET avatar=? WHERE id=?", (body.model_dump_json(), user["id"]))
+    return {"state": state(con, user["id"])}
+
+
+@app.get("/api/leaderboard")
+def leaderboard(user=Depends(cadet), con=Depends(get_con)):
+    rows = con.execute(
+        "SELECT id, callsign, section, xp, (SELECT count(*) FROM earned e WHERE e.user_id=u.id) badges "
+        "FROM users u WHERE opt_in=1 AND registered_at IS NOT NULL AND role='cadet' ORDER BY xp DESC, callsign").fetchall()
+    people = [{"callsign": r["callsign"], "section": r["section"], "xp": r["xp"], "badges": r["badges"],
+               "rank": R.level_for(r["xp"]), "me": r["id"] == user["id"]} for r in rows]
+    standings = [dict(r) for r in con.execute(
+        "SELECT section, round(avg(xp)) avg_xp, count(*) cadets FROM users WHERE registered_at IS NOT NULL AND role='cadet' "
+        "GROUP BY section HAVING count(*)>=3 ORDER BY avg_xp DESC")]
+    mine = [p for p in people if p["section"] == user["section"]]
+    top = people[:50] + [p for p in people[50:] if p["me"]]
+    return {"section": mine, "all": top, "all_place": next((i + 1 for i, p in enumerate(people) if p["me"]), None), "standings": standings}
+
+
+# ---------- instructor tools ----------
+
+@app.get("/api/instructor/overview")
+def overview(section: str = "", mission: str = "", days: int = 0, _i=Depends(instructor), con=Depends(get_con)):
+    where, args = "u.role='cadet' AND u.registered_at IS NOT NULL", []
+    if section:
+        where, args = where + " AND u.section=?", [section]
+    cadets = con.execute("SELECT id, email, callsign, section, xp, last_seen FROM users u WHERE " + where, args).fetchall()
+    by_id = {c["id"]: c for c in cadets}
+    keep = lambda item: not mission or CHALLENGES.get(item, (GAMES.get(item),))[0] == mission
+    since = time.time() - days * 86400 if days else 0
+    events = [e for e in con.execute(
+        "SELECT e.user_id, e.item, e.kind, e.tag, e.error, e.code, e.ts FROM events e JOIN users u ON u.id=e.user_id WHERE e.ts>=? AND " + where
+        + " ORDER BY e.id DESC", [since] + args) if keep(e["item"])]
+    prog = [p for p in con.execute("SELECT p.* FROM progress p JOIN users u ON u.id=p.user_id WHERE " + where, args)
+            if keep(p["item"]) and (not since or (p["passed_at"] or time.time()) >= since)]
+
+    active = {e["user_id"] for e in events}
+    tags = {}
+    for e in events:
+        if not e["tag"] or e["tag"] not in MISCONCEPTIONS:
+            continue
+        t = tags.setdefault(e["tag"], {"users": set(), "count": 0, "items": {}, "example": None})
+        t["users"].add(e["user_id"])
+        t["count"] += 1
+        t["items"][e["item"]] = t["items"].get(e["item"], 0) + 1
+        if not t["example"] and e["code"]:
+            t["example"] = {"item": e["item"], "code": e["code"][:600], "error": e["error"], "game": e["kind"] == "miss"}
+    title = lambda i: CHALLENGES[i][1]["title"] if i in CHALLENGES else MISSIONS[GAMES[i]]["game"]["title"]
+    focus = [{"tag": k, "title": MISCONCEPTIONS[k]["title"], "teach": MISCONCEPTIONS[k]["teach"],
+              "objective": MISCONCEPTIONS[k]["objective"], "objective_text": OBJECTIVES[MISCONCEPTIONS[k]["objective"]],
+              "cadets": len(t["users"]), "count": t["count"], "example": t["example"],
+              "where": [title(i) for i, _ in sorted(t["items"].items(), key=lambda x: -x[1])[:3]]} for k, t in tags.items()]
+    focus.sort(key=lambda f: (-f["cadets"], -f["count"]))
+
+    table = []
+    for item, (key, ch) in CHALLENGES.items():
+        if not keep(item):
+            continue
+        rows = [p for p in prog if p["item"] == item]
+        won = [p for p in rows if p["passed_at"]]
+        table.append({"id": item, "title": ch["title"], "mission": key, "objective": ch["objective"], "started": len(rows),
+                      "passed": len(won), "first_try": sum(p["fails"] == 0 for p in won),
+                      "median": statistics.median(p["launches"] for p in won) if won else None,
+                      "hints": sum(p["hints"] > 0 for p in rows)})
+    objectives = []
+    for key, text in OBJECTIVES.items():
+        rows = [t for t in table if t["objective"] == key and t["mission"] != "tutorial"]
+        won, first = sum(t["passed"] for t in rows), sum(t["first_try"] for t in rows)
+        started = sum(t["started"] for t in rows)
+        if started:
+            objectives.append({"id": key, "text": text, "started": started, "passed": won, "first_try": first})
+    stuck = [{"callsign": by_id[p["user_id"]]["callsign"], "email": by_id[p["user_id"]]["email"], "section": by_id[p["user_id"]]["section"],
+              "challenge": title(p["item"]), "fails": p["fails"], "hints": p["hints"],
+              "tag": next((MISCONCEPTIONS[e["tag"]]["title"] for e in events if e["user_id"] == p["user_id"] and e["item"] == p["item"] and e["tag"] in MISCONCEPTIONS), None)}
+             for p in prog if not p["passed_at"] and p["fails"] >= 4]
+    stuck.sort(key=lambda s: -s["fails"])
+    return {"demo": DEMO, "cadets": len(cadets), "active": len(active), "focus": focus, "table": table, "objectives": objectives,
+            "stuck": stuck, "sections": [r["name"] for r in con.execute("SELECT name FROM sections ORDER BY name")],
+            "enrolled": con.execute("SELECT count(*) FROM users WHERE role='cadet'").fetchone()[0], "generated": time.time()}
+
+
+@app.get("/api/instructor/export.csv")
+def export(_i=Depends(instructor), con=Depends(get_con)):
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(["time_utc", "email", "section", "item", "kind", "passed", "misconception", "error", "line", "code"])
+    # A leading =, +, - or @ would run as a formula in a spreadsheet.
+    safe = lambda v: "'" + v if isinstance(v, str) and v[:1] in "=+-@\t\r" and v else v
+    for r in con.execute("SELECT datetime(e.ts,'unixepoch') t, u.email, u.section, e.item, e.kind, e.passed, e.tag, e.error, e.line, e.code "
+                         "FROM events e JOIN users u ON u.id=e.user_id WHERE u.role='cadet' ORDER BY e.id"):
+        w.writerow([safe(v) for v in r])
+    return Response("\ufeff" + out.getvalue(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=falconcode-events.csv"})
+
+
+class Roster(BaseModel):
+    emails: str = Field(max_length=60000)
+
+
+@app.post("/api/instructor/roster")
+def roster(body: Roster, _i=Depends(instructor), con=Depends(get_con)):
+    """Add cadets and return their codes once. Codes are stored only as hashes."""
+    wanted = list(dict.fromkeys(e.strip().lower() for e in re.split(r"[\s,;]+", body.emails) if e.strip()))
+    if len(wanted) > 600:
+        raise HTTPException(422, "Add at most 600 emails at a time.")
+    have = {r["email"] for r in con.execute("SELECT email FROM users")}
+    bad = [e for e in wanted if not EMAIL.match(e)]
+    fresh = [(e, db.new_code()) for e in wanted if EMAIL.match(e) and e not in have]
+    hashed = [(e, db.hash_code(c)) for e, c in fresh]
+    with Tx(con):
+        con.executemany("INSERT INTO users(email, code_hash) VALUES(?,?)", hashed)
+    return {"added": [{"email": e, "code": c} for e, c in fresh], "existing": [e for e in wanted if e in have], "invalid": bad}
+
+
+class Email(BaseModel):
+    email: str = Field(max_length=200)
+
+
+@app.post("/api/instructor/reset-code")
+def reset_code(body: Email, _i=Depends(instructor), con=Depends(get_con)):
+    code, email = db.new_code(), body.email.strip().lower()
+    with Tx(con):
+        row = con.execute("SELECT id FROM users WHERE email=? AND role='cadet'", (email,)).fetchone()
+        if not row:
+            raise HTTPException(404, "No cadet has that email.")
+        con.execute("UPDATE users SET code_hash=? WHERE id=?", (db.hash_code(code), row["id"]))
+        con.execute("DELETE FROM sessions WHERE user_id=?", (row["id"],))
+    return {"email": email, "code": code}
+
+
+class Section(BaseModel):
+    name: str = Field(min_length=1, max_length=20, pattern=r"^[A-Za-z0-9][A-Za-z0-9 _-]*$")
+
+
+@app.post("/api/instructor/section")
+def add_section(body: Section, _i=Depends(instructor), con=Depends(get_con)):
+    con.execute("INSERT OR IGNORE INTO sections VALUES(?)", (body.name.strip(),))
+    return [r["name"] for r in con.execute("SELECT name FROM sections ORDER BY name")]
+
+
+@app.get("/api/health")
+def health(con=Depends(get_con)):
+    con.execute("SELECT 1 FROM users LIMIT 1")
+    return {"ok": True}
+
+
+@app.get("/instructor")
+def instructor_page():
+    return FileResponse(WEB / "instructor.html")
+
+
+app.mount("/", StaticFiles(directory=WEB, html=True), name="web")

@@ -1,0 +1,11 @@
+services:
+  falconcode:
+    build: .
+    restart: unless-stopped
+    ports: ["8000:8000"]
+    volumes: ["falcon-data:/app/data"]
+    environment:
+      # Set to 1 once the site is served over HTTPS.
+      FALCON_HTTPS: "0"
+volumes:
+  falcon-data:

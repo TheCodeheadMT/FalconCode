@@ -1,0 +1,7 @@
+.venv/
+data/*
+__pycache__/
+.pytest_cache/
+
+# Course documents stay out of the public repository
+*.docx

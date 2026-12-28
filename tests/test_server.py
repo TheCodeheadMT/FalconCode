@@ -1,0 +1,128 @@
+import pytest
+from fastapi.testclient import TestClient
+from server import db
+from server.app import app, MISSION_ITEMS
+from server.content.lesson11 import TUTORIAL
+
+@pytest.fixture
+def world(tmp_path, monkeypatch):
+    monkeypatch.setenv("FALCON_DB", str(tmp_path / "t.db"))
+    with TestClient(app) as c:
+        con = db.connect()
+        con.execute("INSERT INTO sections VALUES('M1A')")
+        codes = {e: db.add_user(con, e, r) for e, r in (("a@x.test", "cadet"), ("b@x.test", "cadet"), ("i@x.test", "instructor"))}
+        yield c, con, codes
+        con.close()
+
+def sign_in(world, email="a@x.test", call="Viper", opt=True):
+    c, _, codes = world
+    c.cookies.clear()
+    assert c.post("/api/login", json={"email": email, "code": codes[email].lower()}).status_code == 200
+    if call:
+        r = c.post("/api/profile", json={"callsign": call, "section": "M1A", "opt_in": opt})
+        assert r.status_code == 200, r.text
+    return c
+
+def launch(c, item, passed=True, **k):
+    return c.post("/api/attempt", json={"item": item, "kind": "launch", "passed": passed, "code": "x", **k})
+
+def tutorial(c):
+    for t in TUTORIAL:
+        assert launch(c, t["id"]).status_code == 200
+
+def test_login_rules(world):
+    c, con, codes = world
+    assert c.get("/api/me").status_code == 401
+    for _ in range(8):
+        assert c.post("/api/login", json={"email": "a@x.test", "code": "nope"}).status_code == 401
+    assert c.post("/api/login", json={"email": "a@x.test", "code": codes["a@x.test"]}).status_code == 429
+    assert codes["a@x.test"] not in con.execute("SELECT code_hash FROM users").fetchone()[0]
+    assert c.post("/api/login", json={"email": "a@x.test", "code": codes["b@x.test"]}, headers={"origin": "https://evil.test"}).status_code == 403
+
+def test_must_register_and_callsign_unique(world):
+    c = sign_in(world, call=None)
+    assert launch(c, "tut-1").status_code == 403
+    assert c.post("/api/profile", json={"callsign": "Viper", "section": "ZZ"}).status_code == 422
+    sign_in(world)
+    sign_in(world, "b@x.test", call=None)
+    assert c.post("/api/profile", json={"callsign": "vIPER", "section": "M1A"}).status_code == 409
+    assert c.post("/api/profile", json={"callsign": "<b>x</b>", "section": "M1A"}).status_code == 422
+
+def test_order_rewards_once_and_tiers(world):
+    c = sign_in(world)
+    assert launch(c, "air-11-1").status_code == 409
+    assert launch(c, "tut-1", True).json()["gained"] == {"xp": 50, "credits": 60}
+    assert launch(c, "tut-1", True).json()["gained"] == {"xp": 0, "credits": 0}
+    tutorial(c)
+    assert launch(c, "air-11-2").status_code == 409
+    for item in MISSION_ITEMS["air"][:-1]:
+        assert launch(c, item).status_code == 200
+    r = c.post("/api/game", json={"item": "air-11-game", "stars": 1}).json()
+    assert r["state"]["tiers"] == {"air": 1, "space": 2, "cyber": 2}
+    r = c.post("/api/game", json={"item": "air-11-game", "stars": 3}).json()
+    assert r["gained"]["credits"] == 50 and "ace" in r["achievements"]
+    assert launch(c, "space-11-1").json()["gained"]["xp"] == 62
+
+def test_failed_game_does_not_finish_it(world):
+    c = sign_in(world); tutorial(c)
+    for item in MISSION_ITEMS["cyber"][:-1]: launch(c, item)
+    s = c.post("/api/game", json={"item": "cyber-11-game", "stars": 0, "misses": [{"tag": "data_types", "text": "7 / 2"}]}).json()["state"]
+    assert not s["progress"]["cyber-11-game"]["passed"]
+
+def test_shop(world):
+    c = sign_in(world)
+    assert c.post("/api/buy", json={"item": "air-tanks"}).status_code == 409
+    tutorial(c); launch(c, "air-11-1")
+    before = c.get("/api/me").json()["credits"]
+    r = c.post("/api/buy", json={"item": "air-tanks"}).json()
+    assert r["state"]["credits"] == before - 60 and r["achievements"] == ["outfitter"]
+    assert c.post("/api/buy", json={"item": "air-tanks"}).status_code == 409
+    assert c.post("/api/equip", json={"item": "air-tanks"}).json()["state"]["owned"] == {"air-tanks": False}
+    look = {"helmet": "#ffffff", "stripe": "#ff0000", "skin": "#aa7755", "visor": "visor-gold", "suit": "suit-sage"}
+    assert c.post("/api/avatar", json=look).status_code == 409
+    c.post("/api/buy", json={"item": "visor-gold"})
+    assert c.post("/api/avatar", json=look).status_code == 200
+
+def test_leaderboard_respects_opt_in(world):
+    c = sign_in(world, opt=False); tutorial(c)
+    sign_in(world, "b@x.test", "Rook")
+    board = c.get("/api/leaderboard").json()
+    assert [p["callsign"] for p in board["all"]] == ["Rook"]
+    assert "@" not in str(board)
+
+def test_analytics_and_access(world):
+    c = sign_in(world); tutorial(c)
+    assert c.get("/api/instructor/overview").status_code == 403
+    assert c.post("/api/instructor/roster", json={"emails": "z@x.test"}).status_code == 403
+    for _ in range(4):
+        launch(c, "air-11-1", False, tag="type_conversion", error="TypeError: x")
+    launch(c, "air-11-1", False, tag="made-up")
+    sign_in(world, "i@x.test", call=None)
+    o = c.get("/api/instructor/overview?section=M1A&mission=air").json()
+    assert o["focus"][0]["tag"] == "type_conversion" and o["focus"][0]["count"] == 4 and len(o["focus"]) == 1
+    assert o["stuck"][0]["callsign"] == "Viper" and o["stuck"][0]["fails"] == 5
+    assert "type_conversion" in c.get("/api/instructor/export.csv").text
+
+def test_roster_and_reset(world):
+    c = sign_in(world, "i@x.test", call=None)
+    r = c.post("/api/instructor/roster", json={"emails": "new@x.test, a@x.test\nbad"}).json()
+    assert [a["email"] for a in r["added"]] == ["new@x.test"] and r["existing"] == ["a@x.test"] and r["invalid"] == ["bad"]
+    new = c.post("/api/instructor/reset-code", json={"email": "new@x.test"}).json()["code"]
+    c.cookies.clear()
+    assert c.post("/api/login", json={"email": "new@x.test", "code": r["added"][0]["code"]}).status_code == 401
+    assert c.post("/api/login", json={"email": "new@x.test", "code": new}).status_code == 200
+
+def test_solutions_are_not_sent(world):
+    assert "solution" not in sign_in(world).get("/api/content").text
+
+def test_demo_seed(world):
+    from server import demo
+    _, con, _ = world
+    con.execute("DELETE FROM users"); con.execute("DELETE FROM sections")
+    demo.seed(con)
+    assert con.execute("SELECT count(*) FROM users").fetchone()[0] > 50
+
+def test_browser_can_load_python_files(world):
+    c = world[0]
+    assert c.get("/vendor/pyodide/pyodide.mjs").headers["content-type"].startswith("text/javascript")
+    assert c.get("/vendor/pyodide/pyodide.asm.wasm").headers["content-type"] == "application/wasm"
