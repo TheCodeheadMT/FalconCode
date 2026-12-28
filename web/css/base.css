@@ -1,11 +1,11 @@
-@font-face{font-family:Barlow;font-weight:400;src:url(/vendor/fonts/barlow-400.woff2);font-display:swap}
-@font-face{font-family:Barlow;font-weight:500;src:url(/vendor/fonts/barlow-500.woff2);font-display:swap}
-@font-face{font-family:Barlow;font-weight:600;src:url(/vendor/fonts/barlow-600.woff2);font-display:swap}
-@font-face{font-family:"Barlow Condensed";font-weight:500;src:url(/vendor/fonts/barlow-condensed-500.woff2);font-display:swap}
-@font-face{font-family:"Barlow Condensed";font-weight:600;src:url(/vendor/fonts/barlow-condensed-600.woff2);font-display:swap}
-@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(/vendor/fonts/barlow-condensed-700.woff2);font-display:swap}
-@font-face{font-family:"JetBrains Mono";font-weight:400;src:url(/vendor/fonts/jetbrains-mono-400.woff2);font-display:swap}
-@font-face{font-family:"JetBrains Mono";font-weight:600;src:url(/vendor/fonts/jetbrains-mono-600.woff2);font-display:swap}
+@font-face{font-family:Barlow;font-weight:400;src:url(../vendor/fonts/barlow-400.woff2);font-display:swap}
+@font-face{font-family:Barlow;font-weight:500;src:url(../vendor/fonts/barlow-500.woff2);font-display:swap}
+@font-face{font-family:Barlow;font-weight:600;src:url(../vendor/fonts/barlow-600.woff2);font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url(../vendor/fonts/barlow-condensed-500.woff2);font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url(../vendor/fonts/barlow-condensed-600.woff2);font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(../vendor/fonts/barlow-condensed-700.woff2);font-display:swap}
+@font-face{font-family:"JetBrains Mono";font-weight:400;src:url(../vendor/fonts/jetbrains-mono-400.woff2);font-display:swap}
+@font-face{font-family:"JetBrains Mono";font-weight:600;src:url(../vendor/fonts/jetbrains-mono-600.woff2);font-display:swap}
 /* USAFA colors: Academy Blue #003594, Class Royal #002554, silver, white and yellow (usafa.edu/brand/brand-colors). */
 :root{scrollbar-color:#728397 transparent;
   --royal:#002554;--yellow:#ffc72c;--screen:#071a35;--screen-accent:#ffc72c;

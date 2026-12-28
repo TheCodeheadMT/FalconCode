@@ -39,7 +39,7 @@ export class Stage {
     engine.setHardwareScalingLevel(high ? Math.max(1 / devicePixelRatio, 0.67) : 1.6);
     const s = this.scene = new B.Scene(engine);
     s.skipPointerMovePicking = true;
-    s.environmentTexture = B.CubeTexture.CreateFromPrefilteredData('/vendor/environment.env', s);
+    s.environmentTexture = B.CubeTexture.CreateFromPrefilteredData(new URL('../vendor/environment.env', import.meta.url).href, s);
     const cam = this.cam = new B.ArcRotateCamera('cam', 0.9, 1.3, 14, V(0, 1, 0), s);
     cam.attachControl(this.canvas, true);
     cam.wheelPrecision = 60; cam.panningSensibility = 0; cam.minZ = 0.1; cam.fov = 0.72;

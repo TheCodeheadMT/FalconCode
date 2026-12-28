@@ -5,3 +5,6 @@ __pycache__/
 
 # Course documents stay out of the public repository
 *.docx
+
+# Built by python -m server.pages
+site/

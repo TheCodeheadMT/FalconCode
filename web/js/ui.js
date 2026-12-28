@@ -13,7 +13,11 @@ export function h(tag, props = {}, ...kids) {
   return el;
 }
 
+// True only in the GitHub Pages demo, which has no server. See server/pages.py.
+export const DEMO = document.querySelector('meta[name=falcon-mode]')?.content === 'demo';
+
 export async function api(path, body) {
+  if (DEMO) return (await import('./local-api.js')).call(path, body);
   let res;
   try {
     res = await fetch('/api/' + path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

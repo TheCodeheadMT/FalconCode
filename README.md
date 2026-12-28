@@ -34,6 +34,14 @@ Before real cadets use it:
 - Use one server process. The database is a single SQLite file, `data/falcon.db`.
 - Back up daily: `python -m server.manage backup data/backup-DATE.db`
 
+## Public demo on GitHub Pages
+
+    .venv/Scripts/python -m server.pages site
+
+This builds a version of the game that needs no server. It has no accounts, instructor page or shared leaderboard, and progress stays in the visitor's browser. `.github/workflows/pages.yml` publishes it after each push to `main`. To turn it on, choose **GitHub Actions** as the source under Settings > Pages.
+
+`web/js/local-api.js` takes the server's place. If you change the scoring or achievement rules in `server/app.py`, change them there too. `tests/test_pages.py` fails if the two differ.
+
 ## Where things are
 
 | Path | What it holds |

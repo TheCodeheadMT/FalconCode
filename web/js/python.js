@@ -6,7 +6,7 @@ const setStatus = (s) => { status = s; watchers.forEach((f) => f(s)); };
 
 function boot() {
   setStatus('loading');
-  const mine = (worker = new Worker('/js/py-worker.js', { type: 'module' }));
+  const mine = (worker = new Worker(new URL('./py-worker.js', import.meta.url), { type: 'module' }));
   const fail = () => { if (mine !== worker) return; setStatus('failed'); for (const j of jobs.values()) j.reject(new Error("Python couldn't start. Reload the page to try again.")); jobs.clear(); };
   mine.onerror = fail;
   mine.onmessage = ({ data }) => {

@@ -1,6 +1,6 @@
 // Real coastlines, drawn onto a flat map. Longitude runs left to right, latitude top to bottom.
 let rings = [];
-export const mapReady = fetch('/vendor/land-110m.json').then((r) => r.json()).then((t) => {
+export const mapReady = fetch(new URL('../vendor/land-110m.json', import.meta.url)).then((r) => r.json()).then((t) => {
   const { scale: [sx, sy], translate: [tx, ty] } = t.transform;
   const arcs = t.arcs.map((a) => { let x = 0, y = 0; return a.map(([dx, dy]) => [(x += dx) * sx + tx, (y += dy) * sy + ty]); });
   const line = (ids) => ids.flatMap((i, n) => { const p = i < 0 ? [...arcs[~i]].reverse() : arcs[i]; return n ? p.slice(1) : p; });

@@ -1,4 +1,4 @@
-import { h, api, modeButton, toast, sound } from './ui.js';
+import { h, api, DEMO, modeButton, toast, sound } from './ui.js';
 import { Stage } from './stage.js';
 import { paintOf } from './aircraft.js';
 import { python } from './python.js';
@@ -90,7 +90,17 @@ function topbar(tab) {
 function show(...kids) { leave?.(); leave = null; if (map && !kids.includes(map)) map = null; app.replaceChildren(...kids.filter(Boolean)); scrollTo(0, 0); }
 
 // ---------- sign in ----------
+// The Pages demo has no accounts, so visitors choose how to begin instead.
+function welcome(message) {
+  theme('air'); stage.place(null); stage.show('air', false, narrow() ? 0 : Math.min(0.5, 460 / innerWidth));
+  const err = h('p', { class: 'error', role: 'alert' }, message);
+  const begin = (finished) => async (e) => { const b = e.currentTarget; b.disabled = true; try { await api('demo/start', { finished }); location.hash = ''; await start(); } catch (x) { err.textContent = x.message; b.disabled = false; } };
+  show(h('div', { class: 'corner' }, modeButton()), h('main', { class: 'dock auth' }, h('h1', {}, 'FalconCode'), h('p', {}, 'Learn Python. Build a jet, a satellite network and an AI cyber toolkit as you go.'),
+    err, h('div', { class: 'row-btns' }, h('button', { class: 'btn primary', onclick: begin(false) }, 'Start a new game'), h('button', { class: 'btn', onclick: begin(true) }, 'Explore with everything unlocked')),
+    h('p', { class: 'muted' }, 'This is a demo. Your progress is saved only in this browser.')));
+}
 function signIn(message) {
+  if (DEMO) return welcome(message);
   theme('air'); stage.place(null); stage.show('air', false, narrow() ? 0 : Math.min(0.5, 460 / innerWidth));
   const err = h('p', { class: 'error', role: 'alert' }, message);
   const form = h('form', { onsubmit: async (e) => {
@@ -116,7 +126,7 @@ async function profile(first) {
     h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'opt', checked: S.opt_in }), h('span', {}, 'Show me on the leaderboard', h('br'), h('small', { class: 'muted' }, 'Shows your callsign, section, level and XP. You can change this later.'))),
     err, h('div', { class: 'row-btns' }, h('button', { class: 'btn primary' }, first ? 'Report for duty' : 'Save'), !first && h('a', { class: 'btn', href: '#/avatar' }, 'Cancel')));
   show(h('div', { class: 'corner' }, modeButton()), h('main', { class: 'dock auth' }, h('h2', { style: 'font-size:44px' }, first ? 'Choose your callsign' : 'Edit your profile'),
-    h('p', { class: 'muted' }, 'Your instructors can see your progress and the errors you hit, so they can plan class time. This is not graded.'), form));
+    h('p', { class: 'muted' }, DEMO ? 'This is a demo. Your progress is saved only in this browser.' : 'Your instructors can see your progress and the errors you hit, so they can plan class time. This is not graded.'), form));
 }
 
 // ---------- missions ----------
@@ -339,7 +349,7 @@ function avatar() {
     gear('Visor', 'visor', { id: 'visor-smoke', name: 'Smoke visor' }), gear('Flight suit', 'suit', { id: 'suit-sage', name: 'Sage suit' }),
     h('div', { class: 'group' }, h('h2', {}, 'Settings'), modePicker(), toggle('Sound effects', '', sound.on, (v) => { store.set('sound', v ? 'on' : 'off'); sound.play('tap'); }),
       toggle('Simpler graphics', 'Use this if the game feels slow. The page reloads.', store.get('quality') === 'low', (v) => { store.set('quality', v ? 'low' : 'high'); location.reload(); }),
-      h('div', { class: 'row-btns' }, h('a', { class: 'btn small', href: '#/profile' }, 'Edit profile'), h('button', { class: 'btn small', onclick: () => act(async () => { await api('logout', {}); S = null; location.hash = ''; signIn(); }) }, 'Sign out')))));
+      h('div', { class: 'row-btns' }, h('a', { class: 'btn small', href: '#/profile' }, 'Edit profile'), h('button', { class: 'btn small', onclick: () => act(async () => { if (DEMO && !confirm('Start over? This erases your progress in this browser.')) return; await api('logout', {}); S = null; location.hash = ''; signIn(); }) }, DEMO ? 'Start over' : 'Sign out')))));
 }
 
 function modePicker() {

@@ -229,8 +229,8 @@ def me(user=Depends(session_user), con=Depends(get_con)):
     return state(con, user["id"])
 
 
-@app.get("/api/content")
-def content(_u=Depends(session_user)):
+def public_content():
+    """Everything the game shows, without the solutions."""
     def hide(c):
         shown = {k: v for k, v in c.items() if k != "solution"}
         if "rounds" in c:
@@ -244,6 +244,11 @@ def content(_u=Depends(session_user)):
         "coach": {k: {"title": v["title"], "coach": v["coach"]} for k, v in MISCONCEPTIONS.items()},
         "shop": R.SHOP, "networks": NETWORKS, "crafts": CRAFTS, "home": HOME, "achievements": {k: {"name": n, "text": t} for k, (n, t) in R.ACHIEVEMENTS.items()},
     }
+
+
+@app.get("/api/content")
+def content(_u=Depends(session_user)):
+    return public_content()
 
 
 def ensure_row(con, uid, item):

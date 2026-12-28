@@ -1,0 +1,82 @@
+"""The GitHub Pages demo: its files, and proof that it follows the same rules as the server."""
+import json
+import pathlib
+import random
+import re
+import shutil
+import subprocess
+
+import pytest
+
+from server.content import rewards as R
+from server.content.campaign import BLOCKS, BUILT, CHALLENGES, ITEMS, MISSIONS, TUTORIAL
+from server.pages import FLAG, build, demo_content
+from tests.test_server import sign_in, world  # noqa: F401
+
+HERE = pathlib.Path(__file__).parent
+
+
+def test_site_works_from_a_subfolder(tmp_path):
+    out = build(tmp_path / "site")
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert FLAG in page and not (out / "instructor.html").exists()
+    for ref in re.findall(r'(?:src|href)="([^"]+)"', page):
+        assert not ref.startswith("/") and (out / ref).exists(), ref
+    for f in [*out.glob("js/*.js"), *out.glob("css/*.css")]:
+        assert not re.search(r"""['"(]/(vendor|js|css)/""", f.read_text(encoding="utf-8")), f.name
+
+
+def test_site_has_no_solutions():
+    assert '"solution"' not in json.dumps(demo_content())
+
+
+def test_build_keeps_other_folders(tmp_path):
+    (tmp_path / "mine.txt").write_text("keep")
+    with pytest.raises(SystemExit):
+        build(tmp_path)
+    assert (tmp_path / "mine.txt").exists()
+
+
+def moves(rng):
+    """Mostly sensible play, with some moves out of order."""
+    path = [c["id"] for c in TUTORIAL]
+    for n in BUILT:
+        for k in rng.sample(list(MISSIONS), rng.choice([1, 2, 3])):
+            path += BLOCKS[k, n]
+    look = {"helmet": "#e7ebef", "stripe": "#ffc72c", "skin": "#b98262", "visor": "visor-smoke", "suit": "suit-sage", "unit": "bolt", "mission": "",
+            "aircraft": "fighter", "satellite": "recon", "primary": "", "secondary": "", "accent": ""}
+    for item in path:
+        if rng.random() < 0.3:
+            stray = rng.choice(list(ITEMS))
+            yield ("attempt", {"item": stray, "kind": "launch", "passed": True, "code": "z"})
+        if item in CHALLENGES:
+            for _ in range(rng.choice([0, 0, 0, 1, 4])):
+                yield "hint", {"item": item}
+            for _ in range(rng.choice([0, 0, 1, 2, 6])):
+                yield "attempt", {"item": item, "kind": rng.choice(["run", "launch"]), "passed": False, "error": rng.choice([None, "NameError: x"]), "code": "y"}
+            yield "attempt", {"item": item, "kind": "launch", "passed": True, "code": "x"}
+        else:
+            for stars in rng.choice([[3], [1, 3], [0, 2, 1], [1]]):
+                yield "game", {"item": item, "stars": stars}
+        for _ in range(rng.choice([0, 1, 3])):
+            yield rng.choice(["buy", "buy", "equip"]), {"item": rng.choice(R.SHOP)["id"]}
+        if rng.random() < 0.2:
+            yield "avatar", {**look, "visor": rng.choice(["visor-smoke", "visor-gold"]), "mission": rng.choice(["", *MISSIONS])}
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
+def test_demo_follows_the_server_rules(world, tmp_path):  # noqa: F811
+    runs = []
+    for seed, email in enumerate(("a@x.test", "b@x.test")):
+        c = sign_in(world, email, call="Viper%d" % seed)
+        calls = []
+        for path, body in moves(random.Random(seed)):
+            r = c.post("/api/" + path, json=body)
+            calls.append({"path": path, "body": body, "status": r.status_code, "want": r.json()})
+        runs.append({"start": {"callsign": "Viper%d" % seed, "section": "M1A", "opt_in": True}, "calls": calls})
+    content = demo_content()
+    content["rules"]["section"] = "M1A"
+    data = tmp_path / "runs.json"
+    data.write_text(json.dumps({"content": content, "runs": runs}))
+    r = subprocess.run(["node", str(HERE / "parity.mjs"), str(data)], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stderr[-3000:]

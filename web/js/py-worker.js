@@ -1,7 +1,7 @@
-import { loadPyodide } from '/vendor/pyodide/pyodide.mjs';
+import { loadPyodide } from '../vendor/pyodide/pyodide.mjs';
 const ready = (async () => {
-  const py = await loadPyodide({ indexURL: '/vendor/pyodide/' });
-  const source = await (await fetch('/js/harness.py')).text();
+  const py = await loadPyodide({ indexURL: new URL('../vendor/pyodide/', import.meta.url).href });
+  const source = await (await fetch(new URL('./harness.py', import.meta.url))).text();
   py.FS.writeFile('harness.py', source);
   py.runPython('import sys; sys.path.insert(0, "."); import harness');
   const mod = py.pyimport('harness');
