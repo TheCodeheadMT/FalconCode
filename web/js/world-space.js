@@ -1,4 +1,5 @@
 import { mapReady, traceLand } from './geo.js';
+import { fit } from './upgrades.js';
 const B = window.BABYLON, V = (x, y, z) => new B.Vector3(x, y, z), E0 = [-7, -19.5, -9];
 
 export function globe(s, r, n = 96) {
@@ -10,10 +11,13 @@ export function globe(s, r, n = 96) {
   }
   const m = new B.Mesh('globe', s.scene), d = new B.VertexData(); Object.assign(d, { positions: pos, normals: nor, uvs: uv, indices: idx }); d.applyToMesh(m); return m;
 }
-export function halo(s, r, hex, power = 3, sides = B.Constants.MATERIAL_ClockWiseSideOrientation) {
-  const m = s.ball(r * 2, 64), a = new B.StandardMaterial('halo', s.scene); a.disableLighting = true; a.emissiveColor = B.Color3.Black(); a.alpha = 0.01; a.alphaMode = B.Engine.ALPHA_ADD;
-  a.emissiveFresnelParameters = new B.FresnelParameters({ leftColor: B.Color3.FromHexString(hex), rightColor: B.Color3.Black(), bias: 0.25, power }); a.opacityFresnelParameters = new B.FresnelParameters({ leftColor: B.Color3.White(), rightColor: B.Color3.Black(), bias: 0.25, power });
-  m.material = a; return m;
+// A sphere that glows at its edge, for air and shields.
+B.Effect.ShadersStore.rimVertexShader = 'precision highp float;attribute vec3 position,normal;uniform mat4 world,viewProjection;varying vec3 p,n;void main(){vec4 w=world*vec4(position,1.);p=w.xyz;n=mat3(world)*normal;gl_Position=viewProjection*w;}';
+B.Effect.ShadersStore.rimFragmentShader = 'precision highp float;uniform vec3 eye,tint;uniform float power,strength;varying vec3 p,n;void main(){float e=1.-abs(dot(normalize(eye-p),normalize(n)));gl_FragColor=vec4(tint,strength*pow(e,power));}';
+export function halo(s, r, hex, power = 3, strength = 0.8) {
+  const m = s.ball(r * 2, 64), a = new B.ShaderMaterial('halo', s.scene, 'rim', { attributes: ['position', 'normal'], uniforms: ['world', 'viewProjection', 'eye', 'tint', 'power', 'strength'], needAlphaBlending: true });
+  a.setColor3('tint', B.Color3.FromHexString(hex).toLinearSpace()); a.setFloat('power', power); a.setFloat('strength', strength); a.alphaMode = B.Engine.ALPHA_ADD; a.onBindObservable.add(() => a.getEffect().setVector3('eye', s.scene.activeCamera.globalPosition));
+  m.material = a; m.isPickable = false; return m;
 }
 const hash = (x, y, z) => { const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); }, sm = (t) => t * t * (3 - 2 * t), mix = (a, b, t) => a + (b - a) * t;
 const noise = (x, y, z) => { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), u = sm(x - X), v = sm(y - Y), w = sm(z - Z), c = (i, j, k) => hash(X + i, Y + j, Z + k); return mix(mix(mix(c(0, 0, 0), c(1, 0, 0), u), mix(c(0, 1, 0), c(1, 1, 0), u), v), mix(mix(c(0, 0, 1), c(1, 0, 1), u), mix(c(0, 1, 1), c(1, 1, 1), u), v), w); };
@@ -44,7 +48,7 @@ export function build(s) {
   });
   const clouds = globe(s, 15.16), cm = new B.PBRMaterial('clouds', s.scene); clouds.parent = spin; cm.metallic = 0; cm.roughness = 1; cm.environmentIntensity = 0.15; cm.backFaceCulling = false; cm.transparencyMode = B.PBRMaterial.PBRMATERIAL_ALPHABLEND; clouds.material = cm;
   cm.albedoTexture = s.painted(1024, 512, (g) => g.drawImage(field(1024, 512, (x, y, z) => { const q = fbm(x * 2 + 40, y * 3 + 7, z * 2 + 3, 3), v = fbm(x * 4 + q * 2.4 + 20, y * 8 + q * 2 + 20, z * 4 + 20, 5); return [255, 255, 255, 235 * sm(Math.min(1, Math.max(0, (v - 0.47) * 4.2)))]; }), 0, 0), true); cm.useAlphaFromAlbedoTexture = true;
-  const air = halo(s, 15.55, '#5aa2ff'); air.parent = root; air.position.set(...E0);
+  const air = halo(s, 15.6, '#5aa2ff', 4, 0.9); air.parent = root; air.position.set(...E0);
   return { root, earth, clouds, tick: (t, dt) => tick(s, t, dt) };
 }
 
@@ -133,12 +137,14 @@ export function dress(s) {
     for (const [cw, len, al] of [[0.24, 1.5, 0.22], [0.1, 1, 0.55]]) { const pm = new B.StandardMaterial('plume', s.scene); pm.disableLighting = true; pm.emissiveColor = B.Color3.FromHexString('#62c4ff'); pm.alphaMode = B.Engine.ALPHA_ADD; pm.alpha = al; pm.backFaceCulling = false; const m = s.cyl(len, 0.01, cw, 24); m.moves = true; m.setPivotPoint(V(0, -len / 2, 0)); s.put(m, b, pm, [x, 1.16 + len / 2, z]); w.plumes.push(m); }
   }
   s.fuse(b);
-  const two = g.has('space-plane'), count = two ? 6 : 2; w.fleet = [];
-  (two ? [[0.5, 0], [-0.55, 0.9]] : [[0.5, 0]]).forEach(([x, z], pl) => {
+  const two = g.has('space-plane'); w.fleet = [];
+  [[0.5, 0, two ? 6 : 2], two && [-0.55, 0.9, 6], g.has('space-polar') && [1.45, 0.25, 8]].forEach((ring, pl) => {
+    if (!ring) return; const [x, z, count] = ring;
     const orbit = new B.TransformNode('orbit', s.scene); orbit.parent = c; orbit.position.set(...E0); orbit.rotation.set(x, 0, z); const R = 18.6 + pl * 1.1;
     const line = B.MeshBuilder.CreateLines('path', { points: Array.from({ length: 129 }, (_, i) => V(R * Math.cos((i / 64) * Math.PI), 0, R * Math.sin((i / 64) * Math.PI))) }, s.scene); line.color = B.Color3.FromHexString('#8fb0ff'); line.alpha = 0.28; line.parent = orbit;
-    for (let i = 0; i < count; i++) { const n = new B.TransformNode('mini', s.scene); n.parent = orbit; s.put(s.cyl(0.42, 0.34, 0.34, 6), n, foil); for (const k of [1, -1]) s.put(s.box(0.66, 0.02, 0.36), n, w.cell, [k * 0.55, 0, 0], [-0.5, 0, 0]); s.put(s.cyl(0.05, 0.3, 0.1), n, white, [0, -0.25, 0]); s.put(s.ball(0.1, 8), n, s.mat('#cfe0ff', 0, 1, 4), [0, 0.28, 0]); w.fleet.push({ n, R, a: (i / count) * 6.283 + pl, v: pl ? -0.05 : 0.06 }); }
+    for (let i = 0; i < count; i++) { const n = new B.TransformNode('mini', s.scene); n.parent = orbit; s.put(s.cyl(0.42, 0.34, 0.34, 6), n, foil); for (const k of [1, -1]) s.put(s.box(0.66, 0.02, 0.36), n, w.cell, [k * 0.55, 0, 0], [-0.5, 0, 0]); s.put(s.cyl(0.05, 0.3, 0.1), n, white, [0, -0.25, 0]); s.put(s.ball(0.1, 8), n, s.mat('#cfe0ff', 0, 1, 4), [0, 0.28, 0]); w.fleet.push({ n, R, a: (i / count) * 6.283 + pl, v: [0.06, -0.05, 0.045][pl] }); }
   });
+  w.move = fit(s, 'space', c);
   w.links = null;
   if (g.has('space-links')) {
     w.linkPts = () => { c.computeWorldMatrix(true); const p = w.fleet.map((f) => f.n.getAbsolutePosition().clone()); return p.map((q, i) => [q, i % 2 ? p[(i + 1) % p.length] : b.getAbsolutePosition().clone()]); };
@@ -150,6 +156,6 @@ function tick(s, t, dt) {
   const w = s.worlds.space, k = 1 + s.boost * 8, q = s.calm ? 0.1 : 1; w.earth.rotation.y -= dt * 0.006 * q; w.clouds.rotation.y -= dt * 0.009 * q; if (!w.sat) return;
   w.sat.rotation.y = 0.5 + 0.18 * Math.sin(t * 0.2) + s.boost * 0.8; w.sat.position.y = 0.12 * Math.sin(t * 0.5) + s.boost * 0.6;
   for (const f of w.fleet) { f.a += f.v * dt * k * q; f.n.position.set(f.R * Math.cos(f.a), 0, f.R * Math.sin(f.a)); f.n.rotation.y = -f.a; }
-  w.plumes.forEach((m, i) => { m.scaling.y = 0.6 + 0.07 * Math.sin(t * 30 + i) + s.boost * 1.4; }); if (w.beam) w.beam.alpha = 0.06 + 0.03 * Math.sin(t * 3) + s.boost * 0.15;
+  w.move(t, dt); w.plumes.forEach((m, i) => { m.scaling.y = 0.6 + 0.07 * Math.sin(t * 30 + i) + s.boost * 1.4; }); if (w.beam) w.beam.alpha = 0.06 + 0.03 * Math.sin(t * 3) + s.boost * 0.15;
   if (w.links) w.links = B.MeshBuilder.CreateLineSystem('links', { lines: w.linkPts(), instance: w.links });
 }

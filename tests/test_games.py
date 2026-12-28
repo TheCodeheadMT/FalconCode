@@ -1,5 +1,11 @@
-"""Packet sort's answers are written by hand, so check each one against Python."""
-import math, pathlib, random, re
+"""Every minigame round must be winnable, and wrong answers must not win."""
+import json, math, pathlib, random, re
+import pytest
+from server.content.campaign import GAMES
+from tests.test_content import H
+from server.content.misconceptions import MISCONCEPTIONS
+
+rounds = lambda kind: [pytest.param(r, id="%s-%d" % (i, k)) for i, (_, _, g) in GAMES.items() if g["kind"] == kind for k, r in enumerate(g["rounds"], 1)]
 
 def test_packet_types_match_python():
     js = (pathlib.Path(__file__).parents[1] / "web/js/games.js").read_text(encoding="utf8")
@@ -12,3 +18,59 @@ def test_packet_types_match_python():
         except (TypeError, ValueError):
             got = "error"
         assert got == want, expr
+
+@pytest.mark.parametrize("r", rounds("sentry"))
+def test_sentry(r):
+    got = json.loads(H.play_json(r["solution"], json.dumps({"game": "sentry", "rows": r["rows"]})))
+    assert got["values"] == r["want"] and len(set(r["want"])) == 2
+    # Swapping one operator for its neighbor must change the result, so every round tests its limits.
+    for a, b in ((">=", ">"), ("<=", "<"), (" > ", " >= "), (" < ", " <= "), (" and ", " or "), (" or ", " and ")):
+        if a in r["solution"]:
+            assert H.sift(r["solution"].replace(a, b), r["rows"])["values"] != r["want"], (a, b)
+
+def test_sentry_names_mistakes():
+    rows = [{"speed": 5, "code": "none"}]
+    assert H.sift("speed = 5", rows)["tag"] == "assign_vs_equal"
+    assert H.sift("speed", rows)["tag"] == "logic_shortcut"
+    assert H.sift("sped > 1", rows)["tag"] == "undefined_name"
+    assert H.sift("code > 1", rows)["tag"] == "type_conversion"
+
+@pytest.mark.parametrize("r", rounds("relay"))
+def test_relay(r):
+    got = H.chain(r["solution"], r)
+    assert got.get("value") == r["goal"] and got["tag"] is None, got
+    assert len(got["steps"]) == r["solution"].count("(") and got["steps"][-1]["value"] == str(r["goal"])
+    assert H.chain(str(r["goal"]), r)["error"]
+    # Nothing shorter wins, so the call limit is fair but not generous.
+    one = [f["name"] for f in r["functions"] if f["code"].split("(")[1].startswith("n)")]
+    reach, seen = {str(r["start"])}, set()
+    for _ in range(r["solution"].count("(") - 1):
+        reach = {"%s(%s)" % (f, e) for f in one for e in reach} | reach
+    if r["limit"] < 3:
+        assert not any(H.chain(e, r).get("value") == r["goal"] for e in reach)
+
+def test_relay_names_mistakes():
+    r = next(p.values[0] for p in rounds("relay") if p.id == "air-13-game-3")
+    assert H.chain("show(10)", r)["tag"] == "print_vs_return"
+    assert H.chain("add_five(show(10))", r)["tag"] == "missing_return"
+    assert H.chain("double(add_five(10))", r)["tag"] == "nested_calls"
+    assert H.chain("double(10, 10)", r)["tag"] == "arguments"
+    assert H.chain("double(double(double(10)))", r)["error"]["type"] == "Too many calls"
+    assert H.chain("double", r)["error"]
+
+@pytest.mark.parametrize("r", rounds("autopilot"))
+def test_autopilot(r):
+    assert [H.drive(r["solution"], b)["end"] for b in r["boards"]] == ["goal", "goal"]
+    assert any(H.drive(r["start"], b)["end"] != "goal" for b in r["boards"])
+    assert all(b["map"][y].count("S") <= 1 and len({len(x) for x in b["map"]}) == 1 for b in r["boards"] for y in range(len(b["map"])))
+    # A fixed list of moves that wins one map must fail the other.
+    log = "\n".join("forward()" for _ in range(20))
+    assert any(H.drive(log, b)["end"] == "wall" for b in r["boards"])
+
+def test_autopilot_ends():
+    b = {"face": 0, "map": ["S..G"]}
+    assert H.drive("while True:\n    left()", b)["end"] == "moves"
+    assert H.drive("while True:\n    pass", b)["end"] == "stuck"
+    assert H.drive("forward()", b)["end"] == "short"
+    assert H.drive("while not at_goal()\n    forward()", b)["tag"] == "missing_colon"
+    assert H.drive("frward()", b)["tag"] == "undefined_name"

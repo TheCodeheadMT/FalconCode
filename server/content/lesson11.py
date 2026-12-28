@@ -1,4 +1,4 @@
-"""Tutorial and Lesson 11 content. Edit the text here; no other file needs to change.
+"""Tutorial and Lesson 11. Edit the text here; no other file needs to change.
 
 Each challenge has starter code for three help levels. A cadet's first mission
 uses "guided", the second uses "light", and the third starts from a blank file.
@@ -9,6 +9,9 @@ make sense for all three help levels.
 """
 import math
 
+from .kit import C, READS, T, trap
+
+TITLE = "Intro to Python"
 OBJECTIVES = {
     "11.1": "Use input() and print()",
     "11.2": "Store and update values in variables",
@@ -16,16 +19,6 @@ OBJECTIVES = {
     "11.4": "Write arithmetic with //, %, ** and compound operators",
     "11.5": "Use the math and random modules",
 }
-
-def T(inputs=(), nums=(), text=(), **more):
-    return {"inputs": [str(i) for i in inputs], "nums": list(nums), "text": list(text), **more}
-
-def C(code):
-    """A hint that shows code. Make it the last hint."""
-    return {"code": code}
-
-def trap(num, tag, msg):
-    return {"num": num, "tag": tag, "msg": msg}
 
 TUTORIAL = [
     {"id": "tut-1", "title": "Power up the base", "objective": "11.1",
@@ -70,7 +63,7 @@ TUTORIAL = [
      "solution": 'crew = 4\nprint("Crew ready:", crew)\nprint("Seats left:", 6 - crew)'},
 ]
 
-_int_input = [{"use": "input()", "label": "Reads input", "why": "Read the values with input() so the program works for any mission.", "tag": "hard_coded"}]
+_int_input = [READS]
 
 AIR = [
     {"id": "air-11-1", "title": "Fuel check", "objective": "11.3",
@@ -273,21 +266,8 @@ CYBER = [
      "solution": 'import random\ncode = random.randint(100000, 999999)\nprint("One-time code:", code)'},
 ]
 
-MISSIONS = {
-    "air": {"name": "Air", "op": "Operation Kestrel", "system": "Kestrel, your aircraft",
-            "pitch": "Take a bare airframe from the ramp to fully mission ready.", "challenges": AIR,
-            "game": {"id": "air-11-game", "kind": "scramble", "title": "Scramble", "blurb": "Work out what each Python expression equals. Type the answer to intercept the drone before it reaches the base."}},
-    "space": {"name": "Space", "op": "Operation Lantern", "system": "Lantern, a satellite network",
-              "pitch": "Grow one small satellite into a network that covers the planet.", "challenges": SPACE,
-              "game": {"id": "space-11-game", "kind": "burn", "title": "Burn window", "blurb": "Write the Python that works out your launch speed. The target orbit changes each round, so let the formula do the work."}},
-    "cyber": {"name": "Cyber", "op": "Operation Sentinel", "system": "Sentinel, an AI cyber toolkit",
-              "pitch": "Build AI tools that uncover simulated adversary networks around the world.", "challenges": CYBER,
-              "game": {"id": "cyber-11-game", "kind": "sort", "title": "Packet sort", "blurb": "Each packet carries a Python expression. Send it to the gate that matches the type of its result."}},
+GAMES = {
+    "air": {"id": "air-11-game", "kind": "scramble", "title": "Scramble", "blurb": "Work out what each Python expression equals. Type the answer to intercept the drone before it reaches the base."},
+    "space": {"id": "space-11-game", "kind": "burn", "title": "Burn window", "blurb": "Write the Python that works out your launch speed. The target orbit changes each round, so let the formula do the work."},
+    "cyber": {"id": "cyber-11-game", "kind": "sort", "title": "Packet sort", "blurb": "Each packet carries a Python expression. Send it to the gate that matches the type of its result."},
 }
-
-LESSONS = [
-    (1, "Files and directories", 1), (2, "What is a computer?", 1), (3, "Binary and data", 1), (4, "Algorithms", 1),
-    (5, "Tracing programs", 1), (6, "Conditional logic", 1), (7, "Iteration", 1), (8, "Functions", 1),
-    (11, "Intro to Python", 2), (12, "Conditional programs", 2), (13, "Writing functions", 2), (14, "While loops", 2),
-    (17, "Lists and 2D lists", 3), (18, "File input and output", 3),
-]

@@ -1,5 +1,6 @@
 import { isLand, mapReady } from './geo.js';
 import { globe, halo } from './world-space.js';
+import { fit } from './upgrades.js';
 const B = window.BABYLON, V = (x, y, z) => new B.Vector3(x, y, z), R = 3.1, Y = 3.9;
 const at = ([lat, lon], r = R) => { const a = (lat * Math.PI) / 180, o = (lon * Math.PI) / 180; return V(r * Math.cos(a) * Math.cos(o), r * Math.sin(a), r * Math.cos(a) * Math.sin(o)); };
 const glowMat = (s, hex, alpha = 1) => { const m = new B.StandardMaterial('g', s.scene); m.disableLighting = true; m.emissiveColor = B.Color3.FromHexString(hex); m.alpha = alpha; m.backFaceCulling = false; if (alpha < 1) m.alphaMode = B.Engine.ALPHA_ADD; return m; };
@@ -32,7 +33,7 @@ export function build(s) {
 const arcOf = (a, b) => { const p = at(a), q = at(b), ang = Math.acos(Math.min(1, B.Vector3.Dot(p, q) / R / R)), lift = 0.12 + ang * 0.32; return Array.from({ length: 41 }, (_, i) => { const k = i / 40, v = p.scale(Math.sin((1 - k) * ang)).add(q.scale(Math.sin(k * ang))).normalize(); return v.scale(R * (1 + lift * Math.sin(Math.PI * k) * 0.55)); }); };
 
 export function dress(s) {
-  const w = s.worlds.cyber, g = s.gear; w.kit?.dispose(); w.over?.dispose();
+  const w = s.worlds.cyber, g = s.gear; w.kit?.dispose(); w.over?.dispose(); w.deck?.dispose();
   const k = (w.kit = new B.TransformNode('kit', s.scene)), o = (w.over = new B.TransformNode('over', s.scene)); k.parent = w.spin; o.parent = w.root; o.position.y = Y;
   const steel = s.mat('#31505a', 0.85, 0.25), green = s.mat('#4be3a0', 0, 1, 1.8), warm = s.mat('#ffb45c', 0, 1, 1.8); w.pulses = []; w.rings = []; w.beacons = [];
   const mark = (pos, hex, size, beam) => {
@@ -57,6 +58,7 @@ export function dress(s) {
   }
   if (g.has('cyber-swarm') && open.length > 2) open.forEach((p, i) => { const l = B.MeshBuilder.CreateLines('mesh', { points: arcOf(p, open[(i + 2) % open.length]) }, s.scene); l.color = B.Color3.FromHexString('#8effd0'); l.alpha = 0.35; l.parent = k; });
   if (g.has('cyber-cipher')) [7.7, 8.15, 8.6].forEach((d, i) => { const r = new B.TransformNode('ring', s.scene); r.parent = o; r.rotation.set(0.32 + 0.12 * i, 0, 0.28 - 0.3 * i); s.put(s.ring(d, 0.028, 128), r, i === 1 ? warm : green); for (let n = 0; n < 26; n++) { const a = (n / 26) * 6.2832; s.put(s.box(0.035, n % 13 ? 0.1 : 0.26, 0.14), r, n % 13 ? steel : green, [(d / 2) * Math.cos(a), 0, (d / 2) * Math.sin(a)], [0, -a, 0]); } w.rings.push(r); });
+  w.deck = new B.TransformNode('deck', s.scene); w.deck.parent = w.root; w.move = fit(s, 'cyber', { globe: k, over: o, floor: w.deck, R });
   w.shell = null;
   if (g.has('cyber-firewall')) { w.shell = s.put(B.MeshBuilder.CreateIcoSphere('shell', { radius: R * 1.17, subdivisions: 5 }, s.scene), o, s.wire('#6fffc4', 0.12)); const h = halo(s, R * 1.18, '#58f0b0', 4); h.parent = o; }
   w.sweep = null;
@@ -76,5 +78,6 @@ function tick(s, t, dt) {
   for (const b of w.beacons || []) { const f = (p * 0.5 + b.o) % 1; b.r.scaling.setAll(0.6 + f * 1.1); b.r.visibility = Math.min(b.r.visibility, 1); }
   (w.rings || []).forEach((r, i) => r.rotate(B.Axis.Y, k * (0.22 + i * 0.1) * (i % 2 ? -1 : 1), B.Space.LOCAL)); if (w.shell) w.shell.rotation.y = p * 0.05;
   if (w.sweep) { const a = Math.sin(p * 0.7) * 1.45; w.sweep.position.y = R * 1.03 * Math.sin(a); const q = R * 1.03 * Math.cos(a); w.sweep.scaling.set(q, 1, q); }
+  w.move?.(t, dt);
   for (const g of w.agents || []) { const a = g.o + p * g.v, pos = V(g.r * Math.cos(a), g.r * Math.sin(a) * Math.sin(g.tilt), g.r * Math.sin(a) * Math.cos(g.tilt)), c = Math.cos(g.node), q = Math.sin(g.node), old = g.a.position.clone(); g.a.position.set(pos.x * c - pos.z * q, pos.y, pos.x * q + pos.z * c); if (B.Vector3.DistanceSquared(old, g.a.position) > 1e-9) g.a.lookAt(g.a.position.scale(2).subtract(old).add(V(0, 0, 0))); }
 }

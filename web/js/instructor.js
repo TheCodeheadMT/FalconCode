@@ -1,6 +1,6 @@
 import { h, api, toast } from './ui.js';
 const app = document.getElementById('app');
-const f = { section: '', mission: '', days: '0' };
+const f = { section: '', lesson: '', mission: '', days: '0' };
 let tab = 'teach';
 const NAMES = { air: 'Air', space: 'Space', cyber: 'Cyber', tutorial: 'Tutorial' };
 const n = (v, one, many = one + 's') => `${v} ${v === 1 ? one : many}`;
@@ -18,7 +18,7 @@ function login(msg = '') {
 const select = (label, key, options) => h('label', { class: 'field' }, label, h('select', { onchange: (e) => { f[key] = e.target.value; draw(); } }, options.map(([v, t]) => h('option', { value: v, selected: f[key] === v }, t))));
 
 function teach(d) {
-  const top = d.focus[0], filters = h('div', { class: 'filters' }, select('Section', 'section', [['', 'All sections'], ...d.sections.map((s) => [s, s])]), select('Mission', 'mission', [['', 'All missions'], ['air', 'Air'], ['space', 'Space'], ['cyber', 'Cyber']]), select('Time', 'days', [['0', 'All time'], ['1', 'Last 24 hours'], ['7', 'Last 7 days'], ['30', 'Last 30 days']]));
+  const top = d.focus[0], filters = h('div', { class: 'filters' }, select('Section', 'section', [['', 'All sections'], ...d.sections.map((s) => [s, s])]), select('Lesson', 'lesson', [['', 'All lessons'], ...d.lessons.map((l) => [String(l.n), `${l.n}: ${l.title}`])]), select('Mission', 'mission', [['', 'All missions'], ['air', 'Air'], ['space', 'Space'], ['cyber', 'Cyber']]), select('Time', 'days', [['0', 'All time'], ['1', 'Last 24 hours'], ['7', 'Last 7 days'], ['30', 'Last 30 days']]));
   if (!top) return [filters, h('section', {}, h('h2', {}, 'No errors recorded for this view'), h('p', {}, d.active ? 'Cadets are active and nobody has hit an error here.' : 'No cadet activity matches these filters. Try a longer time or all sections.'))];
   const ex = top.example;
   return [filters,
@@ -26,9 +26,9 @@ function teach(d) {
       ex && h('div', {}, h('p', { class: 'muted' }, ex.game ? 'From a minigame' : 'Recent cadet code, no name attached'), h('div', { class: 'sample' }, h('pre', {}, ex.code), ex.error && h('pre', { class: 'err' }, '\n' + ex.error)))),
     h('section', {}, h('h2', {}, 'What cadets are getting wrong'), table([th('Misunderstanding'), th('Cadets affected'), th('Times', true), th('Class activity')], d.focus.slice(0, 10).map((t) => h('tr', {}, h('td', {}, h('strong', {}, t.title), h('br'), h('span', { class: 'muted' }, t.objective_text)), td(meter(t.cadets, d.active, `${t.cadets} of ${d.active}`)), td(t.count, true), td(t.teach))))),
     h('div', { class: 'two' },
-      h('section', {}, h('h2', {}, 'Passed on the first launch, by objective'), d.objectives.length ? table([th('Lesson 11 objective'), th('First-launch passes')], d.objectives.map((o) => h('tr', {}, td(o.text), td(meter(o.first_try, o.started, `${Math.round((100 * o.first_try) / o.started)}% of ${o.started}`))))) : h('p', { class: 'muted' }, 'No mission challenges started yet.')),
+      h('section', {}, h('h2', {}, 'Passed on the first launch, by objective'), d.objectives.length ? table([th('Objective'), th('First-launch passes')], d.objectives.map((o) => h('tr', {}, td(`Lesson ${o.id.split('.')[0]}: ${o.text}`), td(meter(o.first_try, o.started, `${Math.round((100 * o.first_try) / o.started)}% of ${o.started}`))))) : h('p', { class: 'muted' }, 'No mission challenges started yet.')),
       h('section', {}, h('h2', {}, 'Cadets who may need help'), h('p', { class: 'muted' }, 'Four or more failed launches on a challenge they have not passed.'), d.stuck.length ? table([th('Cadet'), th('Challenge'), th('Latest issue'), th('Fails', true)], d.stuck.slice(0, 15).map((s) => h('tr', {}, h('td', {}, s.callsign, h('br'), h('span', { class: 'muted' }, `${s.email}, ${s.section}`)), td(s.challenge), td(s.tag || 'Not classified'), td(s.fails, true)))) : h('p', {}, 'Nobody is stuck right now.'), d.stuck.length > 15 && h('p', { class: 'muted' }, `Showing 15 of ${d.stuck.length}.`))),
-    h('section', {}, h('h2', {}, 'Every challenge'), table([th('Challenge'), th('Mission'), th('Started', true), th('Passed', true), th('Passed first launch', true), th('Used a hint', true), th('Median launches to pass', true)], d.table.map((t) => h('tr', {}, td(t.title), td(NAMES[t.mission]), td(t.started, true), td(t.passed, true), td(t.first_try, true), td(t.hints, true), td(t.median ?? 'None yet', true)))))];
+    h('section', {}, h('h2', {}, 'Every challenge'), table([th('Challenge'), th('Lesson'), th('Mission'), th('Started', true), th('Passed', true), th('Passed first launch', true), th('Used a hint', true), th('Median launches to pass', true)], d.table.map((t) => h('tr', {}, td(t.title), td(t.lesson ?? 'Tutorial'), td(NAMES[t.mission]), td(t.started, true), td(t.passed, true), td(t.first_try, true), td(t.hints, true), td(t.median ?? 'None yet', true)))))];
 }
 
 function roster(d) {
@@ -54,7 +54,7 @@ function roster(d) {
 
 async function draw() {
   let d;
-  try { d = await api('instructor/overview?' + new URLSearchParams(f)); }
+  try { d = await api('instructor/overview?' + new URLSearchParams({ ...f, lesson: f.lesson || 0 })); }
   catch (e) { return e.status === 401 || e.status === 403 ? login(e.status === 403 ? e.message : '') : app.replaceChildren(h('main', {}, h('p', { class: 'error' }, e.message), h('div', {}, h('button', { class: 'btn', onclick: draw }, 'Try again')))); }
   const t = (k, label) => h('button', { 'aria-pressed': String(tab === k), onclick: () => { tab = k; draw(); } }, label);
   app.replaceChildren(h('header', { class: 'top' }, h('span', { class: 'brand' }, 'FalconCode'), h('div', { class: 'tabs' }, t('teach', 'What to teach'), t('roster', 'Roster')), h('button', { class: 'btn small', onclick: async () => { await api('logout', {}); login(); } }, 'Sign out')),

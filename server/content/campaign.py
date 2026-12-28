@@ -1,0 +1,39 @@
+"""Puts the lessons together into three missions.
+
+To add a lesson, write a module like lesson12.py and add it to BUILT.
+"""
+from . import lesson11, lesson12, lesson13, lesson14
+from .lesson11 import TUTORIAL
+
+BUILT = {11: lesson11, 12: lesson12, 13: lesson13, 14: lesson14}
+
+OBJECTIVES = {k: v for m in BUILT.values() for k, v in m.OBJECTIVES.items()}
+
+
+def _blocks(name):
+    return [{"n": n, "title": m.TITLE, "challenges": getattr(m, name.upper()), "game": m.GAMES[name]} for n, m in BUILT.items()]
+
+
+MISSIONS = {
+    "air": {"name": "Air", "op": "Operation Kestrel", "system": "Kestrel, your aircraft",
+            "pitch": "Take a bare airframe from the ramp to fully mission ready.", "blocks": _blocks("air")},
+    "space": {"name": "Space", "op": "Operation Lantern", "system": "Lantern, a satellite network",
+              "pitch": "Grow one small satellite into a network that covers the planet.", "blocks": _blocks("space")},
+    "cyber": {"name": "Cyber", "op": "Operation Sentinel", "system": "Sentinel, an AI cyber toolkit",
+              "pitch": "Build AI tools that uncover simulated adversary networks around the world.", "blocks": _blocks("cyber")},
+}
+
+CHALLENGES = {c["id"]: ("tutorial", None, c) for c in TUTORIAL}      # id -> mission, lesson number, challenge
+GAMES = {}                                                          # id -> mission, lesson number, game
+BLOCKS = {}                                                         # (mission, lesson number) -> ids in order
+for _k, _m in MISSIONS.items():
+    for _b in _m["blocks"]:
+        CHALLENGES.update({c["id"]: (_k, _b["n"], c) for c in _b["challenges"]})
+        GAMES[_b["game"]["id"]] = (_k, _b["n"], _b["game"])
+        BLOCKS[_k, _b["n"]] = [c["id"] for c in _b["challenges"]] + [_b["game"]["id"]]
+ITEMS = {**CHALLENGES, **GAMES}
+
+
+def before(n):
+    """The lesson that must be finished, in any mission, before lesson n opens."""
+    return max((b for b in BUILT if b < n), default=None)

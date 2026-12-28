@@ -50,7 +50,7 @@ export function drawMission(g, s, kind, done) {
     g.fillStyle = '#0b2a25'; g.beginPath(); g.arc(0, -u * 0.1, u * 0.15, 0, 6.2832); g.fill(); poly(g, [[-0.07, -0.02], [0.07, -0.02], [0.12, 0.32], [-0.12, 0.32]].map(([x, y]) => [x * u, y * u])); g.fill();
   }
   g.restore();
-  g.fillStyle = '#f4f6f8'; arcText(g, name, R * 0.81, -Math.PI / 2, R * 0.23); g.fillStyle = rim; arcText(g, done ? 'LESSON 11 COMPLETE' : field, R * 0.81, Math.PI / 2, R * (done ? 0.15 : 0.2), true);
+  g.fillStyle = '#f4f6f8'; arcText(g, name, R * 0.81, -Math.PI / 2, R * 0.23); g.fillStyle = rim; arcText(g, done ? 'MISSION COMPLETE' : field, R * 0.81, Math.PI / 2, R * (done ? 0.15 : 0.2), true);
   thread(g, s); g.restore();
 }
 

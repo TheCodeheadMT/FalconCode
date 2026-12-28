@@ -1,8 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 from server import db
-from server.app import app, MISSION_ITEMS
-from server.content.lesson11 import TUTORIAL
+from server.app import app
+from server.content.campaign import BLOCKS, TUTORIAL
 
 @pytest.fixture
 def world(tmp_path, monkeypatch):
@@ -55,17 +55,17 @@ def test_order_rewards_once_and_tiers(world):
     assert launch(c, "tut-1", True).json()["gained"] == {"xp": 0, "credits": 0}
     tutorial(c)
     assert launch(c, "air-11-2").status_code == 409
-    for item in MISSION_ITEMS["air"][:-1]:
+    for item in BLOCKS["air", 11][:-1]:
         assert launch(c, item).status_code == 200
     r = c.post("/api/game", json={"item": "air-11-game", "stars": 1}).json()
-    assert r["state"]["tiers"] == {"air": 1, "space": 2, "cyber": 2}
+    assert {k: v["11"] for k, v in r["state"]["tiers"].items()} == {"air": 1, "space": 2, "cyber": 2}
     r = c.post("/api/game", json={"item": "air-11-game", "stars": 3}).json()
     assert r["gained"]["credits"] == 50 and "ace" in r["achievements"]
     assert launch(c, "space-11-1").json()["gained"]["xp"] == 62
 
 def test_failed_game_does_not_finish_it(world):
     c = sign_in(world); tutorial(c)
-    for item in MISSION_ITEMS["cyber"][:-1]: launch(c, item)
+    for item in BLOCKS["cyber", 11][:-1]: launch(c, item)
     s = c.post("/api/game", json={"item": "cyber-11-game", "stars": 0, "misses": [{"tag": "data_types", "text": "7 / 2"}]}).json()["state"]
     assert not s["progress"]["cyber-11-game"]["passed"]
 
@@ -144,3 +144,31 @@ def test_every_craft_can_be_chosen_and_others_are_refused(world):
         for o in group["options"]:
             assert c.post("/api/avatar", json={**look, group["part"]: o["id"]}).json()["state"]["avatar"][group["part"]] == o["id"]
         assert c.post("/api/avatar", json={**look, group["part"]: "nope"}).status_code == 422
+
+def finish(c, key, n):
+    *steps, last = BLOCKS[key, n]
+    for item in steps:
+        assert launch(c, item).status_code == 200, item
+    return c.post("/api/game", json={"item": last, "stars": 3}).json()
+
+def test_next_lesson_opens_in_every_mission(world):
+    c = sign_in(world); tutorial(c)
+    assert launch(c, "space-12-1").status_code == 409
+    s = finish(c, "air", 11)["state"]
+    assert s["open"] == [11, 12] and s["tiers"]["space"] == {"11": 2, "12": 1, "13": 1, "14": 1}
+    assert launch(c, "space-12-2").status_code == 409
+    assert launch(c, "space-12-1").json()["gained"]["xp"] == 50
+    assert launch(c, "air-13-1").status_code == 409
+
+def test_a_whole_mission_can_be_finished(world):
+    c = sign_in(world); tutorial(c)
+    got = [a for n in (11, 12, 13, 14) for a in finish(c, "cyber", n)["achievements"]]
+    assert {"decider", "toolsmith", "loop-master", "campaign"} <= set(got) and "triad" not in got
+
+def test_overview_filters_by_lesson(world):
+    c = sign_in(world); tutorial(c); finish(c, "air", 11)
+    launch(c, "air-12-1", False, tag="boundary")
+    sign_in(world, "i@x.test", call=None)
+    o = c.get("/api/instructor/overview?lesson=12").json()
+    assert [f["tag"] for f in o["focus"]] == ["boundary"] and {t["lesson"] for t in o["table"]} == {12}
+    assert c.get("/api/instructor/overview?lesson=11").json()["focus"] == []

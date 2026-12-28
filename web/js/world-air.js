@@ -1,5 +1,6 @@
 import { drawMission, drawName, drawUnit } from './patches.js';
 import { bomber, fighter, helicopter } from './aircraft.js';
+import { fit } from './upgrades.js';
 import { B, V, sheet, smooth, tube } from './shapes.js';
 const CRAFT = { fighter, helicopter, bomber };
 export function build(s) {
@@ -47,12 +48,13 @@ export function build(s) {
 }
 
 export function dress(s) {
-  const w = s.worlds.air; w.jet?.dispose(); w.pilot?.dispose(); s.casting = true;
+  const w = s.worlds.air; w.jet?.dispose(); w.pilot?.dispose(); w.kit?.dispose(); s.casting = true;
   const j = (w.jet = new B.TransformNode('jet', s.scene)); j.parent = w.root; j.position.y = 1.62;
   w.flames = []; w.rotor = w.fan = null; (CRAFT[s.look.aircraft] || fighter)(s, j, w);
-  w.pilot = pilot(s); w.pilot.parent = w.root; w.pilot.position.set(3.7, 0, 3.9); w.pilot.rotation.y = 0.35; s.casting = false;
+  w.pilot = pilot(s); w.pilot.parent = w.root; w.pilot.position.set(3.7, 0, 3.9); w.pilot.rotation.y = 0.35;
+  w.kit = new B.TransformNode('kit', s.scene); w.kit.parent = w.root; w.move = fit(s, 'air', w.kit); s.casting = false;
   s.fuse(j); s.fuse(w.pilot);
-  if (w.mirror) w.mirror.renderList = [...w.fixed, ...w.jet.getChildMeshes(), ...w.pilot.getChildMeshes()];
+  if (w.mirror) w.mirror.renderList = [...w.fixed, ...w.jet.getChildMeshes(), ...w.pilot.getChildMeshes(), ...w.kit.getChildMeshes()];
 }
 
 function cloth(s, hex) {
@@ -113,5 +115,6 @@ function tick(s, t, dt) {
   }
   if (w.jet) w.jet.position.y = 1.62 + (calm ? 0 : s.boost * 0.012 * Math.sin(t * 60));
   if (w.rotor) { const turn = dt * (calm ? 0.1 : 1.1 + s.boost * 16); w.rotor.rotation.y -= turn; w.fan.rotation.x += turn * 2.5; }
+  w.move?.(t, dt);
   if (w.pilot) w.pilot.scaling.y = 1 + (calm ? 0 : 0.003 * Math.sin(t * 1.7));
 }

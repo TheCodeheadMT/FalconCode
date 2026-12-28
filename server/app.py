@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 from . import db
 from .content import rewards as R
-from .content.lesson11 import LESSONS, MISSIONS, OBJECTIVES, TUTORIAL
+from .content.campaign import BLOCKS, BUILT, CHALLENGES, GAMES, ITEMS, MISSIONS, OBJECTIVES, TUTORIAL, before
 from .content.misconceptions import MISCONCEPTIONS
 from .content.crafts import CRAFTS
 from .content.networks import HOME, NETWORKS
@@ -32,11 +32,6 @@ WEB = db.ROOT / "web"
 WINDOW, EMAIL_LIMIT, IP_LIMIT = 900, 8, 300
 EMAIL = re.compile(r"^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$")
 
-CHALLENGES = {c["id"]: ("tutorial", c) for c in TUTORIAL}
-for _k, _m in MISSIONS.items():
-    CHALLENGES.update({c["id"]: (_k, c) for c in _m["challenges"]})
-GAMES = {m["game"]["id"]: k for k, m in MISSIONS.items()}
-MISSION_ITEMS = {k: [c["id"] for c in m["challenges"]] + [m["game"]["id"]] for k, m in MISSIONS.items()}
 
 
 @asynccontextmanager
@@ -194,16 +189,22 @@ def progress_of(con, uid):
     return {r["item"]: r for r in con.execute("SELECT * FROM progress WHERE user_id=?", (uid,))}
 
 
-def mission_done(prog, key):
-    return all(i in prog and prog[i]["passed_at"] for i in MISSION_ITEMS[key])
+def block_done(prog, key, n):
+    return all(i in prog and prog[i]["passed_at"] for i in BLOCKS[key, n])
 
 
-def tier_for(prog, key):
+def tier_for(prog, key, n):
     """1 for a cadet's first mission in this lesson, 2 for the second, 3 for the third."""
-    for item in MISSION_ITEMS[key]:
+    for item in BLOCKS[key, n]:
         if item in prog:
             return prog[item]["tier"]
-    return min(3, 1 + sum(mission_done(prog, k) for k in MISSIONS if k != key))
+    return min(3, 1 + sum(block_done(prog, k, n) for k in MISSIONS if k != key))
+
+
+def lesson_open(prog, n):
+    """A lesson opens in every mission once the one before it is finished in any mission."""
+    prev = before(n)
+    return prev is None or any(block_done(prog, k, prev) for k in MISSIONS)
 
 
 def state(con, uid):
@@ -214,7 +215,8 @@ def state(con, uid):
         "section": u["section"], "opt_in": bool(u["opt_in"]), "xp": u["xp"], "credits": u["credits"],
         "rank": R.level_for(u["xp"]), "avatar": json.loads(u["avatar"]), "demo": DEMO,
         "progress": {k: {"passed": bool(p["passed_at"]), "stars": p["stars"], "hints": p["hints"], "code": p["code"]} for k, p in prog.items()},
-        "tiers": {k: tier_for(prog, k) for k in MISSIONS},
+        "tiers": {k: {n: tier_for(prog, k, n) for n in BUILT} for k in MISSIONS},
+        "open": [n for n in BUILT if lesson_open(prog, n)],
         "owned": {r["item"]: bool(r["equipped"]) for r in con.execute("SELECT * FROM owned WHERE user_id=?", (uid,))},
         "earned": [r["achievement"] for r in con.execute("SELECT achievement FROM earned WHERE user_id=? ORDER BY ts", (uid,))],
     }
@@ -229,11 +231,16 @@ def me(user=Depends(session_user), con=Depends(get_con)):
 
 @app.get("/api/content")
 def content(_u=Depends(session_user)):
-    hide = lambda c: {k: v for k, v in c.items() if k != "solution"}
+    def hide(c):
+        shown = {k: v for k, v in c.items() if k != "solution"}
+        if "rounds" in c:
+            shown["rounds"] = [hide(r) for r in c["rounds"]]
+        return shown
+
     return {
         "tutorial": [hide(c) for c in TUTORIAL],
-        "missions": {k: {**m, "challenges": [hide(c) for c in m["challenges"]]} for k, m in MISSIONS.items()},
-        "lessons": [{"n": n, "title": t, "stage": s} for n, t, s in LESSONS], "objectives": OBJECTIVES,
+        "missions": {k: {**m, "blocks": [{**b, "challenges": [hide(c) for c in b["challenges"]], "game": hide(b["game"])} for b in m["blocks"]]} for k, m in MISSIONS.items()},
+        "objectives": OBJECTIVES,
         "coach": {k: {"title": v["title"], "coach": v["coach"]} for k, v in MISCONCEPTIONS.items()},
         "shop": R.SHOP, "networks": NETWORKS, "crafts": CRAFTS, "home": HOME, "achievements": {k: {"name": n, "text": t} for k, (n, t) in R.ACHIEVEMENTS.items()},
     }
@@ -242,23 +249,24 @@ def content(_u=Depends(session_user)):
 def ensure_row(con, uid, item):
     prog = progress_of(con, uid)
     if item not in prog:
-        key = CHALLENGES[item][0] if item in CHALLENGES else GAMES[item]
-        tier = tier_for(prog, key) if key in MISSIONS else 1
+        key, n, _ = ITEMS[item]
+        tier = tier_for(prog, key, n) if n else 1
         con.execute("INSERT INTO progress(user_id,item,tier) VALUES(?,?,?)", (uid, item, tier))
     return con.execute("SELECT * FROM progress WHERE user_id=? AND item=?", (uid, item)).fetchone()
 
 
 def require_open(con, uid, item):
-    """Items open in order: the tutorial first, then each mission's challenges."""
+    """Items open in order: the tutorial first, then each lesson's challenges."""
     prog = progress_of(con, uid)
     done = lambda i: i in prog and prog[i]["passed_at"]
     tut = [c["id"] for c in TUTORIAL]
     if item in tut:
-        before = tut[:tut.index(item)]
+        need, ready = tut[:tut.index(item)], True
     else:
-        items = MISSION_ITEMS[CHALLENGES[item][0] if item in CHALLENGES else GAMES[item]]
-        before = tut + items[:items.index(item)]
-    if not all(done(i) for i in before):
+        key, n, _ = ITEMS[item]
+        items = BLOCKS[key, n]
+        need, ready = tut + items[:items.index(item)], lesson_open(prog, n)
+    if not ready or not all(done(i) for i in need):
         raise HTTPException(409, "Finish the earlier step first.")
 
 
@@ -271,17 +279,24 @@ def award(con, uid, item=None):
     prog = progress_of(con, uid)
     row = prog.get(item)
     done = lambda i: i in prog and prog[i]["passed_at"]
+    owned = {r["item"] for r in con.execute("SELECT item FROM owned WHERE user_id=?", (uid,))}
     challenge = item in CHALLENGES and CHALLENGES[item][0] != "tutorial" and row and row["passed_at"]
     rules = {
         "first-light": all(done(c["id"]) for c in TUTORIAL),
         "clean-launch": challenge and row["fails"] == 0,
         "debugger": item in CHALLENGES and row and row["passed_at"] and row["errors"] > 0,
         "persistent": challenge and row["fails"] >= 5,
-        "own-wings": any(mission_done(prog, k) and all(prog[i]["hints"] == 0 for i in v) for k, v in MISSION_ITEMS.items()),
-        "outfitter": bool(con.execute("SELECT 1 FROM owned WHERE user_id=?", (uid,)).fetchone()),
+        "own-wings": any(block_done(prog, *b) and all(prog[i]["hints"] == 0 for i in v) for b, v in BLOCKS.items()),
+        "outfitter": bool(owned),
         "ace": any(prog[g]["stars"] == 3 for g in GAMES if g in prog),
-        "joint-force": all(any(done(c["id"]) for c in m["challenges"]) for m in MISSIONS.values()),
-        "triad": all(mission_done(prog, k) for k in MISSIONS),
+        "joint-force": all(any(done(i) for (m, _), v in BLOCKS.items() if m == k for i in v) for k in MISSIONS),
+        "triad": any(all(block_done(prog, k, n) for k in MISSIONS) for n in BUILT),
+        "decider": any(block_done(prog, k, 12) for k in MISSIONS),
+        "toolsmith": any(block_done(prog, k, 13) for k in MISSIONS),
+        "loop-master": any(block_done(prog, k, 14) for k in MISSIONS),
+        "constellation": sum(prog[g]["stars"] for g in GAMES if g in prog) >= 15,
+        "fully-equipped": any(owned >= {i["id"] for i in R.SHOP if i["group"] == k} for k in MISSIONS),
+        "campaign": any(all(block_done(prog, k, n) for n in BUILT) for k in MISSIONS),
     }
     fresh = []
     for key, ok in rules.items():
@@ -337,7 +352,7 @@ def hint(body: Item, user=Depends(cadet), con=Depends(get_con)):
     with Tx(con):
         require_open(con, user["id"], body.item)
         row = ensure_row(con, user["id"], body.item)
-        if not row["passed_at"] and row["hints"] < len(CHALLENGES[body.item][1]["hints"]):
+        if not row["passed_at"] and row["hints"] < len(CHALLENGES[body.item][2]["hints"]):
             con.execute("UPDATE progress SET hints=hints+1 WHERE user_id=? AND item=?", (user["id"], body.item))
             con.execute("INSERT INTO events(user_id,ts,item,kind) VALUES(?,?,?,'hint')", (user["id"], time.time(), body.item))
     return state(con, user["id"])
@@ -424,7 +439,7 @@ def avatar(body: Avatar, user=Depends(cadet), con=Depends(get_con)):
         if getattr(body, c["part"]) not in [o["id"] for o in c["options"]]:
             raise HTTPException(422, "Choose one from the list.")
     if body.mission:
-        first = progress_of(con, user["id"]).get(MISSION_ITEMS[body.mission][0])
+        first = progress_of(con, user["id"]).get(BLOCKS[body.mission, min(BUILT)][0])
         if not first or not first["passed_at"]:
             raise HTTPException(409, "Pass that mission's first challenge to earn its patch.")
     con.execute("UPDATE users SET avatar=? WHERE id=?", (body.model_dump_json(), user["id"]))
@@ -449,13 +464,13 @@ def leaderboard(user=Depends(cadet), con=Depends(get_con)):
 # ---------- instructor tools ----------
 
 @app.get("/api/instructor/overview")
-def overview(section: str = "", mission: str = "", days: int = 0, _i=Depends(instructor), con=Depends(get_con)):
+def overview(section: str = "", mission: str = "", lesson: int = 0, days: int = 0, _i=Depends(instructor), con=Depends(get_con)):
     where, args = "u.role='cadet' AND u.registered_at IS NOT NULL", []
     if section:
         where, args = where + " AND u.section=?", [section]
     cadets = con.execute("SELECT id, email, callsign, section, xp, last_seen FROM users u WHERE " + where, args).fetchall()
     by_id = {c["id"]: c for c in cadets}
-    keep = lambda item: not mission or CHALLENGES.get(item, (GAMES.get(item),))[0] == mission
+    keep = lambda item: item in ITEMS and (not mission or ITEMS[item][0] == mission) and (not lesson or ITEMS[item][1] == lesson)
     since = time.time() - days * 86400 if days else 0
     events = [e for e in con.execute(
         "SELECT e.user_id, e.item, e.kind, e.tag, e.error, e.code, e.ts FROM events e JOIN users u ON u.id=e.user_id WHERE e.ts>=? AND " + where
@@ -474,7 +489,7 @@ def overview(section: str = "", mission: str = "", days: int = 0, _i=Depends(ins
         t["items"][e["item"]] = t["items"].get(e["item"], 0) + 1
         if not t["example"] and e["code"]:
             t["example"] = {"item": e["item"], "code": e["code"][:600], "error": e["error"], "game": e["kind"] == "miss"}
-    title = lambda i: CHALLENGES[i][1]["title"] if i in CHALLENGES else MISSIONS[GAMES[i]]["game"]["title"]
+    title = lambda i: ITEMS[i][2]["title"]
     focus = [{"tag": k, "title": MISCONCEPTIONS[k]["title"], "teach": MISCONCEPTIONS[k]["teach"],
               "objective": MISCONCEPTIONS[k]["objective"], "objective_text": OBJECTIVES[MISCONCEPTIONS[k]["objective"]],
               "cadets": len(t["users"]), "count": t["count"], "example": t["example"],
@@ -482,12 +497,12 @@ def overview(section: str = "", mission: str = "", days: int = 0, _i=Depends(ins
     focus.sort(key=lambda f: (-f["cadets"], -f["count"]))
 
     table = []
-    for item, (key, ch) in CHALLENGES.items():
+    for item, (key, n, ch) in CHALLENGES.items():
         if not keep(item):
             continue
         rows = [p for p in prog if p["item"] == item]
         won = [p for p in rows if p["passed_at"]]
-        table.append({"id": item, "title": ch["title"], "mission": key, "objective": ch["objective"], "started": len(rows),
+        table.append({"id": item, "title": ch["title"], "mission": key, "lesson": n, "objective": ch["objective"], "started": len(rows),
                       "passed": len(won), "first_try": sum(p["fails"] == 0 for p in won),
                       "median": statistics.median(p["launches"] for p in won) if won else None,
                       "hints": sum(p["hints"] > 0 for p in rows)})
@@ -504,7 +519,7 @@ def overview(section: str = "", mission: str = "", days: int = 0, _i=Depends(ins
              for p in prog if not p["passed_at"] and p["fails"] >= 4]
     stuck.sort(key=lambda s: -s["fails"])
     return {"demo": DEMO, "cadets": len(cadets), "active": len(active), "focus": focus, "table": table, "objectives": objectives,
-            "stuck": stuck, "sections": [r["name"] for r in con.execute("SELECT name FROM sections ORDER BY name")],
+            "stuck": stuck, "lessons": [{"n": n, "title": m.TITLE} for n, m in BUILT.items()], "sections": [r["name"] for r in con.execute("SELECT name FROM sections ORDER BY name")],
             "enrolled": con.execute("SELECT count(*) FROM users WHERE role='cadet'").fetchone()[0], "generated": time.time()}
 
 

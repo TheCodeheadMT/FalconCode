@@ -1,6 +1,6 @@
 # FalconCode
 
-A Python-learning game for CS110. Cadets write real Python to build a jet, a satellite network and an AI cyber toolkit. This sample covers the tutorial and Lesson 11 in all three missions.
+A Python-learning game for CS110. Cadets write real Python to build a jet, a satellite network and an AI cyber toolkit. It covers the tutorial and Lessons 11 to 14 (intro, conditionals, functions and while loops) in all three missions. A lesson opens once a cadet finishes the one before it in any mission.
 
 ## Try the demo on this computer
 
@@ -38,7 +38,9 @@ Before real cadets use it:
 
 | Path | What it holds |
 |---|---|
-| `server/content/lesson11.py` | Lesson text, challenges, tests, hints and starter code |
+| `server/content/lesson11.py` to `lesson14.py` | Lesson text, challenges, tests, hints, starter code and minigame rounds |
+| `server/content/campaign.py` | Puts the lessons together into missions. Add new lessons here |
+| `server/content/kit.py` | Short helpers for writing challenge tests |
 | `server/content/misconceptions.py` | Error names, coaching text and class activities |
 | `server/content/rewards.py` | XP, credits, upgrades and achievements |
 | `server/app.py`, `server/db.py` | Web server and database |
@@ -51,7 +53,9 @@ Before real cadets use it:
 | `web/js/patches.js` | Mission and unit patch art |
 | `web/js/accessmap.js` | Adversary access map |
 | `server/content/networks.py` | The made-up adversary networks and what opens them |
-| `web/js/games.js` | The three minigames |
+| `web/js/upgrades.js` | 3D models for the Lesson 12 to 14 upgrades |
+| `web/js/games.js` | The Lesson 11 minigames: Scramble, Burn window and Packet sort |
+| `web/js/rounds.js` | The Lesson 12 to 14 minigames, played in rounds |
 
 ## Tests
 

@@ -21,7 +21,8 @@ export function accessMap(networks, home, levelOf, tools) {
       });
     });
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(hx, hy - 12); g.lineTo(hx + 12, hy); g.lineTo(hx, hy + 12); g.lineTo(hx - 12, hy); g.fill();
-    list.replaceChildren(...networks.map((x, i) => h('li', { class: 'is-' + lv[i], title: lv[i] === 'unknown' ? '' : x.text }, h('i', {}), h('span', {}, lv[i] === 'unknown' ? 'Unidentified network' : x.name), h('small', {}, lv[i] === 'access' ? 'Access' : `Needs ${tools[x.needs].toLowerCase().replace(/^ai /, 'AI ')}`))));
+    const known = networks.map((x, i) => [x, lv[i]]).filter(([, l]) => l !== 'unknown'), hidden = networks.length - known.length;
+    list.replaceChildren(...known.map(([x, l]) => h('li', { class: 'is-' + l, title: l === 'access' ? x.text : `Needs ${tools[x.needs]}` }, h('i', {}), h('span', {}, x.name), h('small', {}, WORD[l]))), ...(hidden ? [h('li', { class: 'is-unknown' }, h('i', {}), h('span', {}, `${hidden} not found yet`))] : []));
   };
   el.redraw = draw; draw(); mapReady.then(draw); return el;
 }

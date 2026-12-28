@@ -13,6 +13,6 @@ onmessage = async ({ data: { id, op, code, arg } }) => {
   try {
     const mod = await ready;
     postMessage({ id, started: true });
-    postMessage({ id, result: JSON.parse(op === 'grade' ? mod.grade_json(code, arg) : mod.run_json(code, arg)) });
+    postMessage({ id, result: JSON.parse(mod[`${op}_json`](code, arg)) });
   } catch (e) { postMessage({ id, crash: String(e) }); }
 };

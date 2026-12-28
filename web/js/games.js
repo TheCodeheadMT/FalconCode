@@ -3,18 +3,18 @@ import { python } from './python.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const int = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-const color = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const color = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
+export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // A canvas that keeps its pixel size in step with the page, plus a frame loop.
-function arena(draw) {
+export function arena(draw) {
   const c = h('canvas', { 'aria-hidden': 'true' }), box = h('div', { class: 'arena' }, c), g = c.getContext('2d');
   let last = 0, live = true;
   const frame = (now) => {
     if (!live) return;
     const k = Math.min(2, devicePixelRatio), w = box.clientWidth, hgt = box.clientHeight;
     if (c.width !== Math.round(w * k) || c.height !== Math.round(hgt * k)) { c.width = Math.round(w * k); c.height = Math.round(hgt * k); }
-    g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, hgt);
+    g.setTransform(k, 0, 0, k, 0, 0); g.letterSpacing = '0.01px'; g.clearRect(0, 0, w, hgt);   // the spacing turns off font ligatures
     draw(g, w, hgt, Math.min(0.05, (now - (last || now)) / 1000)); last = now;
     requestAnimationFrame(frame);
   };
@@ -22,7 +22,7 @@ function arena(draw) {
   return { box, stop: () => { live = false; } };
 }
 
-class Sparks {
+export class Sparks {
   list = [];
   add(x, y, c, n = 22) { for (let i = 0; i < (calm ? 4 : n); i++) { const a = Math.random() * 6.283, v = 40 + Math.random() * 190; this.list.push({ x, y, c, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0.7 }); } }
   draw(g, dt) {

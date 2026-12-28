@@ -26,6 +26,16 @@ MISTAKES = {
     "11.3": ["type_conversion"] * 6 + ["int_of_decimal", "brackets", "undefined_name"],
     "11.4": ["precedence"] * 4 + ["floor_vs_true_division"] * 3 + ["modulo", "type_conversion", "undefined_name", "quotes"],
     "11.5": ["missing_import"] * 5 + ["wrong_function"] * 2 + ["missing_function", "precedence", "brackets"],
+    "12.1": ["boundary"] * 6 + ["logic_shortcut"] * 3 + ["assign_vs_equal"] * 2 + ["logical_operator", "missing_colon"],
+    "12.2": ["separate_ifs"] * 4 + ["branch_order"] * 2 + ["boundary", "missing_colon", "missing_block"],
+    "12.3": ["branch_order"] * 4 + ["boundary"] * 2 + ["logical_operator", "missing_block"],
+    "13.1": ["not_called"] * 4 + ["missing_block", "missing_colon", "arguments"],
+    "13.2": ["arguments"] * 4 + ["not_called", "missing_return"],
+    "13.3": ["local_scope"] * 5 + ["missing_return", "arguments"],
+    "13.4": ["print_vs_return"] * 6 + ["missing_return"] * 3 + ["missing_colon"],
+    "14.1": ["infinite_loop"] * 5 + ["off_by_one"] * 5 + ["missing_colon"],
+    "14.2": ["sentinel_counted"] * 5 + ["loop_condition"] * 2 + ["infinite_loop", "off_by_one"],
+    "14.3": ["accumulator_reset"] * 5 + ["loop_filter"] * 3 + ["sentinel_counted", "infinite_loop"],
 }
 EXAMPLES = {
     "type_conversion": ('pods = input("Pods: ")\npounds = input("Pounds: ")\nprint(pods * pounds)', "TypeError: can't multiply sequence by non-int of type 'str'"),
@@ -36,6 +46,25 @@ EXAMPLES = {
     "missing_import": ("distance = math.sqrt(east ** 2 + north ** 2)", "NameError: name 'math' is not defined"),
     "wrong_function": ("import math\ndistance = math.squareroot(2500)", "AttributeError: module 'math' has no attribute 'squareroot'"),
     "missing_function": ("import math\ndistance = east ** 2 + north ** 2", None),
+    "boundary": ('if wind < 25:\n    print("LAUNCH")\nelse:\n    print("HOLD")', None),
+    "logical_operator": ("if altitude >= 5000 or speed < 600:\n    print(\"CLEARED\")", None),
+    "logic_shortcut": ('if role == "admin" or "owner":\n    print("GRANTED")', None),
+    "assign_vs_equal": ('if cloudy = "yes":\n    print("RADIO")', "SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?"),
+    "branch_order": ('if score >= 50:\n    print("WARNING")\nelif score >= 80:\n    print("CRITICAL")', None),
+    "separate_ifs": ('if altitude < 10000:\n    print("LOW")\nif altitude < 25000:\n    print("MEDIUM")', None),
+    "missing_colon": ("if failed >= 5\n    print(\"LOCKED\")", "SyntaxError: expected ':'"),
+    "missing_block": ('def beacon():\nprint("Lantern online")', "IndentationError: expected an indented block after function definition on line 1"),
+    "not_called": ('def preflight():\n    print("Flaps set")\n    print("Canopy locked")', None),
+    "arguments": ("def total_fuel(burn):\n    return burn * hours\n\nprint(total_fuel(3000, 2))", "TypeError: total_fuel() takes 1 positional argument but 2 were given"),
+    "local_scope": ("links = 0\n\ndef add_links(new):\n    links = links + new\n\nadd_links(4)", "UnboundLocalError: local variable 'links' referenced before assignment"),
+    "missing_return": ("def to_kelvin(celsius):\n    kelvin = celsius + 273.15\n\nprint(to_kelvin(-40))", None),
+    "print_vs_return": ("def fuel_weight(gallons):\n    print(gallons * 6.7)\n\nweight = fuel_weight(300)", None),
+    "infinite_loop": ("while count >= 1:\n    print(count)", "LoopLimit: Your program ran 200000 lines and still wasn't done. Check for a loop that never stops."),
+    "off_by_one": ("port = first\nwhile port < last:\n    print(port)\n    port += 1", None),
+    "loop_condition": ("while altitude != target:\n    altitude += 25", None),
+    "sentinel_counted": ('while minutes != -1:\n    minutes = int(input("Minutes: "))\n    total += minutes', None),
+    "accumulator_reset": ('while count < pods:\n    total = 0\n    total += int(input("Pounds: "))\n    count += 1', None),
+    "loop_filter": ("while altitude != 0:\n    highest = altitude\n    altitude = int(input())", None),
     "undefined_name": ("totl = pods * pounds\nprint(total)", "NameError: name 'total' is not defined"),
     "brackets": ('pods = int(input("Pods: ")', "SyntaxError: '(' was never closed"),
     "quotes": ('print("Total:, total)', "SyntaxError: unterminated string literal"),
@@ -43,9 +72,9 @@ EXAMPLES = {
 
 
 def seed(con):
-    from .app import MISSION_ITEMS, award
+    from .app import award
     from .content import rewards as R
-    from .content.lesson11 import MISSIONS, TUTORIAL
+    from .content.campaign import BLOCKS, BUILT, CHALLENGES, MISSIONS, TUTORIAL
     rng, now = random.Random(110), time.time()
     con.execute("BEGIN")
     con.executemany("INSERT INTO sections VALUES(?)", [(s,) for s in SECTIONS])
@@ -61,12 +90,13 @@ def seed(con):
         else:
             uid = con.execute("INSERT INTO users(email,code_hash,callsign,section,opt_in,registered_at,last_seen) VALUES(?,?,?,?,?,?,?)",
                               (call.lower() + "@example.test", unusable, call, section, rng.random() < 0.75, now - 9e5, now - rng.random() * 3e5)).lastrowid
-        t, xp, credits = now - rng.uniform(3, 12) * 86400, 0, 0
-        order = rng.sample(list(MISSIONS), 3)
-        reach = 3 if email else rng.choices([1, 2, 3], [5, 3, 2])[0]
+        t, xp, credits = now - rng.uniform(3, 9) * 86400, 0, 0
         plan = [("tutorial", 1, c["id"], c["objective"]) for c in TUTORIAL]
-        for tier, key in enumerate(order[:reach], 1):
-            plan += [(key, tier, c["id"], c["objective"]) for c in MISSIONS[key]["challenges"]] + [(key, tier, MISSION_ITEMS[key][-1], None)]
+        last = max(BUILT) if email else rng.choices(list(BUILT), [2, 3, 3, 4])[0]
+        for n in [n for n in BUILT if n <= last]:
+            reach = 3 if email else rng.choices([1, 2, 3], [6, 3, 1])[0]
+            for tier, key in enumerate(rng.sample(list(MISSIONS), 3)[:reach], 1):
+                plan += [(key, tier, i, CHALLENGES[i][2]["objective"] if i in CHALLENGES else None) for i in BLOCKS[key, n]]
         for key, tier, item, objective in plan:
             t += rng.uniform(60, 900)
             if objective is None:
@@ -96,7 +126,7 @@ def seed(con):
             xp, credits = xp + round(50 * R.TIER_XP[tier]), credits + 40 + 10 * (fails == 0) + 10 * (hints == 0)
         con.execute("UPDATE users SET xp=?, credits=? WHERE id=?", (xp, credits, uid))
         if email:
-            con.executemany("INSERT INTO owned(user_id,item) VALUES(?,?)", [(uid, i["id"]) for i in R.SHOP if i["group"] != "avatar" and i["id"] != "cyber-swarm"])
+            con.executemany("INSERT INTO owned(user_id,item) VALUES(?,?)", [(uid, i["id"]) for i in R.SHOP if i["group"] != "avatar" and i["id"] != "cyber-crown"])
         award(con, uid)
     con.execute("COMMIT")
 
