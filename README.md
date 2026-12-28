@@ -6,6 +6,8 @@ A Python-learning game for CS110. Cadets write real Python to build a jet, a sat
 
     .venv/Scripts/python -m server.demo
 
+On Linux or macOS, use `.venv/bin/python` in place of `.venv/Scripts/python` throughout.
+
 Open http://localhost:8110 for the game, or http://localhost:8110/instructor for the instructor page. Test accounts are listed at the top of `server/demo.py`. All demo cadets are made up. To start over, stop the demo and delete `data/demo.db`.
 
 ## Run it on a server
@@ -41,7 +43,14 @@ Before real cadets use it:
 | `server/content/rewards.py` | XP, credits, upgrades and achievements |
 | `server/app.py`, `server/db.py` | Web server and database |
 | `web/js/harness.py` | Runs and grades cadet code, in the browser and in tests |
-| `web/js/stage.js` | 3D models and scenes |
+| `web/js/stage.js` | 3D engine, camera, materials and automatic quality |
+| `web/js/world-air.js`, `world-space.js`, `world-cyber.js` | 3D models for each mission |
+| `web/js/aircraft.js`, `shapes.js` | The fighter, helicopter and bomber, and shared shape builders |
+| `web/js/operators.js` | Operator reference shown in the minigames |
+| `server/content/crafts.py` | Aircraft and satellites a cadet can choose |
+| `web/js/patches.js` | Mission and unit patch art |
+| `web/js/accessmap.js` | Adversary access map |
+| `server/content/networks.py` | The made-up adversary networks and what opens them |
 | `web/js/games.js` | The three minigames |
 
 ## Tests

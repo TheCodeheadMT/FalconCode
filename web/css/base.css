@@ -6,7 +6,7 @@
 @font-face{font-family:"Barlow Condensed";font-weight:700;src:url(/vendor/fonts/barlow-condensed-700.woff2);font-display:swap}
 @font-face{font-family:"JetBrains Mono";font-weight:400;src:url(/vendor/fonts/jetbrains-mono-400.woff2);font-display:swap}
 @font-face{font-family:"JetBrains Mono";font-weight:600;src:url(/vendor/fonts/jetbrains-mono-600.woff2);font-display:swap}
-:root{
+:root{color-scheme:dark;scrollbar-color:#4a5a6b transparent;
   --bg:#0a0e14;--panel:#111822;--panel-2:#192230;--line:#27333f;--border-control:#66788a;
   --text:#edf1f5;--muted:#a5b2bf;--ok:#5fdc9f;--bad:#ff8f86;--focus:#fff;
   --air:#ff9a55;--space:#94b4ff;--cyber:#55e0a4;--accent:var(--air);--on-accent:#14100b;

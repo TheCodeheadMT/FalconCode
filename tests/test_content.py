@@ -56,7 +56,30 @@ def test_prompt_text_is_not_graded_and_output_is_capped():
     assert "7200" in r["screen"] and "7200" not in r["printed"]
     assert H.run_once('while True: print("x"*100)')["error"]["type"] == "OutputLimit"
 
+def test_every_cyber_upgrade_opens_one_network():
+    from server.content.networks import NETWORKS
+    assert sorted(n["needs"] for n in NETWORKS) == sorted(i["id"] for i in SHOP if i["group"] == "cyber")
+    assert all(-90 <= a <= 90 and -180 <= b <= 180 for n in NETWORKS for a, b in n["nodes"])
+
 def test_shop_gates_exist_and_levels_rise():
     known = set(BY) | {m["game"]["id"] for m in MISSIONS.values()}
     assert all(i["needs"] is None or i["needs"] in known for i in SHOP)
     assert level_for(0)["level"] == 1 and level_for(100)["level"] == 2 and level_for(249)["level"] == 2 and level_for(250)["level"] == 3
+
+@pytest.mark.parametrize("ch", ALL, ids=ids)
+def test_hints_lead_to_a_working_answer(ch):
+    """The last hint shows code. Put its lines into the starter and the challenge must pass."""
+    *nudges, last = ch["hints"]
+    assert len(nudges) >= 3 and all(isinstance(x, str) for x in nudges) and isinstance(ch["task"], list)
+    code = last["code"]
+    if not ch["id"].startswith("tut"):
+        lines = ch["starter"]["guided"].splitlines()
+        for new in code.splitlines():
+            name = new.split(" = ")[0] + " = "
+            old = [i for i, x in enumerate(lines) if " = " in new and x.startswith(name)]
+            if new.startswith("import"): lines.insert(0, new)
+            elif old: lines[old[0]] = new
+            else: lines.insert(max(i for i, x in enumerate(lines) if x.startswith("print")), new)
+        code = "\n".join(lines)
+    r = H.grade(code, ch)
+    assert r["passed"], (code, r["checks"])

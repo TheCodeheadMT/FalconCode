@@ -2,6 +2,9 @@ import { h, api, toast, sound } from './ui.js';
 import { Stage } from './stage.js';
 import { python } from './python.js';
 import * as games from './games.js';
+import { operators } from './operators.js';
+import { accessMap } from './accessmap.js';
+import { MISSION_PATCHES, UNITS, drawMission, drawUnit, fontReady } from './patches.js';
 
 const app = document.getElementById('app');
 const stage = new Stage(document.getElementById('view'));
@@ -15,12 +18,32 @@ const linkTo = (s) => (s.kind ? '#/game/' : '#/code/') + s.id;
 const go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
 const theme = (m) => { document.body.dataset.mission = m; };
 const narrow = () => innerWidth <= 760;
+const missionDone = (k) => !nextOf(k);
+// The next thing to play: this mission first, then any mission with work left.
+const nextUp = (k) => { const q = [k, ...Object.keys(X.missions).filter((m) => m !== k)].find((m) => nextOf(m)); return q && { k: q, step: nextOf(q) }; };
+const nextButton = (k) => { const n = nextUp(k); return n && h('a', { class: 'btn primary', href: linkTo(n.step) }, `Start next mission: ${n.k === k ? '' : X.missions[n.k].name + ', '}${n.step.title}`); };
+// Everything the avatar endpoint stores, with defaults for a cadet who has not saved a look yet.
+const look = () => ({ helmet: '#e7ebef', stripe: '#ff8a3d', skin: '#b98262', visor: 'visor-smoke', suit: 'suit-sage', unit: 'bolt', mission: '', aircraft: 'fighter', satellite: 'recon', ...S.avatar });
+const craftOf = (k) => { const c = X.crafts[k]; return c && c.options.find((o) => o.id === look()[c.part]); };
+function craftPicker(k, after) {
+  const c = X.crafts[k]; if (!c) return null;
+  const on = craftOf(k);
+  return h('div', { class: 'group', 'data-part': c.part }, h('h2', {}, c.title), h('div', { class: 'seg', role: 'group', 'aria-label': c.title }, c.options.map((o) => h('button', { 'aria-pressed': String(o === on), title: o.name,
+    onclick: () => act(async () => { apply(await api('avatar', { ...look(), [c.part]: o.id })); stage.show(k, true); after(); app.querySelector(`[data-part="${c.part}"] [aria-pressed=true]`)?.focus(); }) }, o.short))),
+    h('p', { class: 'muted' }, h('b', {}, on.name + '. '), on.text));
+}
+let map = null;
+const mapFor = (k) => (map = k === 'cyber' ? accessMap(X.networks, X.home, (n) => stage.levelOf(n), Object.fromEntries(X.shop.map((i) => [i.id, i.name]))) : null);
 const dockShift = () => (narrow() ? 0 : Math.min(0.5, 480 / innerWidth));
 
 function outfit(preview) {
   const on = new Set(Object.entries(S?.owned || {}).filter(([, v]) => v).map(([k]) => k));
-  if (preview) on.add(preview);
-  stage.outfit(on, S?.avatar?.helmet ? S.avatar : null);
+  const opened = new Set(Object.keys(S?.owned || {}));
+  if (preview) { on.add(preview); opened.add(preview); }
+  const done = X && S ? Object.fromEntries(Object.keys(X.missions).map((k) => [k, missionDone(k)])) : {};
+  if (X) { stage.networks = X.networks; stage.home = X.home; }
+  stage.outfit(on, S ? look() : null, S?.callsign ? { callsign: S.callsign, section: S.section, done } : {}, opened);
+  map?.redraw();
 }
 function apply(res) {
   if (res.state) S = res.state;
@@ -37,7 +60,7 @@ function topbar(tab) {
     h('div', { class: 'rank' }, h('span', {}, h('b', {}, S.callsign), ' ', h('span', { class: 'muted' }, `Level ${r.level} ${r.title}`)),
       h('div', { class: 'bar', role: 'img', 'aria-label': `${r.into} of ${r.need} XP to the next level`, title: `${r.into} of ${r.need} XP to the next level` }, h('i', { style: `width:${(100 * r.into) / r.need}%` }))));
 }
-function show(...kids) { leave?.(); leave = null; app.replaceChildren(...kids); scrollTo(0, 0); }
+function show(...kids) { leave?.(); leave = null; if (map && !kids.includes(map)) map = null; app.replaceChildren(...kids.filter(Boolean)); scrollTo(0, 0); }
 
 // ---------- sign in ----------
 function signIn(message) {
@@ -87,9 +110,10 @@ function home() {
         s.kind && ok ? h('span', { class: 'stars', 'aria-label': `${stars} of 3 stars` }, '★'.repeat(stars) + '☆'.repeat(3 - stars)) : h('small', {}, ok ? 'Done' : open ? 'Next' : 'Locked')];
       return h('li', { class: ok ? 'done' : open ? 'now' : '' }, open ? h('a', { href: linkTo(s) }, inner) : h('span', { class: 'row' }, inner));
     })),
-    next ? h('a', { class: 'btn primary', href: linkTo(next) }, `Start ${next.title}`)
-      : h('div', { class: 'group' }, h('p', {}, all ? 'You finished every mission in this sample.' : 'Mission lesson complete. Take what you know to another mission.'), h('a', { class: 'btn primary', href: '#/hangar' }, 'Spend your credits')),
-    h('p', { class: 'muted' }, `${have} of ${parts.length} upgrades installed. Switch missions any time. Your progress is saved.`)));
+    !next && h('p', {}, all ? 'You finished every mission in this sample.' : 'Mission lesson complete. Take what you know to another mission.'),
+    nextButton(k) || h('a', { class: 'btn primary', href: '#/hangar' }, 'Spend your credits'),
+    craftOf(k) && h('p', {}, `${X.crafts[k].title}: ${craftOf(k).name}. `, h('a', { href: '#/hangar', style: 'color:inherit' }, 'Change')),
+    h('p', { class: 'muted' }, `${have} of ${parts.length} upgrades installed. Switch missions any time. Your progress is saved.`)), mapFor(k));
 }
 
 // ---------- coding ----------
@@ -139,17 +163,35 @@ function code(id) {
     } catch (x) { if (x.status === 401) return start(); say(h('p', { class: 'error' }, x.message)); }
     busy = false; run.disabled = launch.disabled = false;
   }
-  const hints = h('div', { class: 'group' });
+  // Each press shows one more hint, from a nudge to the key lines of code.
+  const total = ch.hints.length, tips = h('ol', { class: 'hints', 'aria-live': 'polite' });
+  let seen = passed(id) ? 0 : Math.min(total, S.progress[id]?.hints || 0);
+  const tipBtn = h('button', { class: 'btn', onclick: () => act(async () => {
+    if (seen >= total) return;
+    if (!passed(id)) S = await api('hint', { item: id });
+    seen++; drawHints(); tips.lastChild.scrollIntoView({ block: 'nearest' });
+  }) });
+  const tipNote = h('p', { class: 'muted' }), hints = h('section', { class: 'help' }, tips, tipBtn, tipNote);
   const drawHints = () => {
-    const used = S.progress[id]?.hints || 0;
-    hints.replaceChildren(...ch.hints.slice(0, used).map((t) => h('pre', { class: 'hint' }, t)),
-      ...(used < ch.hints.length ? [h('button', { class: 'link', style: 'justify-self:start', onclick: () => act(async () => { S = await api('hint', { item: id }); drawHints(); }) }, used ? 'Show another hint' : passed(id) ? 'Show a hint' : 'Show a hint (skips the 10-credit bonus)')] : []));
-    if (passed(id) && !used) hints.replaceChildren();
+    tips.replaceChildren(...ch.hints.slice(0, seen).map((t, i) => h('li', {}, h('b', {}, `Hint ${i + 1} of ${total}`),
+      t.code ? [h('span', {}, 'These lines do the job. Match the names to your own variables.'), h('pre', {}, t.code)] : h('span', {}, t))));
+    tipBtn.textContent = seen ? 'Get another hint' : 'Get a hint'; tipBtn.hidden = seen >= total;
+    tipNote.textContent = seen >= total ? 'That was the last hint.' : seen || passed(id) ? `${total - seen} left. Each one tells you a little more.` : `${total} hints. The first one uses up the 10-credit no-hint bonus. The rest are free.`;
   };
+  const first = ch.tests[0], want = [...first.text, ...first.nums];
+  const list2 = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : `${a[0]}`);
+  const given = tier === 1 ? 'The editor already holds some code. It is unfinished or has a mistake in it, so fix it and complete it.' : tier === 2 ? 'The editor holds a short start. You write the rest.' : 'The editor is empty. You write the whole program.';
   drawHints(); memory(); idle();
   show(topbar(tut ? '' : 'home'), h('main', { class: 'work' },
-    h('section', { class: 'brief' }, h('p', { class: 'muted' }, tut ? `Tutorial, step ${at + 1} of ${list.length}` : `${X.missions[k].op}, challenge ${at + 1} of ${list.length}`), h('h1', {}, ch.title), h('p', {}, ch.story), h('p', {}, ch.teach),
-      h('pre', { class: 'example' }, ch.example), h('div', { class: 'task' }, h('h2', {}, 'Your task'), h('p', {}, ch.task)), hints),
+    h('section', { class: 'brief' }, h('p', { class: 'muted' }, tut ? `Tutorial, step ${at + 1} of ${list.length}` : `${X.missions[k].op}, challenge ${at + 1} of ${list.length}`), h('h1', {}, ch.title),
+      h('section', { class: 'task' }, h('h2', {}, 'Your task'), h('ol', {}, ch.task.map((t) => h('li', {}, t))),
+        ch.formula && h('p', {}, h('b', {}, 'Formula: '), ch.formula),
+        first.inputs.length > 0 && want.length > 0 && h('p', {}, h('b', {}, 'Check: '), `if the inputs are ${list2(first.inputs)}, your program should print ${list2(want)}.`)),
+      hints,
+      h('section', { class: 'context' }, h('h2', {}, 'What you start with'), h('p', {}, given)),
+      h('section', { class: 'context' }, h('h2', {}, 'The story'), h('p', {}, ch.story)),
+      h('section', { class: 'context' }, h('h2', {}, 'How it works'), h('p', {}, ch.teach),
+        h('p', { class: 'tag' }, 'Example only. This is not part of your task.'), h('pre', { class: 'example' }, ch.example))),
     h('section', { class: 'code' }, h('div', { class: 'edit' }, ed.getWrapperElement()),
       h('div', { class: 'runbar' }, h('label', { class: 'inputs' }, sample.length > 0 && ['Inputs', inputs]), h('button', { class: 'btn', onclick: () => { ed.setValue(starter); idle(); } }, 'Reset code'), run, launch), out),
     h('aside', { class: 'side' }, slot, mem)));
@@ -160,6 +202,7 @@ function code(id) {
 }
 
 function debrief(ch, res, again) {
+  const won = !again && Object.keys(X.missions).find((q) => X.missions[q].challenges[0].id === ch.id);
   const tut = ch.id.startsWith('tut'), k = tut ? 'air' : mission(), list = tut ? X.tutorial : stepsOf(k), next = list[list.indexOf(list.find((c) => c.id === ch.id)) + 1];
   leave?.(); leave = null; stage.place(null); stage.show(k, false, 0); stage.celebrate(); sound.play('win');
   const unlocked = !again && X.shop.find((i) => i.needs === ch.id), last = tut && !next;
@@ -168,6 +211,7 @@ function debrief(ch, res, again) {
     ch.kind && h('p', { class: 'stars', style: 'font-size:34px;line-height:1', 'aria-label': `${res.stars} of 3 stars` }, '★'.repeat(res.stars) + '☆'.repeat(3 - res.stars)),
     res.gained.xp || res.gained.credits ? h('p', { class: 'gains' }, h('span', {}, `+${res.gained.xp} XP`), h('span', {}, `+${res.gained.credits} credits`)) : h('p', { class: 'muted' }, 'You already earned the rewards for this one.'),
     unlocked && h('p', {}, `Upgrade available: ${unlocked.name}, ${unlocked.price} credits.`),
+    won && h('p', {}, `You earned the ${X.missions[won].name} mission patch. Wear it from the Avatar screen.`),
     last && h('p', {}, 'Every mission is open. Start with the one you like, and switch whenever you want.'),
     h('div', { class: 'row-btns' }, h('a', { class: 'btn primary', href: next ? linkTo(next) : '#/' }, last ? 'Choose a mission' : next ? `Next: ${next.title}` : 'Back to missions'),
       unlocked && S.credits >= unlocked.price && h('a', { class: 'btn', href: '#/hangar' }, 'Install it now'), ch.kind && h('button', { class: 'btn', onclick: () => play(ch.id) }, 'Play again')))));
@@ -194,7 +238,7 @@ function play(id) {
         };
         await save();
       } });
-    show(h('div', { class: 'game' }, h('header', {}, h('h1', {}, g.title), stat, stat2, h('a', { class: 'btn small', href: '#/' }, 'Leave game')), box.el));
+    show(h('div', { class: 'game' }, h('header', {}, h('h1', {}, g.title), stat, stat2, h('a', { class: 'btn small', href: '#/' }, 'Leave game')), h('div', { class: 'field ' + g.kind }, operators(g.kind, narrow() && g.kind === 'burn'), box.el)));
     editor && editor.refresh();
     leave = box.stop;
   };
@@ -202,7 +246,7 @@ function play(id) {
   show(topbar('home'), h('div', { class: 'game' }, h('main', { class: 'intro' }, h('p', { class: 'muted' }, 'Lesson 11 minigame'), h('h1', {}, g.title), h('p', {}, g.blurb),
     h('p', { class: 'muted' }, perk ? `${perkItem.name} installed: ${perkItem.perk.toLowerCase()}` : `Install the ${perkItem.name.toLowerCase()} for an edge here: ${perkItem.perk.toLowerCase()}`),
     g.kind !== 'burn' && h('label', { class: 'check' }, relaxed, h('span', {}, 'Relaxed pace', h('br'), h('small', { class: 'muted' }, 'About twice the time, same rewards.'))),
-    h('div', { class: 'row-btns' }, h('button', { class: 'btn primary', onclick: begin }, 'Start'), h('a', { class: 'btn', href: '#/' }, 'Back')))));
+    h('div', { class: 'row-btns' }, h('button', { class: 'btn primary', onclick: begin }, 'Start'), h('a', { class: 'btn', href: '#/' }, 'Back')), operators(g.kind), h('p', { class: 'muted' }, 'This list stays on screen while you play.'))));
 }
 
 // ---------- upgrades and avatar ----------
@@ -212,19 +256,23 @@ function hangar() {
   const redraw = (id) => { hangar(); app.querySelector(`[data-id="${id}"] button`)?.focus(); };
   show(topbar('hangar'), h('main', { class: 'dock' },
     h('div', { class: 'seg', role: 'group', 'aria-label': 'System' }, Object.entries(X.missions).map(([q, v]) => h('button', { 'aria-pressed': String(q === k), onclick: () => { store.set('mission', q); outfit(); hangar(); app.querySelector('.seg [aria-pressed=true]').focus(); } }, v.name))),
-    h('div', { class: 'group' }, h('h1', {}, X.missions[k].system.split(',')[0].replace('The ', '')), h('p', { class: 'muted' }, 'Point at an upgrade to preview it.')),
+    h('div', { class: 'group' }, h('h1', {}, X.missions[k].system.split(',')[0].replace('The ', '')), !X.crafts[k] && h('p', { class: 'muted' }, 'Point at an upgrade to preview it.')), craftPicker(k, hangar),
+    X.crafts[k] && h('div', {}, h('h2', { style: 'font-size:20px' }, 'Upgrades'), h('p', { class: 'muted' }, `Point at one to preview it. Upgrades fit every ${X.crafts[k].part}.`)),
     h('ul', { class: 'items', onmouseleave: () => outfit() }, X.shop.filter((i) => i.group === k).map((i) => {
       const own = S.owned[i.id], open = passed(i.needs), short = i.price - S.credits;
       const btn = own !== undefined ? h('button', { class: 'btn small', 'aria-pressed': String(own), onclick: () => act(async () => { apply(await api('equip', { item: i.id })); redraw(i.id); }) }, own ? 'Remove' : 'Refit')
-        : h('button', { class: 'btn small' + (open && short <= 0 ? ' primary' : ''), disabled: !open || short > 0, onclick: () => act(async () => { apply(await api('buy', { item: i.id })); sound.play('buy'); stage.celebrate(); redraw(i.id); }) }, `Install, ${i.price}`);
+        : h('button', { class: 'btn small' + (open && short <= 0 ? ' ready' : ''), disabled: !open || short > 0, onclick: () => act(async () => { apply(await api('buy', { item: i.id })); sound.play('buy'); stage.celebrate(); redraw(i.id); }) }, `Install, ${i.price}`);
       return h('li', { 'data-id': i.id, onmouseenter: () => outfit(i.id), onfocusin: () => outfit(i.id) }, h('div', {}, h('h3', {}, i.name), h('p', {}, i.text), i.perk && h('p', { class: 'perk' }, i.perk),
+        i.group === 'cyber' && h('p', { class: 'perk' }, `Opens access to ${X.networks.find((n) => n.needs === i.id).name}.`),
         own === undefined && (!open ? h('p', {}, `Finish ${all.find((c) => c.id === i.needs).title} to unlock.`) : short > 0 && h('p', {}, `You need ${short} more credits.`))), btn);
-    }))));
+    })), h('div', { class: 'next' }, nextButton(k) || h('p', {}, 'You finished every mission in this sample.'))), mapFor(k));
 }
 
 function avatar() {
   theme(mission()); stage.place(null); stage.show('avatar', false, dockShift());
-  const L = { helmet: '#e7ebef', stripe: '#ff8a3d', skin: '#b98262', visor: 'visor-smoke', suit: 'suit-sage', ...S.avatar };
+  const L = look();
+  const art = (draw) => { const c = h('canvas', { width: 192, height: 192, 'aria-hidden': 'true' }); draw(c.getContext('2d'), 192); return c; };
+  const badge = (part, value, name, draw, locked) => h('button', { class: 'badge', 'aria-pressed': String(L[part] === value), disabled: !!locked, onclick: () => save(part, value) }, art(draw), h('span', {}, name), locked && h('small', {}, locked));
   const save = (part, value) => act(async () => { apply(await api('avatar', { ...L, [part]: value })); avatar(); app.querySelector(`[data-part="${part}"] [aria-pressed=true]`)?.focus(); });
   const swatch = (title, part, colors) => h('div', { class: 'group', 'data-part': part }, h('h2', {}, title), h('div', { class: 'swatches' }, colors.map(([c, n]) => h('button', { style: `background:${c}`, 'aria-label': n, title: n, 'aria-pressed': String(L[part] === c), onclick: () => save(part, c) }))));
   const gear = (title, part, free) => h('div', { class: 'group', 'data-part': part }, h('h2', {}, title), h('div', { class: 'row-btns' }, [free, ...X.shop.filter((i) => i.id.startsWith(part + '-'))].map((i) => {
@@ -237,6 +285,9 @@ function avatar() {
     swatch('Helmet', 'helmet', [['#e7ebef', 'White'], ['#2b3036', 'Black'], ['#5f6b4f', 'Olive'], ['#24406e', 'Navy'], ['#a33b2e', 'Red'], ['#c79a2f', 'Gold']]),
     swatch('Stripe', 'stripe', [['#ff8a3d', 'Orange'], ['#4be3a0', 'Green'], ['#6f9bff', 'Blue'], ['#f4f6f8', 'White'], ['#e0405a', 'Crimson'], ['#a06bff', 'Violet']]),
     swatch('Skin tone', 'skin', [['#f1cfb4', 'Tone 1'], ['#dba67f', 'Tone 2'], ['#b98262', 'Tone 3'], ['#8f5d40', 'Tone 4'], ['#643f2b', 'Tone 5'], ['#3f281d', 'Tone 6']]),
+    h('div', { class: 'group', 'data-part': 'mission' }, h('h2', {}, 'Mission patch'), h('p', { class: 'muted' }, 'Pass a mission\'s first challenge to earn its patch. Finish its lesson for the gold edition.'), h('div', { class: 'badges' },
+      Object.keys(MISSION_PATCHES).map((q) => badge('mission', q, X.missions[q].name, (g, z) => drawMission(g, z, q, missionDone(q)), !passed(X.missions[q].challenges[0].id) && 'Locked'))), L.mission && h('button', { class: 'link', style: 'justify-self:start', onclick: () => save('mission', '') }, 'Take off the mission patch')),
+    h('div', { class: 'group', 'data-part': 'unit' }, h('h2', {}, `Unit patch, section ${S.section}`), h('p', { class: 'muted' }, 'Worn on both shoulders. It uses your stripe color.'), h('div', { class: 'badges' }, UNITS.map(([id, name]) => badge('unit', id, name, (g, z) => drawUnit(g, z, id, L.stripe, S.section))))),
     gear('Visor', 'visor', { id: 'visor-smoke', name: 'Smoke visor' }), gear('Flight suit', 'suit', { id: 'suit-sage', name: 'Sage suit' }),
     h('div', { class: 'group' }, h('h2', {}, 'Settings'), toggle('Sound effects', '', sound.on, (v) => { store.set('sound', v ? 'on' : 'off'); sound.play('tap'); }),
       toggle('Simpler graphics', 'Use this if the game feels slow. The page reloads.', store.get('quality') === 'low', (v) => { store.set('quality', v ? 'low' : 'high'); location.reload(); }),
@@ -271,7 +322,7 @@ function route() {
 async function start() {
   try { S = await api('me'); } catch (e) { S = null; return signIn(e.status === 401 ? '' : e.message); }
   if (S.role === 'instructor') { location.href = '/instructor'; return; }
-  X ??= await api('content');
+  X ??= await api('content'); await fontReady;
   if (!S.registered) { theme('air'); stage.place(null); stage.show('avatar', false, narrow() ? 0 : Math.min(0.5, 460 / innerWidth)); return profile(true); }
   python.start(); route();
 }

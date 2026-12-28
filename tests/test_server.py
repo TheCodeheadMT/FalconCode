@@ -83,6 +83,14 @@ def test_shop(world):
     c.post("/api/buy", json={"item": "visor-gold"})
     assert c.post("/api/avatar", json=look).status_code == 200
 
+def test_mission_patch_must_be_earned(world):
+    c = sign_in(world); tutorial(c)
+    look = {"helmet": "#ffffff", "stripe": "#ff0000", "skin": "#aa7755", "visor": "visor-smoke", "suit": "suit-sage", "unit": "talon", "mission": "air"}
+    assert c.post("/api/avatar", json=look).status_code == 409
+    launch(c, "air-11-1")
+    assert c.post("/api/avatar", json=look).json()["state"]["avatar"]["mission"] == "air"
+    assert c.post("/api/avatar", json={**look, "unit": "nope"}).status_code == 422
+
 def test_leaderboard_respects_opt_in(world):
     c = sign_in(world, opt=False); tutorial(c)
     sign_in(world, "b@x.test", "Rook")
@@ -126,3 +134,13 @@ def test_browser_can_load_python_files(world):
     c = world[0]
     assert c.get("/vendor/pyodide/pyodide.mjs").headers["content-type"].startswith("text/javascript")
     assert c.get("/vendor/pyodide/pyodide.asm.wasm").headers["content-type"] == "application/wasm"
+
+def test_every_craft_can_be_chosen_and_others_are_refused(world):
+    from server.content.crafts import CRAFTS
+    c = sign_in(world)
+    look = {"helmet": "#ffffff", "stripe": "#ff0000", "skin": "#aa7755", "visor": "visor-smoke", "suit": "suit-sage"}
+    assert c.get("/api/content").json()["crafts"] == CRAFTS
+    for group in CRAFTS.values():
+        for o in group["options"]:
+            assert c.post("/api/avatar", json={**look, group["part"]: o["id"]}).json()["state"]["avatar"][group["part"]] == o["id"]
+        assert c.post("/api/avatar", json={**look, group["part"]: "nope"}).status_code == 422

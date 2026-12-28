@@ -45,6 +45,24 @@
 .items h3{font-size:20px}
 .items p{color:var(--muted);font-size:15px;line-height:1.4}
 .items .perk{color:var(--accent)}
+.btn.ready{border-color:var(--accent);color:var(--accent)}
+.next{position:sticky;bottom:0;margin:auto -28px -26px;padding:16px 28px;background:var(--panel);border-top:1px solid var(--line)}
+.next .btn{width:100%}
+.badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.badge{display:grid;justify-items:center;gap:2px;padding:10px 6px;background:transparent;border:1px solid var(--line);border-radius:var(--r);cursor:pointer;font-size:15px}
+.badge canvas{width:84px;max-width:100%;height:auto}
+.badge:hover:not(:disabled){background:var(--panel-2)}
+.badge[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.badge:disabled{cursor:not-allowed}.badge:disabled canvas{filter:grayscale(1);opacity:.35}
+.badge small{color:var(--muted);font-size:14px}
+.access{position:fixed;right:20px;bottom:20px;width:min(460px,calc(100vw - 520px));background:color-mix(in srgb,var(--panel) 93%,transparent);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:grid;gap:8px}
+.access h2{font-size:20px}
+.access canvas{width:100%;height:auto;display:block}
+.access ul{list-style:none;display:grid;gap:2px;font-size:15px}
+.access li{display:grid;grid-template-columns:12px auto 1fr;gap:8px;align-items:center}
+.access li small{color:var(--muted);font-size:14px;text-align:right}
+.access i{width:11px;height:11px;border-radius:50%;border:2px solid #8794a3}
+.access .is-located i{border-color:#ffb45c}.access .is-access i{border-color:#55e0a4;background:#55e0a4}
 /* coding screen */
 .work{flex:1;display:grid;grid-template-columns:minmax(290px,350px) minmax(380px,1fr) minmax(260px,340px);background:var(--bg);min-height:0}
 .brief,.side{padding:22px;display:flex;flex-direction:column;gap:16px;background:var(--panel)}
@@ -53,9 +71,21 @@
 .brief h1{font-size:34px;font-weight:700}
 .brief h2,.side h2,.out h2{font-size:19px}
 .brief .example{background:var(--bg);border-radius:var(--r);padding:12px 14px}
-.task{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:8px}
-.task p{font-weight:500}
-.hint{background:var(--panel-2);border-radius:var(--r);padding:10px 14px}
+.task{background:var(--panel-2);border:2px solid var(--accent);border-radius:var(--r);padding:14px 16px;display:grid;gap:10px}
+.brief .task h2{color:var(--accent);font-size:22px}
+.task ol{padding-left:22px;display:grid;gap:5px;font-weight:500}
+.task li::marker{color:var(--accent);font-weight:600}
+.task p{font-size:15px;overflow-wrap:anywhere}
+.help{display:grid;gap:10px;justify-items:start}
+.help p{font-size:14px}
+.hints{list-style:none;display:grid;gap:8px;width:100%}
+.hints:empty{display:none}
+.hints li{border-left:3px solid var(--accent);padding:4px 0 4px 12px;display:grid;gap:4px;min-width:0}
+.hints b{font-size:14px;font-weight:600;color:var(--muted)}
+.hints pre{background:var(--bg);border-radius:var(--r);padding:10px 12px}
+.context{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:8px;color:var(--muted);font-size:15px}
+.brief .context h2{font-size:17px;color:var(--text)}
+.context .tag{font-size:14px;font-weight:600;color:var(--text)}
 .slot{height:250px;flex:none}
 .mem{padding:18px 20px;display:grid;gap:10px;align-content:start}
 .mem table{width:100%;border-collapse:collapse;font:400 14px var(--mono)}
@@ -86,6 +116,14 @@ span.CodeMirror-matchingbracket{color:#fff!important;background:#3a4a5e}
 .checks li{display:grid;grid-template-columns:62px 1fr;gap:8px}
 .checks b{color:var(--ok)}.checks .no b{color:var(--bad)}
 .checks small{color:var(--muted);display:block;font-size:14px}
+/* On wide screens each column scrolls by itself, so Run and Launch stay in reach however many hints are open. */
+@media (min-width:1121px){
+  #app:has(>.work){height:100dvh}
+  .work{grid-template-rows:minmax(0,1fr)}
+  .brief,.code{overflow-y:auto}
+  .side{overflow:hidden}.mem{overflow-y:auto}
+  .brief>*{flex:none}
+}
 /* reward */
 .debrief{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;padding:0 0 9vh;background:linear-gradient(transparent 35%,rgba(5,8,12,.9))}
 .debrief>div{width:min(880px,100%);padding:0 clamp(20px,6vw,80px);display:grid;gap:16px;animation:rise .5s .35s backwards}
@@ -97,6 +135,21 @@ span.CodeMirror-matchingbracket{color:#fff!important;background:#3a4a5e}
 .game{flex:1;display:flex;flex-direction:column;background:var(--bg)}
 .game header{display:flex;gap:10px 24px;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .game header h1{font-size:28px;margin-right:auto}
+/* .field also names form labels, so scope to the game */
+.game>.field{flex:1;display:grid;grid-template-columns:270px minmax(0,1fr);gap:0;min-height:0}
+.game>.field>.game{border-left:1px solid var(--line)}.game>.field>.burn{border-left:1px solid var(--line)}
+.ops{background:var(--panel);padding:16px 18px;font-size:15px}
+.ops summary{font:600 19px/1.3 var(--head);cursor:pointer}
+.ops dl{display:grid;margin-top:8px}
+.ops dl div{display:grid;grid-template-columns:minmax(46px,auto) 1fr;gap:10px;padding:7px 0;border-top:1px solid var(--line);align-items:baseline}
+.ops dt{font:600 17px var(--mono);color:var(--accent);white-space:nowrap}
+.ops dl .long{grid-template-columns:1fr;gap:0}
+.ops p code{color:var(--accent)}
+.ops dd{margin:0;line-height:1.35}
+.ops dd code{display:block;font:400 14px/1.5 var(--mono);color:var(--muted)}
+.ops p{border-top:1px solid var(--line);padding-top:8px;font-size:14px;line-height:1.45}
+.intro .ops{border-radius:var(--r)}.intro .ops p{font-size:15px}
+.intro .ops dl{grid-template-columns:1fr 1fr;gap:0 24px}
 .game .stat{font:600 20px/1 var(--head)}
 .game .stat small{font:400 14px var(--body);color:var(--muted)}
 .arena{flex:1;position:relative;min-height:380px;overflow:hidden}
@@ -133,15 +186,28 @@ span.CodeMirror-matchingbracket{color:#fff!important;background:#3a4a5e}
 .group h2{font-size:20px}
 #toasts{position:fixed;right:20px;top:76px;z-index:40;display:grid;gap:10px;width:min(330px,calc(100vw - 40px))}
 .toast{background:var(--text);color:#10161e;padding:12px 16px;border-radius:var(--r);display:grid;box-shadow:0 8px 30px rgba(0,0,0,.5);animation:rise .3s}
+@media (max-width:1180px){.access{position:static;width:auto;margin:0;max-width:480px}.access ul{grid-template-columns:1fr}}
 @media (max-width:1120px){
   .work{grid-template-columns:minmax(270px,320px) 1fr}
   .side{grid-column:1/-1;border:0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr}
 }
+@media (max-width:1120px){
+  .game>.field{display:flex;flex-direction:column}
+  .game>.field>.game,.game>.field>.burn{border-left:0;border-top:1px solid var(--line)}
+  .game>.field .ops{padding:10px 16px}
+  .game>.field .ops dl{grid-template-columns:repeat(4,1fr);gap:0 16px;margin-top:4px}
+  .game>.field .ops dl div:not(.long){padding:4px 0;grid-template-columns:auto 1fr}
+}
 @media (max-width:760px){
+  .game>.field .ops dl,.intro .ops dl{grid-template-columns:1fr 1fr;gap:0 14px}
+  .game>.field .ops{font-size:14px}
+  .game .field>.game .arena{min-height:240px}
+  .game>.field .ops dd{line-height:1.25}
   .top{padding:8px 14px;gap:4px 14px}
   .top nav{order:5;width:100%;margin:0;justify-content:space-between}
   .top nav a{padding:9px 5px;font-size:15px}
   .rank{margin-left:auto;grid-template-columns:auto}.rank .bar{width:100%}
+  .next{margin:auto -16px -20px;padding:14px 16px}
   .dock{margin-top:44vh;border-right:0;border-top:1px solid var(--line);padding:20px 16px}
   .auth{margin-top:32vh;min-height:0;justify-content:flex-start}
   #view{touch-action:none;height:60dvh}

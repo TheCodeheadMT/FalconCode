@@ -19,6 +19,8 @@ from . import db
 from .content import rewards as R
 from .content.lesson11 import LESSONS, MISSIONS, OBJECTIVES, TUTORIAL
 from .content.misconceptions import MISCONCEPTIONS
+from .content.crafts import CRAFTS
+from .content.networks import HOME, NETWORKS
 
 # Some systems, Windows included, serve these with a type browsers refuse to run.
 for _ext, _type in {".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".woff2": "font/woff2"}.items():
@@ -233,7 +235,7 @@ def content(_u=Depends(session_user)):
         "missions": {k: {**m, "challenges": [hide(c) for c in m["challenges"]]} for k, m in MISSIONS.items()},
         "lessons": [{"n": n, "title": t, "stage": s} for n, t, s in LESSONS], "objectives": OBJECTIVES,
         "coach": {k: {"title": v["title"], "coach": v["coach"]} for k, v in MISCONCEPTIONS.items()},
-        "shop": R.SHOP, "achievements": {k: {"name": n, "text": t} for k, (n, t) in R.ACHIEVEMENTS.items()},
+        "shop": R.SHOP, "networks": NETWORKS, "crafts": CRAFTS, "home": HOME, "achievements": {k: {"name": n, "text": t} for k, (n, t) in R.ACHIEVEMENTS.items()},
     }
 
 
@@ -405,6 +407,10 @@ class Avatar(BaseModel):
     skin: str = Field(pattern=HEX)
     visor: str = Field(max_length=20)
     suit: str = Field(max_length=20)
+    unit: str = Field("bolt", pattern="^(bolt|talon|star|wings|compass|flame)$")
+    mission: str = Field("", pattern="^(|air|space|cyber)$")
+    aircraft: str = CRAFTS["air"]["options"][0]["id"]
+    satellite: str = CRAFTS["space"]["options"][0]["id"]
 
 
 @app.post("/api/avatar")
@@ -414,6 +420,13 @@ def avatar(body: Avatar, user=Depends(cadet), con=Depends(get_con)):
         if value != free and not (value.startswith(part + "-") and con.execute(
                 "SELECT 1 FROM owned WHERE user_id=? AND item=?", (user["id"], value)).fetchone()):
             raise HTTPException(409, "Buy that item first.")
+    for c in CRAFTS.values():
+        if getattr(body, c["part"]) not in [o["id"] for o in c["options"]]:
+            raise HTTPException(422, "Choose one from the list.")
+    if body.mission:
+        first = progress_of(con, user["id"]).get(MISSION_ITEMS[body.mission][0])
+        if not first or not first["passed_at"]:
+            raise HTTPException(409, "Pass that mission's first challenge to earn its patch.")
     con.execute("UPDATE users SET avatar=? WHERE id=?", (body.model_dump_json(), user["id"]))
     return {"state": state(con, user["id"])}
 
