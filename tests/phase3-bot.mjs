@@ -48,8 +48,8 @@ export function play(domain, o) {
   const g = new GAMES[domain](o); let n = 0; while (!g.over && n++ < 60 * 200) g.step(BOTS[domain](g));
   return { domain, at: o.at, response: o.response, risk: o.risk, wide: !!o.wide, over: g.over, done: g.done, lost: g.lost, waste: g.waste, stars: g.stars(), time: Math.round(g.time), why: g.events.filter((e) => e.why).map((e) => e.why).join() };
 }
-/** Every scenario, enemy response and risk. alert: the target numbers for each scenario and response. */
-export const all = (alert, only) => (only ? [only] : ['air', 'space', 'cyber']).flatMap((d) => alert.flatMap((g, at) => [0, 1].flatMap((response) => [0, 3, 5].map((risk) => play(d, { at, response, risk, guarded: g[response], wide: risk === 3, gift: risk === 3 && d !== 'air' })))));
+/** Every scenario, enemy response and risk. alert: the target numbers for each scenario and response. only: a domain, or a domain and one scenario such as space-1. */
+export const all = (alert, only) => (only ? [only] : ['air', 'space', 'cyber']).flatMap((o) => { const [d, one] = o.split('-'); return alert.flatMap((g, at) => (one && at !== Number(one) ? [] : [0, 1]).flatMap((response) => [0, 3, 5].map((risk) => play(d, { at, response, risk, guarded: g[response], wide: risk === 3, gift: risk === 3 && d !== 'air' })))); });
 if (typeof process !== 'undefined' && process.argv?.[1]?.endsWith('phase3-bot.mjs')) {
   const runs = all(JSON.parse(process.argv[2]), process.argv[3]); console.log(JSON.stringify(runs)); if (runs.some((r) => r.over !== 'won')) process.exit(1);
 }

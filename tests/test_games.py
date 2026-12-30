@@ -172,3 +172,14 @@ def test_the_message_program_answers_for_the_game():
                 rows = message_file(domain, scenario, response)
                 got = H.probe(MESSAGES["solution"], {"inputs": [[WORDS[response]]], "files": {"messages.txt": "".join(r + "\n" for r in rows)}})
                 assert got[0].split("\n") == [names[i] for i in s["guarded"][response]] + ["Alert: 3"]
+
+
+def test_the_report_program_answers_for_the_game():
+    from server.content.phases import BEHIND, PLACES, REPORTS, SITES, report_file
+    for domain, names in PLACES.items():
+        assert len(set(names)) == 8
+        for scenario, s in SITES.items():
+            for response in (0, 1):
+                rows = report_file(domain, scenario, response)
+                got = H.probe(REPORTS["solution"], {"inputs": [[str(BEHIND)]], "files": {"reports.txt": "".join(r + "\n" for r in rows)}})
+                assert got[0].split("\n") == [names[i] for i in s["guarded"][response]] + ["Urgent: 3"]

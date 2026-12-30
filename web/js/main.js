@@ -8,6 +8,7 @@ import * as dataGames from './data-games.js';
 import { operators } from './operators.js';
 import { trainingPage, trainingLevel } from './training.js';
 import { planningPage, planningTable } from './planning.js';
+import { leads } from './planner.js';
 import { phaseLevel } from './phase.js';
 import { accessMap } from './accessmap.js';
 import { MISSION_PATCHES, UNITS, drawMission, drawUnit, fontReady } from './patches.js';
@@ -89,7 +90,7 @@ function topbar(tab) {
   const r = S.rank, tabs = [['#/', 'Missions', 'home'], ['#/training', 'Training', 'training'], ['#/campaign', 'Campaign', 'campaign'], ['#/hangar', 'Upgrades', 'hangar'], ['#/avatar', 'Avatar', 'avatar'], ['#/board', 'Leaderboard', 'board']];
   return h('header', { class: 'top' }, h('span', { class: 'brand' }, 'FalconCode'),
     h('nav', { 'aria-label': 'Main' }, passed('tut-3') && tabs.map(([href, t, k]) => h('a', { href, 'aria-current': k === tab && 'page' }, t))),
-    teacher() ? h('a', { class: 'btn small', href: '/instructor' }, 'Instructor page') : h('div', { class: 'credits' }, S.credits, ' ', h('small', {}, 'credits')),
+    teacher() ? DEMO ? h('div', { class: 'credits' }, h('small', {}, 'Instructor mode')) : h('a', { class: 'btn small', href: '/instructor' }, 'Instructor page') : h('div', { class: 'credits' }, S.credits, ' ', h('small', {}, 'credits')),
     h('div', { class: 'rank' }, h('span', {}, h('b', {}, S.callsign), ' ', h('span', { class: 'muted' }, `Level ${r.level} ${r.title}`)),
       h('div', { class: 'bar', role: 'img', 'aria-label': `${r.into} of ${r.need} XP to the next level`, title: `${r.into} of ${r.need} XP to the next level` }, h('i', { style: `width:${(100 * r.into) / r.need}%` }))), modeButton());
 }
@@ -103,7 +104,7 @@ function welcome(message) {
   const begin = (finished) => async (e) => { const b = e.currentTarget; b.disabled = true; try { await api('demo/start', { finished }); location.hash = ''; await start(); } catch (x) { err.textContent = x.message; b.disabled = false; } };
   show(h('div', { class: 'corner' }, modeButton()), h('main', { class: 'dock auth' }, h('h1', {}, 'FalconCode'), h('p', {}, 'Learn Python. Build a jet, a satellite network and an AI cyber toolkit as you go.'),
     err, h('div', { class: 'row-btns' }, h('button', { class: 'btn primary', onclick: begin(false) }, 'Start a new game'), h('button', { class: 'btn', onclick: begin(true) }, 'Explore with everything unlocked')),
-    h('p', { class: 'muted' }, 'This is a demo. Your progress is saved only in this browser.')));
+    h('p', { class: 'muted' }, 'This is a demo. Your progress is saved only in this browser. The unlocked version opens in instructor mode, so you can play any lesson, program or game in any order.')));
 }
 function signIn(message) {
   if (DEMO) return welcome(message);
@@ -153,7 +154,7 @@ function home() {
         s.kind && ok && !skipped(s.id) ? h('span', { class: 'stars', 'aria-label': `${stars} of 3 stars` }, '★'.repeat(stars) + '☆'.repeat(3 - stars)) : h('small', {}, skipped(s.id) ? 'Open' : ok ? 'Done' : open ? 'Next' : 'Locked')];
       return h('li', { class: skipped(s.id) ? '' : ok ? 'done' : open ? 'now' : '' }, open ? h('a', { href: linkTo(s) }, inner) : h('span', { class: 'row' }, inner));
     })),
-    !next && h('p', {}, teacher() ? 'Instructor mode: every lesson, program and game is open. Skipped programs use the course answer.' : missionDone(k) ? 'You finished every lesson in this mission.' : 'Lesson complete.'),
+    !next && h('p', {}, teacher() ? 'Instructor mode: every lesson, program and game is open. ' + (DEMO ? 'You can play any game without writing its program.' : 'Skipped programs use the course answer.') : missionDone(k) ? 'You finished every lesson in this mission.' : 'Lesson complete.'),
     (next ? h('a', { class: 'btn primary', href: linkTo(next) }, `Start next: ${next.title}`) : nextButton(k)) || (teacher() ? h('a', { class: 'btn primary', href: '#/campaign' }, 'Open the campaign') : h('a', { class: 'btn primary', href: '#/hangar' }, 'Spend your credits')),
     craftOf(k) && h('p', {}, `${X.crafts[k].title}: ${craftOf(k).name}. `, h('a', { href: '#/hangar', style: 'color:inherit' }, 'Change')),
     h('p', { class: 'muted' }, `${have} of ${parts.length} upgrades installed. Switch missions any time. `, shut ? `Lesson ${shut.n} opens when you finish Lesson ${blocksOf(k)[blocksOf(k).indexOf(shut) - 1].n} in any mission.` : 'Every lesson is open.')), mapFor(k));
@@ -289,7 +290,7 @@ const planOpen = () => lessonDone(X.planning.lesson);
 const phaseOpen = (p) => lessonDone(p.lesson) && X.planning.challenges.every((c) => passed(c.id));
 const drillOpen = (t) => lessonDone(t.lesson) && X.training.slice(0, t.n - 1).every((q) => passed(q.game.id));
 // Instructors can play a phase game that isn't next in their plan. It runs on a stand-in plan.
-const samplePlan = (n, d) => { const order = ['air', 'space', 'cyber'].filter((q) => q !== d); order.splice(n - 1, 0, d); return { scenario: S.plan?.scenario ?? X.planning.scenarios[0].id, order, response: 0, risks: [2, 2, 2], results: [2, 2, 2].slice(0, n - 1) }; };
+const samplePlan = (n, d) => { const last = n > 3, order = ['air', 'space', 'cyber'].filter((q) => last || q !== d); if (!last) order.splice(n - 1, 0, d); return { scenario: last ? X.planning.scenarios.find((s) => s.phase4 === d).id : S.plan?.scenario ?? X.planning.scenarios[0].id, order, response: 0, risks: [2, 2, 2], results: [2, 2, 2].slice(0, n - 1) }; };
 const kit = () => ({ S, X, api, show, topbar, theme, stage, store, passed, drillOpen, planOpen, phaseOpen, act, look, outfit, dockShift, debrief, apply, go, finish: (f) => { leave = f; } });
 
 // ---------- minigames ----------
@@ -297,7 +298,7 @@ function play(id) {
   const drill = X.training.find((t) => t.game.id === id); if (drill) return drillOpen(drill) && passed(drill.challenge.id) ? trainingLevel(kit(), drill) : go('#/training');
   const table = X.planning.scenarios.find((s) => s.id === id); if (table) return planOpen() && X.planning.challenges.every((c) => passed(c.id)) ? planningTable(kit(), table) : go('#/campaign');
   // A phase game opens when its domain leads that phase in the cadet's current plan.
-  const part = X.phases.find((p) => Object.values(p.games).some((q) => q.id === id)); if (part) { const d = Object.keys(part.games).find((q) => part.games[q].id === id); return phaseOpen(part) && passed(part.challenge.id) && S.plan?.order[part.n - 1] === d && S.plan.results.length >= part.n - 1 ? phaseLevel(kit(), part, d) : teacher() ? phaseLevel({ ...kit(), S: { ...S, plan: samplePlan(part.n, d) }, sample: true }, part, d) : go('#/campaign'); }
+  const part = X.phases.find((p) => Object.values(p.games).some((q) => q.id === id)); if (part) { const d = Object.keys(part.games).find((q) => part.games[q].id === id); return phaseOpen(part) && passed(part.challenge.id) && S.plan && leads(X, S.plan)[part.n - 1] === d && S.plan.results.length >= part.n - 1 ? phaseLevel(kit(), part, d) : teacher() ? phaseLevel({ ...kit(), S: { ...S, plan: samplePlan(part.n, d) }, sample: true }, part, d) : go('#/campaign'); }
   const { k, b } = locate(id), g = b?.game;
   if (!k || !isOpen(b) || (!passed(id) && nextIn(b).id !== id)) return go('#/');
   const coding = ['burn', 'autopilot', 'lights', 'analyst'].includes(g.kind), timed = g.kind === 'scramble' || g.kind === 'sort';

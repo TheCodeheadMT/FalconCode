@@ -107,6 +107,8 @@ export const airlifter = (s) => (s.ok && s.worlds?.air ? one(s, () => craft(s, '
 export const fighter = (s) => (s.ok && s.worlds?.air ? one(s, () => craft(s, 'fighter')) : Promise.resolve(null));
 /** A bomber in the cadet's colors, seen from above. */
 export const bomber = (s) => (s.ok && s.worlds?.air ? one(s, () => craft(s, 'bomber', true)) : Promise.resolve(null));
+/** A helicopter in the cadet's colors. */
+export const helicopter = (s) => (s.ok && s.worlds?.air ? one(s, () => craft(s, 'helicopter')) : Promise.resolve(null));
 /** The cadet's own satellite, with the upgrades they installed. The Space view must be on screen. */
 export const satellite = (s) => (s.ok && s.worlds?.space?.sat ? one(s, () => snap(s, { getChildMeshes: () => s.worlds.space.sat.getChildMeshes().filter((m) => !/^(beam|plume)$/.test(m.material?.name)) }, [-6, 6, -3.2, 3.2], 40, 0.9)) : Promise.resolve(null));
 

@@ -20,12 +20,14 @@ export function makeApi(X, save) {
   const drafts = X.planning.challenges.map((c) => c.id), plans = X.planning.scenarios.map((s) => s.id);
   X.planning.challenges.forEach((c, at) => { items[c.id] = { c }; optional[c.id] = { n: X.planning.lesson, first: drafts.slice(0, at) }; });
   for (const id of plans) { items[id] = { game: true, plan: true }; optional[id] = { n: X.planning.lesson, first: drafts }; }
-  const phaseOf = {}, phaseGames = X.phases.flatMap((p) => Object.values(p.games).map((g) => g.id)), [firsts, seconds, thirds] = X.phases.map((p) => Object.values(p.games).map((g) => g.id));
+  const phaseOf = {}, phaseGames = X.phases.flatMap((p) => Object.values(p.games).map((g) => g.id)), [firsts, seconds, thirds, fourths] = X.phases.map((p) => Object.values(p.games).map((g) => g.id));
   for (const p of X.phases) {
     items[p.challenge.id] = { c: p.challenge }; optional[p.challenge.id] = { n: p.lesson, first: drafts };
     for (const [d, g] of Object.entries(p.games)) { items[g.id] = { game: true, level: true }; optional[g.id] = { n: p.lesson, first: [...drafts, p.challenge.id] }; phaseOf[g.id] = [p.n, d]; }
   }
   let u = save.read();
+  // Unlocked games saved before instructor mode came to the demo. Only they have finished programs with no code.
+  if (u && u.teacher === undefined) u.teacher = !!u.progress[tut[0]]?.passed && u.progress[tut[0]].code === null;
   const done = (i) => !!u.progress[i]?.passed, blockDone = (k, n) => blocks[k + n].every(done);
   const tier = (k, n) => { const seen = blocks[k + n].find((i) => u.progress[i]); return seen ? u.progress[seen].tier : Math.min(3, 1 + keys.filter((q) => q !== k && blockDone(q, n)).length); };
   const lessonOpen = (n) => { const i = built.indexOf(n); return i < 1 || keys.some((k) => blockDone(k, built[i - 1])); };
@@ -35,17 +37,20 @@ export function makeApi(X, save) {
     while (xp >= floor + need) { floor += need; need += 50; level += 1; }
     return { level, title: R.titles[Math.min(Math.floor((level - 1) / 2), R.titles.length - 1)], into: xp - floor, need };
   }
+  // Instructor mode: anything not finished counts as finished. The demo leaves out the course answers, so the games use their own.
+  const unlocked = (shown) => { for (const id of Object.keys(items)) if (!shown[id]?.passed) shown[id] = { passed: true, stars: 0, hints: 0, code: null, skipped: true }; return shown; };
   const state = () => structuredClone({
-    role: 'cadet', registered: true, callsign: u.callsign, section: u.section, opt_in: u.opt_in, xp: u.xp, credits: u.credits, rank: rank(u.xp), avatar: u.avatar, demo: true,
-    progress: Object.fromEntries(Object.entries(u.progress).map(([k, p]) => [k, { passed: p.passed, stars: p.stars, hints: p.hints, code: p.code }])),
+    role: u.teacher ? 'instructor' : 'cadet', registered: true, callsign: u.callsign, section: u.section, opt_in: u.opt_in, xp: u.xp, credits: u.teacher ? 9999 : u.credits, rank: rank(u.xp), avatar: u.avatar, demo: true,
+    progress: (u.teacher ? unlocked : (p) => p)(Object.fromEntries(Object.entries(u.progress).map(([k, p]) => [k, { passed: p.passed, stars: p.stars, hints: p.hints, code: p.code }]))),
     tiers: Object.fromEntries(keys.map((k) => [k, Object.fromEntries(built.map((n) => [n, tier(k, n)]))])),
-    plan: u.plan ? { results: [], ...u.plan } : null, other_plans: Object.values(u.other_plans || {}).sort((a, b) => (a.scenario < b.scenario ? -1 : 1)), hard: [...levels, ...phaseGames].filter((g) => u.progress[g]?.hard).sort(), open: built.filter(lessonOpen), owned: u.owned, earned: u.earned,
+    plan: u.plan ? { results: [], ...u.plan } : null, other_plans: Object.values(u.other_plans || {}).sort((a, b) => (a.scenario < b.scenario ? -1 : 1)), hard: [...levels, ...phaseGames].filter((g) => u.progress[g]?.hard).sort(), open: built.filter((n) => u.teacher || lessonOpen(n)), owned: u.owned, earned: u.earned,
   });
   function row(id) {
     const { k, n } = items[id];
     return (u.progress[id] ??= { tier: n ? tier(k, n) : 1, passed: false, launches: 0, fails: 0, errors: 0, hints: 0, stars: 0, code: null });
   }
   function requireOpen(id) {
+    if (u.teacher) return;
     const o = optional[id];
     if (o) { if (!keys.some((k) => blockDone(k, o.n)) || ![...tut, ...o.first].every(done)) fail(409, 'Finish the earlier step first.'); return; }
     const { k, n } = items[id], path = n ? [...tut, ...blocks[k + n].slice(0, blocks[k + n].indexOf(id))] : tut.slice(0, tut.indexOf(id));
@@ -78,6 +83,9 @@ export function makeApi(X, save) {
       'joint-initiative': seconds.every(done),
       decisive: thirds.some(done),
       'joint-decision': thirds.every(done),
+      handover: fourths.some(done),
+      'joint-handover': fourths.every(done),
+      'operation-complete': u.plan?.results.length === X.phases.length && u.plan.results.every(Boolean),
       constellation: games.reduce((t, g) => t + u.progress[g].stars, 0) >= 15,
       'fully-equipped': keys.some((k) => X.shop.every((i) => i.group !== k || i.id in u.owned)),
       campaign: keys.some((k) => built.every((n) => blockDone(k, n))),
@@ -98,7 +106,7 @@ export function makeApi(X, save) {
   // Record a phase result in the current plan. Even a failed phase counts, and the next one can start.
   function savePhase(n, domain, stars) {
     const p = u.plan, r = (p && (p.results ??= []));
-    if (!p || p.order[n - 1] !== domain || r.length < n - 1) fail(409, 'Another part of your plan comes first.');
+    if (!p || [...p.order, X.planning.scenarios.find((s) => s.id === p.scenario).phase4][n - 1] !== domain || r.length < n - 1) return u.teacher || fail(409, 'Another part of your plan comes first.');
     r[n - 1] = Math.max(stars, r[n - 1] ?? 0);
   }
 
@@ -112,8 +120,8 @@ export function makeApi(X, save) {
     me: state,
     content: () => X,
     sections: () => [R.section],
-    'demo/start': ({ finished }) => {
-      u = { callsign: finished ? 'Vesper' : 'Viper', section: R.section, opt_in: true, xp: 0, credits: 0, avatar: {}, progress: {}, owned: {}, earned: [] };
+    'demo/start': ({ finished, teacher = !!finished }) => {
+      u = { callsign: finished ? 'Vesper' : 'Viper', section: R.section, opt_in: true, xp: 0, credits: 0, avatar: {}, progress: {}, owned: {}, earned: [], teacher };
       if (finished) {
         for (const item of tut) calls.attempt({ item, kind: 'launch', passed: true, code: '' });
         for (const n of built) for (const k of keys) for (const item of blocks[k + n]) items[item].game ? calls.game({ item, stars: 3 }) : calls.attempt({ item, kind: 'launch', passed: true, code: '' });
@@ -169,19 +177,19 @@ export function makeApi(X, save) {
       if (!i) fail(404, 'Unknown item.');
       if (!i.price) fail(409, 'You earn this one by playing.');
       if (item in u.owned) fail(409, 'You already own this.');
-      if (i.needs && !done(i.needs)) fail(409, 'Finish the matching challenge to unlock this.');
-      if (u.credits < i.price) fail(409, 'You need more credits for this.');
-      u.credits -= i.price; u.owned[item] = true;
+      if (!u.teacher && i.needs && !done(i.needs)) fail(409, 'Finish the matching challenge to unlock this.');
+      if (!u.teacher && u.credits < i.price) fail(409, 'You need more credits for this.');
+      if (!u.teacher) u.credits -= i.price; u.owned[item] = true;
       return { achievements: award(), state: state() };
     },
     equip: ({ item }) => { if (item in u.owned) u.owned[item] = !u.owned[item]; return { state: state() }; },
     avatar: (a) => {
-      for (const [part, free] of [['visor', 'visor-smoke'], ['suit', 'suit-sage']]) if (a[part] !== free && !X.shop.some((i) => i.id === a[part] && !i.price && done(i.needs)) && !(a[part].startsWith(part + '-') && a[part] in u.owned)) fail(409, 'Unlock that item first.');
-      if (a.mission && !done(blocks[a.mission + built[0]][0])) fail(409, "Pass that mission's first challenge to earn its patch.");
+      for (const [part, free] of [['visor', 'visor-smoke'], ['suit', 'suit-sage']]) if (a[part] !== free && !X.shop.some((i) => i.id === a[part] && !i.price && (u.teacher || done(i.needs))) && !(a[part].startsWith(part + '-') && a[part] in u.owned)) fail(409, 'Unlock that item first.');
+      if (a.mission && !u.teacher && !done(blocks[a.mission + built[0]][0])) fail(409, "Pass that mission's first challenge to earn its patch.");
       u.avatar = a; return { state: state() };
     },
     leaderboard: () => {
-      const me = u.opt_in ? [{ callsign: u.callsign, section: u.section, xp: u.xp, badges: u.earned.length, rank: rank(u.xp), me: true }] : [];
+      const me = u.opt_in && !u.teacher ? [{ callsign: u.callsign, section: u.section, xp: u.xp, badges: u.earned.length, rank: rank(u.xp), me: true }] : [];
       return { section: me, all: me, all_place: me.length || null, standings: [] };
     },
     logout: () => { u = null; return { ok: true }; },
