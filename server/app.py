@@ -219,18 +219,32 @@ def lesson_open(prog, n):
     return prev is None or any(block_done(prog, k, prev) for k in MISSIONS)
 
 
+def is_instructor(con, uid):
+    return con.execute("SELECT role FROM users WHERE id=?", (uid,)).fetchone()["role"] == "instructor"
+
+
+def unlocked(shown):
+    """Instructor mode: anything not finished counts as finished, and its program is the course's own answer."""
+    for item in ITEMS:
+        if not (item in shown and shown[item]["passed"]):
+            code = CHALLENGES[item][2]["solution"] if item in CHALLENGES else None
+            shown[item] = {"passed": True, "stars": 0, "hints": 0, "code": code, "skipped": True}
+    return shown
+
+
 def state(con, uid):
     u = con.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
-    prog = progress_of(con, uid)
+    prog, free = progress_of(con, uid), u["role"] == "instructor"
+    shown = {k: {"passed": bool(p["passed_at"]), "stars": p["stars"], "hints": p["hints"], "code": p["code"]} for k, p in prog.items()}
     return {
         "email": u["email"], "role": u["role"], "registered": bool(u["registered_at"]), "callsign": u["callsign"],
-        "section": u["section"], "opt_in": bool(u["opt_in"]), "xp": u["xp"], "credits": u["credits"],
+        "section": u["section"], "opt_in": bool(u["opt_in"]), "xp": u["xp"], "credits": 9999 if free else u["credits"],
         "rank": R.level_for(u["xp"]), "avatar": json.loads(u["avatar"]), "demo": DEMO,
-        "progress": {k: {"passed": bool(p["passed_at"]), "stars": p["stars"], "hints": p["hints"], "code": p["code"]} for k, p in prog.items()},
+        "progress": unlocked(shown) if free else shown,
         "tiers": {k: {n: tier_for(prog, k, n) for n in BUILT} for k in MISSIONS},
         "hard": hard_done(con, uid),
         "plan": current_plan(con, uid),
-        "open": [n for n in BUILT if lesson_open(prog, n)],
+        "open": [n for n in BUILT if free or lesson_open(prog, n)],
         "owned": {r["item"]: bool(r["equipped"]) for r in con.execute("SELECT * FROM owned WHERE user_id=?", (uid,))},
         "earned": [r["achievement"] for r in con.execute("SELECT achievement FROM earned WHERE user_id=? ORDER BY ts", (uid,))],
     }
@@ -243,10 +257,10 @@ def me(user=Depends(session_user), con=Depends(get_con)):
     return state(con, user["id"])
 
 
-def public_content():
-    """Everything the game shows, without the solutions."""
+def public_content(answers=False):
+    """Everything the game shows. The solutions are left out unless answers is true."""
     def hide(c):
-        shown = {k: v for k, v in c.items() if k != "solution"}
+        shown = {k: v for k, v in c.items() if answers or k != "solution"}
         if "rounds" in c:
             shown["rounds"] = [hide(r) for r in c["rounds"]]
         return shown
@@ -264,8 +278,8 @@ def public_content():
 
 
 @app.get("/api/content")
-def content(_u=Depends(session_user)):
-    return public_content()
+def content(user=Depends(session_user)):
+    return public_content(answers=user["role"] == "instructor")
 
 
 def ensure_row(con, uid, item):
@@ -278,7 +292,10 @@ def ensure_row(con, uid, item):
 
 
 def require_open(con, uid, item):
-    """Items open in order: the tutorial first, then each lesson's challenges. Optional items also wait for their lesson."""
+    """Items open in order: the tutorial first, then each lesson's challenges. Optional items also wait for their lesson.
+    Nothing is locked for instructors."""
+    if is_instructor(con, uid):
+        return
     prog = progress_of(con, uid)
     done = lambda i: i in prog and prog[i]["passed_at"]
     tut = [c["id"] for c in TUTORIAL]
@@ -427,6 +444,8 @@ def save_phase(con, uid, n, domain, stars):
     """Record a phase result in the current plan. Even a failed phase counts, and the next one can start."""
     p = current_plan(con, uid)
     if not p or p["order"][n - 1] != domain or len(p["results"]) < n - 1:
+        if is_instructor(con, uid):
+            return                          # instructors can play any phase game without a plan
         raise HTTPException(409, "Another part of your plan comes first.")
     p["results"][n - 1:n] = [max([stars, *p["results"][n - 1:n]])]
     con.execute("UPDATE plans SET plan=? WHERE user_id=?", (json.dumps(p), uid))
@@ -484,12 +503,12 @@ def buy(body: Item, user=Depends(cadet), con=Depends(get_con)):
     if not item["price"]:
         raise HTTPException(409, "You earn this one by playing.")
     with Tx(con):
-        prog = progress_of(con, uid)
+        prog, free = progress_of(con, uid), user["role"] == "instructor"
         if con.execute("SELECT 1 FROM owned WHERE user_id=? AND item=?", (uid, item["id"])).fetchone():
             raise HTTPException(409, "You already own this.")
-        if item["needs"] and not (item["needs"] in prog and prog[item["needs"]]["passed_at"]):
+        if not free and item["needs"] and not (item["needs"] in prog and prog[item["needs"]]["passed_at"]):
             raise HTTPException(409, "Finish the matching challenge to unlock this.")
-        if not con.execute("UPDATE users SET credits=credits-? WHERE id=? AND credits>=?", (item["price"], uid, item["price"])).rowcount:
+        if not free and not con.execute("UPDATE users SET credits=credits-? WHERE id=? AND credits>=?", (item["price"], uid, item["price"])).rowcount:
             raise HTTPException(409, "You need more credits for this.")
         con.execute("INSERT INTO owned(user_id,item) VALUES(?,?)", (uid, item["id"]))
         fresh = award(con, uid)
@@ -524,8 +543,8 @@ class Avatar(BaseModel):
 
 @app.post("/api/avatar")
 def avatar(body: Avatar, user=Depends(cadet), con=Depends(get_con)):
-    prog = progress_of(con, user["id"])
-    earned = {i["id"] for i in R.SHOP if not i["price"] and i["needs"] in prog and prog[i["needs"]]["passed_at"]}
+    prog, teacher = progress_of(con, user["id"]), user["role"] == "instructor"
+    earned = {i["id"] for i in R.SHOP if not i["price"] and (teacher or i["needs"] in prog and prog[i["needs"]]["passed_at"])}
     for part, free in (("visor", "visor-smoke"), ("suit", "suit-sage")):
         value = getattr(body, part)
         if value != free and value not in earned and not (value.startswith(part + "-") and con.execute(
@@ -534,7 +553,7 @@ def avatar(body: Avatar, user=Depends(cadet), con=Depends(get_con)):
     for c in CRAFTS.values():
         if getattr(body, c["part"]) not in [o["id"] for o in c["options"]]:
             raise HTTPException(422, "Choose one from the list.")
-    if body.mission:
+    if body.mission and not teacher:
         first = prog.get(BLOCKS[body.mission, min(BUILT)][0])
         if not first or not first["passed_at"]:
             raise HTTPException(409, "Pass that mission's first challenge to earn its patch.")

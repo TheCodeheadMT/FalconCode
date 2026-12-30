@@ -11,12 +11,12 @@ const starsOf = (n) => h('span', { class: 'stars', 'aria-label': `${n} of 3 star
 export function trainingPage({ S, X, show, topbar, theme, stage, passed, drillOpen, dockShift }) {
   theme('air'); stage.place(null); stage.show('avatar', false, dockShift());
   const steps = X.training.flatMap((t) => [{ t, s: t.challenge, link: '#/code/', open: drillOpen(t) }, { t, s: t.game, link: '#/game/', open: drillOpen(t) && passed(t.challenge.id) }]);
-  const next = steps.find((q) => q.open && !passed(q.s.id)), all = X.training.every((t) => passed(t.game.id));
+  const next = steps.find((q) => q.open && !passed(q.s.id)), all = X.training.every((t) => passed(t.game.id) && !S.progress[t.game.id].skipped);
   show(topbar('training'), h('main', { class: 'dock' },
     h('div', { class: 'group' }, h('h1', {}, 'Pre-deployment training'), h('p', {}, 'Three side-scrolling levels that end with a boss. You play as your own avatar, and your own programs run inside the game.'), h('p', { class: 'muted' }, 'Optional. You can finish every lesson without it.')),
     X.training.map((t) => { const open = drillOpen(t), wait = X.training[t.n - 2];
       return h('section', { class: 'group' }, h('h2', {}, `Level ${t.n}: ${t.title}`), h('p', { class: 'muted' }, open ? t.does : wait && !passed(wait.game.id) ? `Opens after level ${wait.n} and Lesson ${t.lesson}.` : `Opens when you finish Lesson ${t.lesson} in any mission.`),
-        h('ol', { class: 'steps' }, steps.filter((q) => q.t === t).map((q, i) => { const ok = passed(q.s.id), inner = [h('span', { class: 'n' }, i + 1), h('span', {}, q.s.kind ? 'Play the level' : `Write the code: ${q.s.title}`), q.s.kind && ok ? h('span', {}, S.hard.includes(q.s.id) && h('small', {}, 'Hard mode done '), starsOf(S.progress[q.s.id].stars)) : h('small', {}, ok ? 'Done' : q.open ? 'Next' : 'Locked')];
+        h('ol', { class: 'steps' }, steps.filter((q) => q.t === t).map((q, i) => { const skip = S.progress[q.s.id]?.skipped, ok = passed(q.s.id) && !skip, inner = [h('span', { class: 'n' }, i + 1), h('span', {}, q.s.kind ? 'Play the level' : `Write the code: ${q.s.title}`), q.s.kind && ok ? h('span', {}, S.hard.includes(q.s.id) && h('small', {}, 'Hard mode done '), starsOf(S.progress[q.s.id].stars)) : h('small', {}, skip ? 'Open' : ok ? 'Done' : q.open ? 'Next' : 'Locked')];
           return h('li', { class: ok ? 'done' : q.open ? 'now' : '' }, q.open ? h('a', { href: q.link + q.s.id }, inner) : h('span', { class: 'row' }, inner)); }))); }),
     all && h('p', {}, 'Training complete. Your field suit is on the Avatar screen.'),
     next && h('a', { class: 'btn primary', href: next.link + next.s.id }, next.s.kind ? `Play level ${next.t.n}` : `Write the code for level ${next.t.n}`)));

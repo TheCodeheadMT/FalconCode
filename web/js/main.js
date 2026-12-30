@@ -19,6 +19,9 @@ stage.daylight(window.falconTheme.mode === 'light'); addEventListener('themechan
 let S = null, X = null, leave = null;
 const store = { get: (k) => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v) };
 const passed = (id) => !!S.progress[id]?.passed;
+// Instructors have everything open. Skipped marks what they haven't finished themselves.
+const teacher = () => S?.role === 'instructor';
+const skipped = (id) => !!S.progress[id]?.skipped;
 const mission = () => (X?.missions[store.get('mission')] ? store.get('mission') : 'air');
 const blocksOf = (k) => X.missions[k].blocks;
 const stepsOf = (b) => [...b.challenges, b.game];
@@ -29,7 +32,7 @@ const nextOf = (k) => blocksOf(k).filter(isOpen).map(nextIn).find(Boolean);
 // Find the mission and lesson that hold a challenge or minigame.
 const locate = (id) => { for (const k of Object.keys(X.missions)) for (const b of blocksOf(k)) if (stepsOf(b).some((s) => s.id === id)) return { k, b }; return {}; };
 const viewing = {};                                    // the lesson picked on the Missions screen, per mission
-const blockFor = (k) => blocksOf(k).find((b) => b.n === viewing[k] && isOpen(b)) || blocksOf(k).find((b) => isOpen(b) && nextIn(b)) || blocksOf(k).at(-1);
+const blockFor = (k) => blocksOf(k).find((b) => b.n === viewing[k] && isOpen(b)) || blocksOf(k).find((b) => isOpen(b) && nextIn(b)) || blocksOf(k).at(teacher() ? 0 : -1);
 const linkTo = (s) => (s.kind ? '#/game/' : '#/code/') + s.id;
 const go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
 const theme = (m) => { document.body.dataset.mission = m; };
@@ -86,7 +89,7 @@ function topbar(tab) {
   const r = S.rank, tabs = [['#/', 'Missions', 'home'], ['#/training', 'Training', 'training'], ['#/campaign', 'Campaign', 'campaign'], ['#/hangar', 'Upgrades', 'hangar'], ['#/avatar', 'Avatar', 'avatar'], ['#/board', 'Leaderboard', 'board']];
   return h('header', { class: 'top' }, h('span', { class: 'brand' }, 'FalconCode'),
     h('nav', { 'aria-label': 'Main' }, passed('tut-3') && tabs.map(([href, t, k]) => h('a', { href, 'aria-current': k === tab && 'page' }, t))),
-    h('div', { class: 'credits' }, S.credits, ' ', h('small', {}, 'credits')),
+    teacher() ? h('a', { class: 'btn small', href: '/instructor' }, 'Instructor page') : h('div', { class: 'credits' }, S.credits, ' ', h('small', {}, 'credits')),
     h('div', { class: 'rank' }, h('span', {}, h('b', {}, S.callsign), ' ', h('span', { class: 'muted' }, `Level ${r.level} ${r.title}`)),
       h('div', { class: 'bar', role: 'img', 'aria-label': `${r.into} of ${r.need} XP to the next level`, title: `${r.into} of ${r.need} XP to the next level` }, h('i', { style: `width:${(100 * r.into) / r.need}%` }))), modeButton());
 }
@@ -125,11 +128,11 @@ async function profile(first) {
     catch (x) { err.textContent = x.status === 422 ? 'Use 2 to 16 letters, numbers, spaces, hyphens or underscores.' : x.message; }
   } },
     h('label', { class: 'field' }, 'Callsign', h('input', { name: 'callsign', maxlength: 16, required: true, autocomplete: 'off', value: S.callsign || '' }), h('small', {}, 'Other players see this name. Leave out your real name.')),
-    h('label', { class: 'field' }, 'Section', h('select', { name: 'section', required: true }, h('option', { value: '' }, 'Choose your section'), sections.map((s) => h('option', { value: s, selected: s === S.section }, s)))),
-    h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'opt', checked: S.opt_in }), h('span', {}, 'Show me on the leaderboard', h('br'), h('small', { class: 'muted' }, 'Shows your callsign, section, level and XP. You can change this later.'))),
+    h('label', { class: 'field' }, 'Section', h('select', { name: 'section', required: true }, h('option', { value: '' }, 'Choose your section'), sections.map((s) => h('option', { value: s, selected: s === S.section }, s))), !sections.length && h('small', {}, teacher() ? 'No sections yet. Add one on the Roster tab of the instructor page.' : 'No sections yet. Ask your instructor to add one.')),
+    !teacher() && h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'opt', checked: S.opt_in }), h('span', {}, 'Show me on the leaderboard', h('br'), h('small', { class: 'muted' }, 'Shows your callsign, section, level and XP. You can change this later.'))),
     err, h('div', { class: 'row-btns' }, h('button', { class: 'btn primary' }, first ? 'Report for duty' : 'Save'), !first && h('a', { class: 'btn', href: '#/avatar' }, 'Cancel')));
   show(h('div', { class: 'corner' }, modeButton()), h('main', { class: 'dock auth' }, h('h2', { style: 'font-size:44px' }, first ? 'Choose your callsign' : 'Edit your profile'),
-    h('p', { class: 'muted' }, DEMO ? 'This is a demo. Your progress is saved only in this browser.' : 'Your instructors can see your progress and the errors you hit, so they can plan class time. This is not graded.'), form));
+    h('p', { class: 'muted' }, DEMO ? 'This is a demo. Your progress is saved only in this browser.' : teacher() ? 'Instructor mode opens every lesson, program and game. Your play stays out of class results and the leaderboard.' : 'Your instructors can see your progress and the errors you hit, so they can plan class time. This is not graded.'), form));
 }
 
 // ---------- missions ----------
@@ -141,17 +144,17 @@ function home() {
   show(topbar('home'), h('main', { class: 'dock' },
     h('div', { class: 'seg', role: 'group', 'aria-label': 'Mission' }, Object.entries(X.missions).map(([q, v]) => h('button', { 'aria-pressed': String(q === k), onclick: () => { store.set('mission', q); home(); app.querySelector('.seg [aria-pressed=true]').focus(); } }, v.name))),
     h('div', { class: 'group' }, h('h1', {}, m.op), h('p', {}, m.pitch)),
-    h('div', { class: 'group' }, h('div', { class: 'track', role: 'group', 'aria-label': 'Lesson' }, blocksOf(k).map((x) => { const got = stepsOf(x).filter((s) => passed(s.id)).length, of = stepsOf(x).length;
+    h('div', { class: 'group' }, h('div', { class: 'track', role: 'group', 'aria-label': 'Lesson' }, blocksOf(k).map((x) => { const got = stepsOf(x).filter((s) => passed(s.id) && !skipped(s.id)).length, of = stepsOf(x).length;
         return h('button', { 'data-n': x.n, 'aria-pressed': String(x === b), disabled: !isOpen(x), 'aria-label': `Lesson ${x.n}, ${x.title}, ${got} of ${of} done`, onclick: () => { viewing[k] = x.n; home(); app.querySelector('.track [aria-pressed=true]').focus(); } }, h('b', {}, x.n), h('i', {}, h('u', { style: `width:${(100 * got) / of}%` }))); })),
       h('h2', { style: 'font-size:24px' }, `Lesson ${b.n}: ${b.title}`), h('p', { class: 'muted' }, help), shut && !next && h('p', { class: 'muted' }, `Lesson ${shut.n} is locked.`)),
     h('ol', { class: 'steps' }, steps.map((s, i) => {
       const ok = passed(s.id), open = ok || s === next, stars = S.progress[s.id]?.stars;
       const inner = [h('span', { class: 'n' }, i + 1), h('span', {}, s.kind ? `Minigame: ${s.title}` : s.title),
-        s.kind && ok ? h('span', { class: 'stars', 'aria-label': `${stars} of 3 stars` }, '★'.repeat(stars) + '☆'.repeat(3 - stars)) : h('small', {}, ok ? 'Done' : open ? 'Next' : 'Locked')];
-      return h('li', { class: ok ? 'done' : open ? 'now' : '' }, open ? h('a', { href: linkTo(s) }, inner) : h('span', { class: 'row' }, inner));
+        s.kind && ok && !skipped(s.id) ? h('span', { class: 'stars', 'aria-label': `${stars} of 3 stars` }, '★'.repeat(stars) + '☆'.repeat(3 - stars)) : h('small', {}, skipped(s.id) ? 'Open' : ok ? 'Done' : open ? 'Next' : 'Locked')];
+      return h('li', { class: skipped(s.id) ? '' : ok ? 'done' : open ? 'now' : '' }, open ? h('a', { href: linkTo(s) }, inner) : h('span', { class: 'row' }, inner));
     })),
-    !next && h('p', {}, missionDone(k) ? 'You finished every lesson in this mission.' : 'Lesson complete.'),
-    (next ? h('a', { class: 'btn primary', href: linkTo(next) }, `Start next: ${next.title}`) : nextButton(k)) || h('a', { class: 'btn primary', href: '#/hangar' }, 'Spend your credits'),
+    !next && h('p', {}, teacher() ? 'Instructor mode: every lesson, program and game is open. Skipped programs use the course answer.' : missionDone(k) ? 'You finished every lesson in this mission.' : 'Lesson complete.'),
+    (next ? h('a', { class: 'btn primary', href: linkTo(next) }, `Start next: ${next.title}`) : nextButton(k)) || (teacher() ? h('a', { class: 'btn primary', href: '#/campaign' }, 'Open the campaign') : h('a', { class: 'btn primary', href: '#/hangar' }, 'Spend your credits')),
     craftOf(k) && h('p', {}, `${X.crafts[k].title}: ${craftOf(k).name}. `, h('a', { href: '#/hangar', style: 'color:inherit' }, 'Change')),
     h('p', { class: 'muted' }, `${have} of ${parts.length} upgrades installed. Switch missions any time. `, shut ? `Lesson ${shut.n} opens when you finish Lesson ${blocksOf(k)[blocksOf(k).indexOf(shut) - 1].n} in any mission.` : 'Every lesson is open.')), mapFor(k));
 }
@@ -182,7 +185,7 @@ function code(id) {
   if (b) { store.set('mission', k); viewing[k] = b.n; }
   theme(k);
   const tier = !b ? 1 : S.tiers[k][b.n], starter = tier === 1 ? ch.starter.guided : tier === 2 ? ch.starter.light : '# Your code\n';
-  const key = `draft:${S.callsign}:${id}`, ed = makeEditor(store.get(key) ?? S.progress[id]?.code ?? starter, () => go2('run'));
+  const key = `draft:${S.callsign}:${id}`, ed = makeEditor(store.get(key) ?? (skipped(id) ? null : S.progress[id]?.code) ?? starter, () => go2('run'));
   ed.on('change', () => { store.set(key, ed.getValue()); ed.eachLine((l) => ed.removeLineClass(l, 'background', 'bad-line')); });
   const sample = ch.tests[0].inputs, files = ch.tests[0].files, inputs = h('input', { value: sample.join(', '), 'aria-label': 'Values typed into input(), separated by commas', autocomplete: 'off' });
   const out = h('div', { class: 'out', 'aria-live': 'polite' }), mem = h('div', { class: 'mem' }), slot = h('div', { class: 'slot' });
@@ -249,7 +252,7 @@ function code(id) {
       h('section', { class: 'context' }, h('h2', {}, 'How it works'), h('p', {}, ch.teach),
         h('p', { class: 'tag' }, 'Example only. This is not part of your task.'), h('pre', { class: 'example' }, ch.example))),
     h('section', { class: 'code' }, h('div', { class: 'edit' }, ed.getWrapperElement()),
-      h('div', { class: 'runbar' }, h('label', { class: 'inputs' }, sample.length > 0 && ['Inputs', inputs]), h('button', { class: 'btn', onclick: () => { ed.setValue(starter); idle(); } }, 'Reset code'), run, launch), out),
+      h('div', { class: 'runbar' }, h('label', { class: 'inputs' }, sample.length > 0 && ['Inputs', inputs]), h('button', { class: 'btn', onclick: () => { ed.setValue(starter); idle(); } }, 'Reset code'), ch.solution && h('button', { class: 'btn', onclick: () => { ed.setValue(ch.solution); idle(); } }, 'Show answer'), run, launch), out),
     h('aside', { class: 'side' }, slot, mem)));
   const fit = () => stage.place(slot);
   fit(); stage.show(k, false, 0); addEventListener('resize', fit); setTimeout(() => { ed.refresh(); fit(); if (!narrow()) ed.focus(); }, 60);
@@ -285,6 +288,8 @@ const lessonDone = (n) => Object.keys(X.missions).some((k) => !nextIn(blocksOf(k
 const planOpen = () => lessonDone(X.planning.lesson);
 const phaseOpen = (p) => lessonDone(p.lesson) && X.planning.challenges.every((c) => passed(c.id));
 const drillOpen = (t) => lessonDone(t.lesson) && X.training.slice(0, t.n - 1).every((q) => passed(q.game.id));
+// Instructors can play a phase game that isn't next in their plan. It runs on a stand-in plan.
+const samplePlan = (n, d) => { const order = ['air', 'space', 'cyber'].filter((q) => q !== d); order.splice(n - 1, 0, d); return { scenario: S.plan?.scenario ?? X.planning.scenarios[0].id, order, response: 0, risks: [2, 2, 2], results: [2, 2, 2].slice(0, n - 1) }; };
 const kit = () => ({ S, X, api, show, topbar, theme, stage, store, passed, drillOpen, planOpen, phaseOpen, act, look, outfit, dockShift, debrief, apply, go, finish: (f) => { leave = f; } });
 
 // ---------- minigames ----------
@@ -292,7 +297,7 @@ function play(id) {
   const drill = X.training.find((t) => t.game.id === id); if (drill) return drillOpen(drill) && passed(drill.challenge.id) ? trainingLevel(kit(), drill) : go('#/training');
   const table = X.planning.scenarios.find((s) => s.id === id); if (table) return planOpen() && X.planning.challenges.every((c) => passed(c.id)) ? planningTable(kit(), table) : go('#/campaign');
   // A phase game opens when its domain leads that phase in the cadet's current plan.
-  const part = X.phases.find((p) => Object.values(p.games).some((q) => q.id === id)); if (part) { const d = Object.keys(part.games).find((q) => part.games[q].id === id); return phaseOpen(part) && passed(part.challenge.id) && S.plan?.order[part.n - 1] === d && S.plan.results.length >= part.n - 1 ? phaseLevel(kit(), part, d) : go('#/campaign'); }
+  const part = X.phases.find((p) => Object.values(p.games).some((q) => q.id === id)); if (part) { const d = Object.keys(part.games).find((q) => part.games[q].id === id); return phaseOpen(part) && passed(part.challenge.id) && S.plan?.order[part.n - 1] === d && S.plan.results.length >= part.n - 1 ? phaseLevel(kit(), part, d) : teacher() ? phaseLevel({ ...kit(), S: { ...S, plan: samplePlan(part.n, d) }, sample: true }, part, d) : go('#/campaign'); }
   const { k, b } = locate(id), g = b?.game;
   if (!k || !isOpen(b) || (!passed(id) && nextIn(b).id !== id)) return go('#/');
   const coding = ['burn', 'autopilot', 'lights', 'analyst'].includes(g.kind), timed = g.kind === 'scramble' || g.kind === 'sort';
@@ -340,7 +345,7 @@ function hangar() {
       return [head && h('li', { class: 'head' }, h('h2', {}, `Lesson ${n}`)), h('li', { 'data-id': i.id, onmouseenter: () => outfit(i.id), onfocusin: () => outfit(i.id) }, h('div', {}, h('h3', {}, i.name), h('p', {}, i.text), i.perk && h('p', { class: 'perk' }, i.perk),
         i.group === 'cyber' && h('p', { class: 'perk' }, `Opens access to ${X.networks.find((n) => n.needs === i.id).name}.`),
         own === undefined && (!open ? h('p', {}, `Finish ${all.find((c) => c.id === i.needs).title} to unlock.`) : short > 0 && h('p', {}, `You need ${short} more credits.`))), btn)];
-    })), h('div', { class: 'next' }, nextButton(k) || h('p', {}, 'You finished every lesson in every mission.'))), mapFor(k));
+    })), h('div', { class: 'next' }, nextButton(k) || h('p', {}, teacher() ? 'Upgrades are free in instructor mode.' : 'You finished every lesson in every mission.'))), mapFor(k));
 }
 
 function avatar() {
@@ -356,7 +361,7 @@ function avatar() {
       onclick: () => act(async () => { if (!own) { apply(await api('buy', { item: i.id })); sound.play('buy'); } await save(part, i.id); }) }, own ? i.name : earn ? `${i.name}, earned in training` : `${i.name}, ${i.price}`);
   })));
   const toggle = (label, note, on, set) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: on, onchange: (e) => set(e.target.checked) }), h('span', {}, label, note && [h('br'), h('small', { class: 'muted' }, note)]));
-  show(topbar('avatar'), h('main', { class: 'dock' }, h('div', { class: 'group' }, h('h1', {}, S.callsign), h('p', { class: 'muted' }, `Section ${S.section}. ${S.opt_in ? 'On' : 'Not on'} the leaderboard.`)),
+  show(topbar('avatar'), h('main', { class: 'dock' }, h('div', { class: 'group' }, h('h1', {}, S.callsign), h('p', { class: 'muted' }, teacher() ? 'Instructor' : `Section ${S.section}. ${S.opt_in ? 'On' : 'Not on'} the leaderboard.`)),
     swatch('Helmet', 'helmet', [['#e7ebef', 'White'], ['#2b3036', 'Black'], ['#5f6b4f', 'Olive'], ['#24406e', 'Navy'], ['#a33b2e', 'Red'], ['#c79a2f', 'Gold']]),
     swatch('Stripe', 'stripe', [['#ffc72c', 'Class yellow'], ['#003594', 'Academy blue'], ['#ff8a3d', 'Orange'], ['#4be3a0', 'Green'], ['#6f9bff', 'Light blue'], ['#f4f6f8', 'White'], ['#e0405a', 'Crimson'], ['#a06bff', 'Violet']]),
     swatch('Skin tone', 'skin', [['#f1cfb4', 'Tone 1'], ['#dba67f', 'Tone 2'], ['#b98262', 'Tone 3'], ['#8f5d40', 'Tone 4'], ['#643f2b', 'Tone 5'], ['#3f281d', 'Tone 6']]),
@@ -387,7 +392,7 @@ async function board() {
   };
   const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Leaderboard scope' }, [['section', `Section ${S.section}`], ['all', 'All sections']].map(([k, t]) => h('button', { 'aria-pressed': String(k === scope), onclick: (e) => { scope = k; [...seg.children].forEach((c) => c.setAttribute('aria-pressed', String(c === e.target))); draw(); } }, t)));
   draw();
-  show(topbar('board'), h('div', { class: 'page' }, h('main', { class: 'board' }, h('h1', {}, 'Leaderboard'), !S.opt_in && h('p', {}, 'You are not on the leaderboard. ', h('a', { href: '#/profile', style: 'color:inherit' }, 'Edit your profile'), ' to join.'),
+  show(topbar('board'), h('div', { class: 'page' }, h('main', { class: 'board' }, h('h1', {}, 'Leaderboard'), teacher() ? h('p', {}, 'Instructors are not listed here.') : !S.opt_in && h('p', {}, 'You are not on the leaderboard. ', h('a', { href: '#/profile', style: 'color:inherit' }, 'Edit your profile'), ' to join.'),
     h('div', { class: 'cols' }, h('div', { class: 'group' }, seg, list),
       h('div', { class: 'group', style: 'gap:30px' }, b.standings.length > 0 && h('div', { class: 'group' }, h('h2', {}, 'Section average XP'), h('table', { class: 'table' }, b.standings.map((s) => h('tr', { class: s.section === S.section ? 'me' : '' }, h('td', {}, s.section), h('td', { class: 'num' }, s.avg_xp.toLocaleString()))))),
         h('div', { class: 'group' }, h('h2', {}, `Achievements: ${S.earned.length} of ${Object.keys(X.achievements).length}`), h('ul', { class: 'ach' }, Object.entries(X.achievements).map(([k, a]) => h('li', { class: S.earned.includes(k) ? 'got' : '' }, h('strong', {}, a.name, S.earned.includes(k) && ' (earned)'), a.text)))))))));
@@ -403,7 +408,6 @@ function route() {
 }
 async function start() {
   try { S = await api('me'); } catch (e) { S = null; return signIn(e.status === 401 ? '' : e.message); }
-  if (S.role === 'instructor') { location.href = '/instructor'; return; }
   X ??= await api('content'); await fontReady;
   if (!S.registered) { theme('air'); stage.place(null); stage.show('avatar', false, narrow() ? 0 : Math.min(0.5, 460 / innerWidth)); return profile(true); }
   python.start(); route();

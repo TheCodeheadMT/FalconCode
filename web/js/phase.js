@@ -30,7 +30,7 @@ async function readThreats(code, names, limit, strong, response) {
 }
 
 export function phaseLevel(kit, p, domain) {
-  const { S, X, api, show, topbar, theme, stage, store, look, apply, finish, passed, phaseOpen } = kit, g = p.games[domain], plan = S.plan, scene = X.planning.scenarios.find((s) => s.id === plan.scenario), at = X.planning.scenarios.indexOf(scene), sites = p.sites[scene.id], phase = X.planning.phases[p.n - 1], pack = PACKS[p.n];
+  const { S, X, api, show, topbar, theme, stage, store, look, apply, finish, passed, phaseOpen, sample } = kit, g = p.games[domain], plan = S.plan, scene = X.planning.scenarios.find((s) => s.id === plan.scenario), at = X.planning.scenarios.indexOf(scene), sites = p.sites[scene.id], phase = X.planning.phases[p.n - 1], pack = PACKS[p.n];
   // What the earlier phases left behind: a failed one makes the enemy bolder, and a good start by Space gives longer warnings.
   const failedLast = p.n > 1 && !plan.results[p.n - 2], wide = p.n > 1 && plan.order[0] === 'space' && plan.results[0] > 0, risk = Math.min(5, plan.risks[p.n - 1] + (failedLast ? 1 : 0));
   const world = domain === 'space' ? 'space' : 'air'; theme(domain); stage.place(null); stage.show(world, false, 0);
@@ -49,7 +49,7 @@ export function phaseLevel(kit, p, domain) {
     page(h('p', { class: 'muted' }, `${scene.op}, phase ${p.n}: ${phase.name}`), h('h1', {}, `${g.title}: ${NAME[domain]} leads`), h('p', {}, g.blurb), h('ul', { class: 'goals' }, g.goals.map((x) => h('li', {}, x))),
       h('div', { class: 'group' }, h('h2', {}, 'Your code at work'), h('p', {}, p.does), p.n === 1 ? answers(intel) : sorted(intel), h('p', {}, h('b', {}, p.n === 1 ? 'Guarded: ' : 'Strong: '), g.guard)),
       p.n > 1 && h('div', { class: 'group' }, h('h2', {}, `From phase ${p.n - 1}`), h('p', {}, failedLast ? `Phase ${p.n - 1} isn't done, so the enemy is bolder. This phase plays at 1 more risk. To fix that, go back and finish it first.` : wide ? 'Space led phase 1 well, so you see threats sooner. Every warning lasts longer.' : plan.order[0] === 'cyber' ? 'Cyber led phase 1 and weakened the enemy radars. Your plan already counts 1 less risk here.' : 'Air led phase 1 and cleared out jammers. That helps you in phase 3.')),
-      h('p', { class: 'muted' }, `Your plan accepted a risk of ${plan.risks[p.n - 1]} out of 5 for this phase${risk > plan.risks[p.n - 1] ? `, and it plays at ${risk}` : ''}. A higher risk means a more active enemy.`),
+      h('p', { class: 'muted' }, sample ? `Instructor mode: this game isn't next in a plan, so it uses a sample one with a risk of ${risk} out of 5. A higher risk means a more active enemy.` : `Your plan accepted a risk of ${plan.risks[p.n - 1]} out of 5 for this phase${risk > plan.risks[p.n - 1] ? `, and it plays at ${risk}` : ''}. A higher risk means a more active enemy.`),
       h('p', { class: 'muted' }, `Earn one star for finishing, a second for missing no more than one ${p.n === 1 ? 'site' : 'threat'} and losing no more than one life, and a third for a perfect run.`), pace(),
       h('div', { class: 'row-btns' }, h('button', { class: 'btn primary', onclick: () => begin(intel) }, 'Start'), h('a', { class: 'btn', href: '#/campaign' }, 'Back')));
   }
@@ -64,7 +64,7 @@ export function phaseLevel(kit, p, domain) {
   async function over(r, intel) {
     let res; try { res = await api('game', { item: g.id, stars: r.stars, hard: r.hard }); } catch (e) { return failed('Result not saved', e.message, () => over(r, intel)); }
     apply(res);
-    const next = X.planning.phases[p.n], lead = [...plan.order, scene.phase4][p.n], built = X.phases[p.n], can = built && phaseOpen(built), coded = can && passed(built.challenge.id), best = res.state.plan.results[p.n - 1], won = r.stars > 0; if (won) { stage.celebrate(); sound.play('win'); }
+    const next = X.planning.phases[p.n], lead = [...plan.order, scene.phase4][p.n], built = X.phases[p.n], can = built && phaseOpen(built), coded = can && passed(built.challenge.id), best = sample ? r.stars : res.state.plan.results[p.n - 1], won = r.stars > 0; if (won) { stage.celebrate(); sound.play('win'); }
     page(h('p', { class: 'muted' }, `${scene.op}, phase ${p.n} report`), h('h1', {}, won ? `${phase.name}: done` : `${phase.name}: not done yet`), won && h('p', { class: 'stars', style: 'font-size:34px;line-height:1', 'aria-label': `${r.stars} of 3 stars` }, starText(r.stars)),
       won && (res.gained.xp || res.gained.credits ? h('p', { class: 'gains' }, h('span', {}, `+${res.gained.xp} XP`), h('span', {}, `+${res.gained.credits} credits`)) : h('p', { class: 'muted' }, 'You already earned the rewards for this one.')),
       h('div', { class: 'group' }, h('h2', {}, 'What changed'), h('ul', { class: 'goals' }, h('li', {}, won ? g.won : r.hard && r.why === 'lives' ? 'You were hit. In hard mode, one hit ends the phase.' : pack.why[domain][r.why]), h('li', {}, `${pack.unit[domain]}: ${r.done} of ${r.goal}. You needed ${r.need}.`), h('li', {}, `Lives lost: ${r.lost}.`), !won && best > 0 && h('li', {}, `Your best result still counts: ${best} of 3 stars.`), r.waste > 0 && h('li', {}, `${pack.waste}: ${r.waste}.`))),

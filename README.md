@@ -30,6 +30,8 @@ Without Docker (Python 3.10 or newer):
 
 `add-instructor` prints that person's access code once. Instructors then enroll cadets from the Roster tab.
 
+Instructor accounts play in instructor mode. Choose **Play the game** on the instructor page. Every lesson, program, game and upgrade is open, and any program they skip uses the course answer. Each coding page also has a **Show answer** button. Their play stays out of class results and the leaderboard. To see the game as a cadet does, sign in with a cadet account.
+
 Before real cadets use it:
 
 - Serve it over HTTPS through a reverse proxy, and set `FALCON_HTTPS=1`. The proxy must pass the original Host header.
