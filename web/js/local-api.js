@@ -1,5 +1,5 @@
 // Stands in for the server in the GitHub Pages demo. Progress stays in this browser.
-// The rules match server/app.py. tests/test_pages.py plays both and fails if they ever differ.
+// The rules match server/app.py, except the callsign check: nobody else sees a callsign from this demo. tests/test_pages.py plays both and fails if they ever differ.
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 // Python rounds halves to the nearest even number, so 62.5 becomes 62.
 const round = (x) => { const f = Math.floor(x), d = x - f; return d > 0.5 || (d === 0.5 && f % 2) ? f + 1 : f; };
@@ -20,7 +20,7 @@ export function makeApi(X, save) {
   const drafts = X.planning.challenges.map((c) => c.id), plans = X.planning.scenarios.map((s) => s.id);
   X.planning.challenges.forEach((c, at) => { items[c.id] = { c }; optional[c.id] = { n: X.planning.lesson, first: drafts.slice(0, at) }; });
   for (const id of plans) { items[id] = { game: true, plan: true }; optional[id] = { n: X.planning.lesson, first: drafts }; }
-  const phaseOf = {}, phaseGames = X.phases.flatMap((p) => Object.values(p.games).map((g) => g.id)), [firsts, seconds] = X.phases.map((p) => Object.values(p.games).map((g) => g.id));
+  const phaseOf = {}, phaseGames = X.phases.flatMap((p) => Object.values(p.games).map((g) => g.id)), [firsts, seconds, thirds] = X.phases.map((p) => Object.values(p.games).map((g) => g.id));
   for (const p of X.phases) {
     items[p.challenge.id] = { c: p.challenge }; optional[p.challenge.id] = { n: p.lesson, first: drafts };
     for (const [d, g] of Object.entries(p.games)) { items[g.id] = { game: true, level: true }; optional[g.id] = { n: p.lesson, first: [...drafts, p.challenge.id] }; phaseOf[g.id] = [p.n, d]; }
@@ -39,7 +39,7 @@ export function makeApi(X, save) {
     role: 'cadet', registered: true, callsign: u.callsign, section: u.section, opt_in: u.opt_in, xp: u.xp, credits: u.credits, rank: rank(u.xp), avatar: u.avatar, demo: true,
     progress: Object.fromEntries(Object.entries(u.progress).map(([k, p]) => [k, { passed: p.passed, stars: p.stars, hints: p.hints, code: p.code }])),
     tiers: Object.fromEntries(keys.map((k) => [k, Object.fromEntries(built.map((n) => [n, tier(k, n)]))])),
-    plan: u.plan ? { results: [], ...u.plan } : null, hard: [...levels, ...phaseGames].filter((g) => u.progress[g]?.hard).sort(), open: built.filter(lessonOpen), owned: u.owned, earned: u.earned,
+    plan: u.plan ? { results: [], ...u.plan } : null, other_plans: Object.values(u.other_plans || {}).sort((a, b) => (a.scenario < b.scenario ? -1 : 1)), hard: [...levels, ...phaseGames].filter((g) => u.progress[g]?.hard).sort(), open: built.filter(lessonOpen), owned: u.owned, earned: u.earned,
   });
   function row(id) {
     const { k, n } = items[id];
@@ -76,6 +76,8 @@ export function makeApi(X, save) {
       'joint-theater': firsts.every(done),
       'first-move': seconds.some(done),
       'joint-initiative': seconds.every(done),
+      decisive: thirds.some(done),
+      'joint-decision': thirds.every(done),
       constellation: games.reduce((t, g) => t + u.progress[g].stars, 0) >= 15,
       'fully-equipped': keys.some((k) => X.shop.every((i) => i.group !== k || i.id in u.owned)),
       campaign: keys.some((k) => built.every((n) => blockDone(k, n))),
@@ -98,6 +100,12 @@ export function makeApi(X, save) {
     const p = u.plan, r = (p && (p.results ??= []));
     if (!p || p.order[n - 1] !== domain || r.length < n - 1) fail(409, 'Another part of your plan comes first.');
     r[n - 1] = Math.max(stars, r[n - 1] ?? 0);
+  }
+
+  // Make this the plan in use, and set the old one aside. Each scenario keeps one plan.
+  function usePlan(p) {
+    u.other_plans ??= {}; if (u.plan) u.other_plans[u.plan.scenario] = { results: [], ...u.plan };
+    delete u.other_plans[p.scenario]; u.plan = p;
   }
 
   const calls = {
@@ -152,9 +160,10 @@ export function makeApi(X, save) {
       if (!plans.includes(scenario)) fail(404, 'Unknown scenario.');
       if (new Set(order).size < 3) fail(422, 'Each domain leads one phase.');
       requireOpen(scenario);
-      const gained = scoreStars(scenario, stars); u.plan = { scenario, order, response, risks, results: [] };
+      const gained = scoreStars(scenario, stars); usePlan({ scenario, order, response, risks, results: [] });
       return { gained, achievements: award(scenario), state: state() };
     },
+    'plan/switch': ({ item }) => { if (!u.other_plans?.[item]) fail(409, 'Finish a plan for that scenario first.'); usePlan(u.other_plans[item]); return { state: state() }; },
     buy: ({ item }) => {
       const i = X.shop.find((s) => s.id === item);
       if (!i) fail(404, 'Unknown item.');

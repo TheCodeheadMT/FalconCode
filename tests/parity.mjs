@@ -4,9 +4,10 @@ import { isDeepStrictEqual } from 'node:util';
 import { makeApi } from '../web/js/local-api.js';
 import { intelFile } from '../web/js/phase1.js';
 import { threatFile } from '../web/js/phase2.js';
+import { messageFile } from '../web/js/phase3.js';
 import { outcome } from '../web/js/planner.js';
 
-const { content, runs, outcomes, intel, threats } = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+const { content, runs, outcomes, intel, threats, messages } = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 let steps = 0;
 for (const { start, calls } of runs) {
   let saved = null;
@@ -33,4 +34,5 @@ for (const [id, order, slips, effects, risks] of outcomes) {
 }
 for (const [id, response, lines] of intel) if (!isDeepStrictEqual(intelFile(content.phases[0].sites[id], response), lines)) throw new Error(`Intel files differ: ${id} ${response}`);
 for (const [names, strong, limit, response, lines] of threats) if (!isDeepStrictEqual(threatFile(names, strong, limit, response), lines)) throw new Error(`Threat files differ: ${names[0]} ${response}`);
+for (const [names, alert, words, response, lines] of messages) if (!isDeepStrictEqual(messageFile(names, alert, words, response), lines)) throw new Error(`Message files differ: ${names[0]} ${response}`);
 console.log(`${steps} steps match`);

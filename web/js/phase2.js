@@ -6,7 +6,7 @@ const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /** The lines of threats.txt for one run. The same rule is in server/content/phases.py. */
 export const threatFile = (names, strong, limit, response) => names.map((n, i) => `${n},${strong.includes(i) ? limit + (i % 3) : 2 + ((i * 3 + response) % 5)}`);
 
-class Threats extends Phase {
+export class Threats extends Phase {
   /** wide: Space led Phase 1 well, so every warning lasts longer. */
   constructor(o) { super(o); this.wide = !!o.wide; this.seed = Math.floor(this.rand() * 1e9) + 1; this.need = 6; this.goal = SITES; this.waste = 0; this.sites.forEach((s) => { s.strong = s.guarded; }); }
   /** A random number from 0 to 1. The seed is part of the game, so a copy of the game rolls the same numbers. */
