@@ -52,7 +52,7 @@ function craftPicker(k, after) {
   const c = X.crafts[k]; if (!c) return null;
   const on = craftOf(k);
   return h('div', { class: 'group', 'data-part': c.part }, h('h2', {}, c.title), h('div', { class: 'seg', role: 'group', 'aria-label': c.title }, c.options.map((o) => h('button', { 'aria-pressed': String(o === on), title: o.name,
-    onclick: () => act(async () => { apply(await api('avatar', { ...look(), [c.part]: o.id })); stage.show(k, true); after(); app.querySelector(`[data-part="${c.part}"] [aria-pressed=true]`)?.focus(); }) }, o.short))),
+    onclick: () => act(async () => { apply(await api('avatar', { ...look(), [c.part]: o.id })); stage.show(k, true); again(after, `[data-part="${c.part}"]`); }) }, o.short))),
     h('p', { class: 'muted' }, h('b', {}, on.name + '. '), on.text));
 }
 // Three color selectors. The aircraft repaints while a cadet drags, and saves when they finish.
@@ -64,7 +64,7 @@ function paintPicker() {
     boxes[part] = [pick, code];
     return h('label', {}, pick, h('span', {}, h('b', {}, name), h('small', { id: 'paint-' + part }, where)), code);
   };
-  const reset = h('button', { class: 'btn small', onclick: () => { save({ primary: '', secondary: '', accent: '' }); boxes.primary[0].focus(); } }, 'Use factory colors');
+  const reset = h('button', { class: 'btn small', onclick: () => { save({ primary: '', secondary: '', accent: '' }); boxes.primary[0].focus({ preventScroll: true }); } }, 'Use factory colors');
   const sync = () => { for (const [part, c] of Object.entries(now())) { boxes[part][0].value = c; boxes[part][1].textContent = c; } reset.hidden = !['primary', 'secondary', 'accent'].some((q) => look()[q]); };
   const el = h('div', { class: 'group paint' }, h('h2', {}, 'Paint'), row('primary', 'Primary', 'Top and wings'), row('secondary', 'Secondary', 'Underside, tail and camouflage'), row('accent', 'Accent', 'Tips and markings'), h('div', {}, reset));
   sync(); return el;
@@ -73,7 +73,7 @@ function paintPicker() {
 const scenarioOf = (k) => X.planning.scenarios.find((s) => s.id === k.scenario).title;
 function skinPicker(part, title, standard) {
   const now = X.skins.find((k) => k.id === look()[part]), locked = X.skins.filter((k) => !S.skins.includes(k.id));
-  const choose = (id) => act(async () => { apply(await api('avatar', { ...look(), [part]: id, ...(part === 'livery' && { primary: '', secondary: '', accent: '' }) })); hangar(); app.querySelector(`[data-part="${part}"] [aria-pressed=true]`)?.focus(); });
+  const choose = (id) => act(async () => { apply(await api('avatar', { ...look(), [part]: id, ...(part === 'livery' && { primary: '', secondary: '', accent: '' }) })); again(hangar, `[data-part="${part}"]`); });
   return h('div', { class: 'group', 'data-part': part }, h('h2', {}, title), h('div', { class: 'badges four' }, [{ id: '', name: 'Standard' }, ...X.skins].map((k) => { const c = h('canvas', { width: 128, height: 128, 'aria-hidden': 'true' }), shut = locked.includes(k); drawEmblem(c.getContext('2d'), 128, k.id);
     return h('button', { class: 'badge', 'aria-pressed': String(look()[part] === k.id), disabled: shut, onclick: () => choose(k.id) }, c, h('span', {}, k.name), shut && h('small', {}, 'Locked')); })),
     h('p', { class: 'muted' }, now ? now[part === 'livery' ? 'aircraft' : 'base'] : standard, part === 'livery' && S.skins.length > 0 && ' Choosing a design resets your paint to its colors. You can repaint it below.'),
@@ -108,6 +108,12 @@ function topbar(tab) {
       h('div', { class: 'bar', role: 'img', 'aria-label': `${r.into} of ${r.need} XP to the next level`, title: `${r.into} of ${r.need} XP to the next level` }, h('i', { style: `width:${(100 * r.into) / r.need}%` }))), modeButton());
 }
 function show(...kids) { leave?.(); leave = null; if (map && !kids.includes(map)) map = null; app.replaceChildren(...kids.filter(Boolean)); scrollTo(0, 0); }
+// Draw the same page again after a change. The part that was used stays where it is on screen, and its button keeps the focus.
+function again(draw, part, button = '[aria-pressed=true]') {
+  const top = () => app.querySelector(part)?.getBoundingClientRect().top ?? 0, was = top();
+  draw(); app.querySelector(`${part} ${button}`)?.focus({ preventScroll: true });
+  scrollTo({ top: scrollY + top() - was, behavior: 'instant' });
+}
 
 // ---------- sign in ----------
 // The Pages demo has no accounts, so visitors choose how to begin instead.
@@ -156,10 +162,10 @@ function home() {
   const help = { 1: 'Guided: each challenge starts with partly written code.', 2: 'Second time through this lesson: less starter code, 25% more XP.', 3: 'Third time through this lesson: a blank file, 50% more XP.' }[tier] || 'The tutorial. You do it once, and it counts for every mission.';
   const parts = X.shop.filter((i) => i.group === k), have = parts.filter((i) => S.owned[i.id] !== undefined).length;
   show(topbar('home'), h('main', { class: 'dock' },
-    h('div', { class: 'seg', role: 'group', 'aria-label': 'Mission' }, Object.entries(X.missions).map(([q, v]) => h('button', { 'aria-pressed': String(q === k), onclick: () => { store.set('mission', q); home(); app.querySelector('.seg [aria-pressed=true]').focus(); } }, v.name))),
+    h('div', { class: 'seg', role: 'group', 'aria-label': 'Mission' }, Object.entries(X.missions).map(([q, v]) => h('button', { 'aria-pressed': String(q === k), onclick: () => { store.set('mission', q); again(home, '.dock > .seg'); } }, v.name))),
     h('div', { class: 'group' }, h('h1', {}, m.op), h('p', {}, m.pitch)),
     h('div', { class: 'group' }, h('div', { class: 'track', role: 'group', 'aria-label': 'Lesson' }, [X.first, ...blocksOf(k)].map((x) => { const got = stepsOf(x).filter((s) => passed(s.id) && !skipped(s.id)).length, of = stepsOf(x).length;
-        return h('button', { 'data-n': x.n, 'aria-pressed': String(x === b), disabled: x !== X.first && !isOpen(x), 'aria-label': `Lesson ${x.n}, ${x.title}, ${got} of ${of} done`, onclick: () => { viewing[k] = x.n; home(); app.querySelector('.track [aria-pressed=true]').focus(); } }, h('b', {}, x.n), h('i', {}, h('u', { style: `width:${(100 * got) / of}%` }))); })),
+        return h('button', { 'data-n': x.n, 'aria-pressed': String(x === b), disabled: x !== X.first && !isOpen(x), 'aria-label': `Lesson ${x.n}, ${x.title}, ${got} of ${of} done`, onclick: () => { viewing[k] = x.n; again(home, '.track'); } }, h('b', {}, x.n), h('i', {}, h('u', { style: `width:${(100 * got) / of}%` }))); })),
       h('h2', { style: 'font-size:24px' }, `Lesson ${b.n}: ${b.title}`), h('p', { class: 'muted' }, help), shut && !next && !first && h('p', { class: 'muted' }, `Lesson ${shut.n} is locked.`)),
     h('ol', { class: 'steps' }, steps.map((s, i) => {
       const ok = passed(s.id), open = ok || s === next, stars = S.progress[s.id]?.stars;
@@ -346,9 +352,9 @@ const soft = (t) => t[0].toLowerCase() + t.slice(1);
 function hangar() {
   const k = mission(), all = [...X.tutorial, ...Object.values(X.missions).flatMap((m) => m.blocks.flatMap(stepsOf))];
   theme(k); stage.place(null); stage.show(k, false, dockShift());
-  const redraw = (id) => { hangar(); app.querySelector(`[data-id="${id}"] button`)?.focus(); };
+  const redraw = (id) => again(hangar, `[data-id="${id}"]`, 'button');
   show(topbar('hangar'), h('main', { class: 'dock' },
-    h('div', { class: 'seg', role: 'group', 'aria-label': 'System' }, Object.entries(X.missions).map(([q, v]) => h('button', { 'aria-pressed': String(q === k), onclick: () => { store.set('mission', q); outfit(); hangar(); app.querySelector('.seg [aria-pressed=true]').focus(); } }, v.name))),
+    h('div', { class: 'seg', role: 'group', 'aria-label': 'System' }, Object.entries(X.missions).map(([q, v]) => h('button', { 'aria-pressed': String(q === k), onclick: () => { store.set('mission', q); outfit(); again(hangar, '.dock > .seg'); } }, v.name))),
     h('div', { class: 'group' }, h('h1', {}, X.missions[k].system.split(',')[0].replace('The ', '')), !X.crafts[k] && h('p', { class: 'muted' }, 'Point at an upgrade to preview it.')), craftPicker(k, hangar), k === 'air' && [skinPicker('livery', 'Aircraft design', 'The standard finish.'), paintPicker(), skinPicker('base', look().aircraft === 'airlifter' ? 'Airfield' : 'Hangar', 'The standard look.')],
     X.crafts[k] && h('div', {}, h('h2', { style: 'font-size:20px' }, 'Upgrades'), h('p', { class: 'muted' }, `Point at one to preview it. Upgrades fit every ${X.crafts[k].part}.`)),
     h('ul', { class: 'items', onmouseleave: () => outfit() }, X.shop.filter((i) => i.group === k).map((i, at, all2) => {
@@ -367,7 +373,7 @@ function avatar() {
   const L = look();
   const art = (draw) => { const c = h('canvas', { width: 192, height: 192, 'aria-hidden': 'true' }); draw(c.getContext('2d'), 192); return c; };
   const badge = (part, value, name, draw, locked) => h('button', { class: 'badge', 'aria-pressed': String(L[part] === value), disabled: !!locked, onclick: () => save(part, value) }, art(draw), h('span', {}, name), locked && h('small', {}, locked));
-  const save = (part, value) => act(async () => { apply(await api('avatar', { ...L, [part]: value })); avatar(); app.querySelector(`[data-part="${part}"] [aria-pressed=true]`)?.focus(); });
+  const save = (part, value) => act(async () => { apply(await api('avatar', { ...L, [part]: value })); again(avatar, `[data-part="${part}"]`); });
   const swatch = (title, part, colors) => h('div', { class: 'group', 'data-part': part }, h('h2', {}, title), h('div', { class: 'swatches' }, colors.map(([c, n]) => h('button', { style: `background:${c}`, 'aria-label': n, title: n, 'aria-pressed': String(L[part] === c), onclick: () => save(part, c) }))));
   const suits = X.skins.map((k) => ({ id: k.suit, name: `${k.name} suit`, price: 0, set: k }));
   const gear = (title, part, free) => h('div', { class: 'group', 'data-part': part }, h('h2', {}, title), h('div', { class: 'row-btns' }, [free, ...X.shop.filter((i) => i.id.startsWith(part + '-')), ...(part === 'suit' ? suits : [])].map((i) => {

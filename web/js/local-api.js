@@ -130,7 +130,6 @@ export function makeApi(X, save) {
       if (finished) {
         for (const item of tut) calls.attempt({ item, kind: 'launch', passed: true, code: '' });
         for (const n of built) for (const k of keys) for (const item of blocks[k + n]) items[item].game ? calls.game({ item, stars: 3 }) : calls.attempt({ item, kind: 'launch', passed: true, code: '' });
-        for (const i of X.shop) if (i.group !== 'avatar') u.owned[i.id] = true;
         award();
         // An empty string would replace each challenge's starter code.
         for (const p of Object.values(u.progress)) p.code = null;

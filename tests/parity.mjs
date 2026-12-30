@@ -42,6 +42,7 @@ delete kept.teacher; if (makeApi(content, { read: () => structuredClone(kept), w
   const now = makeApi(content, { read: () => old, write: () => {} })('me').progress; if (Object.keys(now).join() !== 'tut-1,air-2-1,cyber-10-game' || now['cyber-10-game'].stars !== 2) throw new Error('Old progress was lost: ' + Object.keys(now));
   if (renumber('air-10-1') !== 'air-10-1' || renumber('draft:V-1:space-12-3') !== 'draft:V-1:space-3-3' || renumber('phase-1-code') !== 'phase-1-code') throw new Error('Wrong new id');
   const box = new (class { getItem(k) { return this[k] ?? null; } setItem(k, v) { this[k] = v; } removeItem(k) { delete this[k]; } })(); box['draft:V:air-11-2'] = 'x = 1'; moveDrafts(box); if (Object.keys(box).join() !== 'draft:V:air-2-2') throw new Error('A draft was lost'); }
+if (Object.keys(full.owned).length) throw new Error('Instructor mode must start with no upgrades');
 if (full.open.length !== content.missions.air.blocks.length || full.earned.length < 15) throw new Error('The unlocked demo is not fully unlocked');
 for (const [id, order, slips, effects, risks] of outcomes) {
   const got = outcome(content.planning.scenarios.find((s) => s.id === id), order, slips);
