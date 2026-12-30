@@ -119,6 +119,8 @@ ACHIEVEMENTS = {
     "war-council": ("War council", "Finish a plan for all three scenarios."),
     "theater-set": ("Theater set", "Finish Phase 1 of a campaign."),
     "joint-theater": ("Joint theater", "Finish Phase 1 with Air, Space and Cyber in the lead."),
+    "first-move": ("First move", "Finish Phase 2 of a campaign."),
+    "joint-initiative": ("Joint initiative", "Finish Phase 2 with Air, Space and Cyber in the lead."),
     "expert": ("Expert qualification", "Earn three stars in every training level."),
     "constellation": ("Constellation", "Earn 15 minigame stars."),
     "fully-equipped": ("Fully equipped", "Own every upgrade in one mission."),

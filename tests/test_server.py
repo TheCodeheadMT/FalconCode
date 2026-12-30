@@ -263,3 +263,21 @@ def test_a_phase_follows_the_plan_and_keeps_the_best_result(world):
     assert go("space", "air", "cyber")["state"]["plan"]["results"] == []                    # a new plan starts over
     play("space"); go("cyber", "air", "space")
     assert play("cyber").json()["achievements"] == ["joint-theater"]
+
+
+def test_phase_2_follows_phase_1(world):
+    from server.content.campaign import PLANNING
+    c = sign_in(world); tutorial(c)
+    play = lambda n, d, stars=2: c.post("/api/game", json={"item": "phase-%d-%s" % (n, d), "stars": stars})
+    for n in [n for n in BUILT if n <= 19]:
+        for item in BLOCKS["air", n][:-1]: launch(c, item)
+        c.post("/api/game", json={"item": BLOCKS["air", n][-1], "stars": 1})
+        if n == 18: assert launch(c, "phase-2-code").status_code == 409
+    for x in PLANNING["challenges"]: launch(c, x["id"])
+    launch(c, "phase-1-code")
+    c.post("/api/plan", json={"scenario": "plan-gray", "order": ["air", "space", "cyber"], "response": 0, "risks": [1, 2, 3], "stars": 1})
+    assert play(1, "air", 0).status_code == 200 and play(2, "space").status_code == 409     # the program comes first
+    assert launch(c, "phase-2-code").status_code == 200 and play(2, "air").status_code == 409
+    r = play(2, "space").json()                                                             # a failed phase 1 does not block phase 2
+    assert r["state"]["plan"]["results"] == [0, 2] and r["achievements"] == ["first-move"]
+    assert play(1, "air", 3).json()["state"]["plan"]["results"] == [3, 2]

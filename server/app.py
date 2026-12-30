@@ -334,6 +334,8 @@ def award(con, uid, item=None):
         "war-council": all(done(p) for p in PLANS),
         "theater-set": any(done(g) for g, (n, _) in PHASE_OF.items() if n == 1),
         "joint-theater": all(done(g) for g, (n, _) in PHASE_OF.items() if n == 1),
+        "first-move": any(done(g) for g, (n, _) in PHASE_OF.items() if n == 2),
+        "joint-initiative": all(done(g) for g, (n, _) in PHASE_OF.items() if n == 2),
         "constellation": sum(prog[g]["stars"] for g in GAMES if g in prog) >= 15,
         "fully-equipped": any(owned >= {i["id"] for i in R.SHOP if i["group"] == k} for k in MISSIONS),
         "campaign": any(all(block_done(prog, k, n) for n in BUILT) for k in MISSIONS),

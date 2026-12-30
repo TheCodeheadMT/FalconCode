@@ -150,3 +150,14 @@ def test_the_intel_program_answers_for_the_game():
             rows = intel_file(scenario, response)
             got = H.probe(INTEL["solution"], {"inputs": [[str(i)] for i in range(8)], "files": {"intel.txt": "".join(r + "\n" for r in rows)}})
             assert got == [" ".join(r.split(",")[:2]) for r in rows]
+
+
+def test_the_threat_program_answers_for_the_game():
+    from server.content.phases import LIMIT, NAMES, SITES, THREATS, threat_file
+    for domain, names in NAMES.items():
+        assert len(set(names)) == 8
+        for scenario, s in SITES.items():
+            for response in (0, 1):
+                rows = threat_file(domain, scenario, response)
+                got = H.probe(THREATS["solution"], {"inputs": [[str(LIMIT)]], "files": {"threats.txt": "".join(r + "\n" for r in rows)}})
+                assert got[0].split("\n") == [names[i] for i in s["guarded"][response]] + ["Strong: 3"]

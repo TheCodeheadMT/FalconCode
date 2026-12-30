@@ -9,7 +9,7 @@ export const turn = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;     
 export const intelFile = (s, response) => s.names.map((n, i) => `${n},${s.guarded[response].includes(i) ? 'guarded' : 'clear'},${pad(5 + i)}${pad((i * 17) % 60)}`);
 
 /** What every game shares: eight sites, lives, and stars. */
-class Phase {
+export class Phase {
   /** at: the scenario number, 0 to 2. risk: 0 to 5, from the plan. guarded: site numbers. */
   constructor({ at = 0, response = 0, risk = 1, guarded = [], hard = false }) {
     this.at = at; this.response = response; this.risk = risk; this.hard = hard; this.rand = rng(at * 2 + response + 1);

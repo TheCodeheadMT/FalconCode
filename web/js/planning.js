@@ -26,7 +26,7 @@ export function planningPage({ S, X, show, topbar, theme, stage, passed, planOpe
       const can = phaseOpen(p), coded = passed(p.challenge.id), g = now && p.games[S.plan.order[p.n - 1]], got = S.plan?.results[p.n - 1], fit = can && coded && g && S.plan.results.length >= p.n - 1;
       return h('section', { class: 'group' }, h('h2', {}, `Phase ${p.n}: ${P.phases[p.n - 1].name}`), h('p', { class: 'muted' }, !can ? `Opens when you finish Lesson ${p.lesson} in any mission.` : now ? P.phases[p.n - 1].goal : 'Approve a plan first. Your plan decides which game you play.'),
         h('ol', { class: 'steps' }, row(1, `Write the code: ${p.challenge.title}`, '#/code/' + p.challenge.id, can, coded), row(2, g ? `Play ${g.title}` : 'Play the phase', g && '#/game/' + g.id, fit, got > 0, got > 0 ? starsOf(got) : got === 0 && h('small', {}, 'Not done yet'))));
-    }), ready && h('p', { class: 'muted' }, 'Phases 2 to 4 are still being built.'),
+    }), ready && h('p', { class: 'muted' }, 'Phases 3 and 4 are still being built.'),
     open && next && h('a', { class: 'btn primary', href: '#/code/' + next.id }, `Write the code: ${next.title}`), phase && h('a', { class: 'btn primary', href: phase[0] }, phase[1])));
 }
 
@@ -162,7 +162,7 @@ export function planningTable(kit, s) {
       res.gained.xp || res.gained.credits ? h('p', { class: 'gains' }, h('span', {}, `+${res.gained.xp} XP`), h('span', {}, `+${res.gained.credits} credits`)) : h('p', { class: 'muted' }, 'You already earned the rewards for this one.'),
       h('div', { class: 'orders' }, h('p', {}, h('b', {}, s.op)), h('p', {}, `Commander: ${S.callsign}, Section ${S.section}`), h('ol', {}, [...order, s.phase4].map((d, i) => h('li', {}, h('b', {}, P.phases[i].name), h('span', {}, chip(d), ` leads. ${P.phases[i].games[d]}.`))))),
       h('ul', { class: 'plain' }, h('li', {}, `Analysis: ${misses} ${misses === 1 ? 'mistake' : 'mistakes'}. Two or fewer earns a star.`), h('li', {}, `Wargame: stopped ${stopped} of 12 moves. Nine or more earns a star.`)),
-      h('p', { class: 'muted' }, 'Your plan is saved. You play the phases in this order, and phase 1 is ready after Lesson 18.'),
+      h('p', { class: 'muted' }, 'Your plan is saved. You play the phases in this order, starting with phase 1 after Lesson 18.'),
       h('div', { class: 'row-btns' }, h('a', { class: 'btn primary', href: '#/campaign' }, 'Back to campaign'), h('button', { class: 'btn', onclick: () => { apply(res); planningTable({ ...kit, S: res.state }, s); } }, 'Plan it again')));
     apply(res);
   }

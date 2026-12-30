@@ -1,9 +1,9 @@
 """The campaign phases that follow the planning table. Each one is powered by a program the cadet writes.
 
 A phase has one game for each domain. The cadet plays the one that leads the phase in
-their current plan. The rules of the games are in web/js/phase1.js.
+their current plan. The rules of the games are in web/js/phase1.js and phase2.js.
 """
-from .kit import F, OPENS, READS, T, make, use
+from .kit import F, OPENS, READS, T, make, trap, use
 
 INTEL = make(
     "phase-1-code", "Read the intel file", "18.4",
@@ -52,9 +52,71 @@ INTEL = make(
              absent=["Fish Market", "guarded", "1100"], label="Report 0 of another file", tag="split_field")])
 
 
-def _game(domain, title, does, blurb, goals, guard, won):
-    """guard: what a guarded site means in this game. won: what a finished phase gives the campaign."""
-    return {"id": "phase-1-" + domain, "kind": "phase", "title": title, "does": does, "blurb": blurb, "goals": goals, "guard": guard, "won": won}
+THREATS = make(
+    "phase-2-code", "Rank the threats", "19.3",
+    story="Your sensors wrote one line for each enemy system, with a threat level from 1 to 9. Your team can only act first if it knows which ones are strong.",
+    teach="A file's lines come back as a list, so a for loop can visit each one. Set a counter to 0 once, before the loop. A counter that is set inside the loop starts over on every trip.",
+    example='''
+        lines = ["Ann,91", "Raj,78", "Mia,95"]
+        high = 0
+        for line in lines:
+            parts = line.split(",")
+            if int(parts[1]) >= 90:
+                print(parts[0])
+                high += 1
+        print("High scores:", high)     # 2''',
+    task=["Read a limit. A threat is strong when its level is the limit or higher.",
+          "Open threats.txt, read its lines into a list, and close the file.",
+          "Loop over the lines. Each one holds a name and a level.",
+          "Print the name of every strong threat, one on each line.",
+          "After the loop, print how many are strong."],
+    guided='''
+        limit = int(input("Limit: "))
+
+        source = open("threats.txt", "r")
+        lines = source.readlines()
+        source.close()
+
+        for line in lines:
+            strong = 0
+            parts = line.split(",")
+            if int(parts[1]) >= limit:
+                print(parts[0])
+                strong += 1
+
+        print("Strong:", strong)
+        ''',
+    light='limit = int(input("Limit: "))\n\n# Read threats.txt, print each strong threat, then print how many there are\n',
+    solution='''
+        limit = int(input("Limit: "))
+
+        source = open("threats.txt", "r")
+        lines = source.readlines()
+        source.close()
+
+        strong = 0
+        for line in lines:
+            parts = line.split(",")
+            if int(parts[1]) >= limit:
+                print(parts[0])
+                strong += 1
+
+        print("Strong:", strong)''',
+    hints=["Run it. The names are right. Is the count?",
+           "Look at strong in Memory after the program finishes. How high does it get?",
+           "Every line inside the loop runs once for each threat. Which line should run only once?",
+           "Move strong = 0 above the for loop, and line it up with the word for."],
+    requires=[READS, OPENS, use("for", "Uses a for loop", "Visit every line with a for loop."),
+              use("if", "Uses if inside the loop", "Use if to pick out the strong threats.", "loop_filter")],
+    tests=[T([7], [2], ["Gate Radar", "Hill Launcher"], files=F("threats.txt", "Gate Radar,7", "Old Truck,3", "Hill Launcher,9", "Pond Mast,2"),
+             absent=["Old Truck", "Pond Mast"], label="Limit 7", tag="loop_filter", traps=[trap(0, "accumulator_reset", "strong went back to 0 on every trip. Set it once, before the loop.")]),
+           T([5], [3], ["Red Boat", "Tower", "Night Van"], files=F("threats.txt", "Red Boat,5", "Tower,8", "Blue Kite,4", "Night Van,6"),
+             absent=["Blue Kite"], label="Limit 5 with another file", tag="loop_filter", traps=[trap(1, "accumulator_reset", "strong went back to 0 on every trip. Set it once, before the loop.")])])
+
+
+def _game(n, domain, title, does, blurb, goals, guard, won):
+    """guard: what a guarded site or a strong threat means in this game. won: what a finished phase gives the campaign."""
+    return {"id": "phase-%d-%s" % (n, domain), "kind": "phase", "title": title, "does": does, "blurb": blurb, "goals": goals, "guard": guard, "won": won}
 
 
 # Eight sites for each scenario, and the three that are guarded under each enemy response.
@@ -64,22 +126,47 @@ SITES = {
     "plan-crisis": {"names": ["Mill Road", "City Stadium", "City Clinic", "Water Tower", "Grain Store", "School Hill", "Bus Depot", "River Gate"], "guarded": [[2, 4, 7], [1, 5, 6]]},
 }
 
+# The eight threats in each Phase 2 game. The ones that are strong are the guarded numbers in SITES.
+LIMIT = 7
+NAMES = {
+    "air": ["Adder", "Buzzard", "Cobra", "Dagger", "Fang", "Jackal", "Mako", "Talon"],
+    "space": ["Tall Mast", "Red Dish", "Hill Van", "Dock Array", "Quarry Dish", "Roof Mast", "Field Van", "Harbor Dish"],
+    "cyber": ["North Radar", "Ridge Radar", "Coast Radar", "Valley Radar", "River Radar", "Harbor Radar", "Summit Radar", "East Radar"],
+}
+
 PHASES = [{
     "n": 1, "lesson": 18, "challenge": INTEL, "sites": SITES,
     "does": "Your program reads the intel file and tells you which sites are clear and which are guarded.",
     "games": {
-        "air": _game("air", "Airlift", "Fly supplies to the clear sites, then land.",
+        "air": _game(1, "air", "Airlift", "Fly supplies to the clear sites, then land.",
                      "Fly a loaded airlifter over eight sites. Parachute supplies to the clear ones, stay out of the gunfire, and land on the runway at the end.",
                      ["Drop supplies on at least 3 of the 5 clear sites.", "Don't drop on guarded sites. The enemy keeps those supplies.", "Stay below the radar line, above the hills, and out of the red circles.", "Touch down gently on the runway."],
                      "Guns fire at you near these sites.", "Supplies are in place, and your route in is open."),
-        "space": _game("space", "Coverage", "Place satellites so every site is covered.",
+        "space": _game(1, "space", "Coverage", "Place satellites so every site is covered.",
                        "Fly a launch vehicle around the planet and release satellites. Each one climbs to the high ring and watches the sites below it.",
                        ["Cover at least 6 of the 8 sites before the launch window closes.", "Each satellite keeps moving as it climbs, so release it early.", "Time each release so the satellite slips between the debris.", "Dodge debris and the missiles that guarded sites fire."],
                        "Jammers here mean the site needs two satellites, and it fires missiles.", "Your forces can see and talk across the whole area."),
-        "cyber": _game("cyber", "Quiet map", "Map the enemy network without being seen.",
+        "cyber": _game(1, "cyber", "Quiet map", "Map the enemy network without being seen.",
                        "Slip a probe through the enemy network. Hold still beside each node to map it, stay out of sight, and get back to the gateway.",
                        ["Map at least 6 of the 8 nodes, then return to the gateway.", "Stay out of the sensors' light. The alarm fills while they can see you.", "Use walls to break their line of sight.", "Finish before the time runs out."],
                        "A turning sensor watches each of these nodes.", "You know how the enemy network fits together, and they don't know you were there."),
+    },
+}, {
+    "n": 2, "lesson": 19, "challenge": THREATS, "sites": SITES, "names": NAMES, "limit": LIMIT,
+    "does": "Your program reads the threat file and names the strong threats. Those names are marked in the game.",
+    "games": {
+        "air": _game(2, "air", "Clear skies", "Win control of the air.",
+                     "Eight enemy pilots are on their way in. Shoot them down before they slip past you.",
+                     ["Shoot down at least 6 of the 8.", "Hold fire to let the gun cool. It jams when it overheats.", "A nose flash means that pilot is about to shoot.", "Each pilot makes a dive at you before leaving. Get out of the way, or stop them first."],
+                     "These pilots take twice as many hits and fire three shots at a time.", "You control the air. The enemy has to react to you now."),
+        "space": _game(2, "space", "Clear signal", "Protect a satellite from jamming.",
+                       "Eight jammers surround your satellite's link. Turn the shield to block each pulse, and push just before it hits to send it back.",
+                       ["Silence at least 6 of the 8 jammers before the pass ends.", "A blocked pulse does nothing. A pushed pulse flies back and hits its jammer.", "Let the green messages through. They are from your own forces.", "The satellite can't take many hits."],
+                       "These jammers need two hits, and their pulses fly faster.", "Your satellites are safe, and every message gets through."),
+        "cyber": _game(2, "cyber", "Cut the links", "Unplug the enemy's air defense radars.",
+                       "Eight radars send what they see to one command post. Slip your probe past the guard traffic and unplug them one at a time.",
+                       ["Cut at least 6 of the 8 links before the time runs out.", "Every guard packet you touch costs a life.", "The gap between two columns of traffic is safe. Stop there and look.", "Any order works, so start with the lane that looks open."],
+                       "These links have a lock that opens and shuts. Wait for it beside the last column.", "The radars can't share what they see, so the enemy fights blind."),
     },
 }]
 
@@ -88,3 +175,9 @@ def intel_file(scenario, response):
     """The lines of intel.txt for one run. The same rule is in web/js/phase1.js."""
     s = SITES[scenario]
     return ["%s,%s,%02d%02d" % (n, "guarded" if i in s["guarded"][response] else "clear", 5 + i, (i * 17) % 60) for i, n in enumerate(s["names"])]
+
+
+def threat_file(domain, scenario, response):
+    """The lines of threats.txt for one run. The same rule is in web/js/phase2.js."""
+    strong = SITES[scenario]["guarded"][response]
+    return ["%s,%d" % (n, LIMIT + i % 3 if i in strong else 2 + (i * 3 + response) % 5) for i, n in enumerate(NAMES[domain])]

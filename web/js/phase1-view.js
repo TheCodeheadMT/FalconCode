@@ -1,19 +1,19 @@
-// Draws the three Phase 1 games and reads the keyboard, mouse and touch. The rules are in phase1.js.
-import { h, sound } from './ui.js';
-import { Sparks, arena, calm } from './games.js';
-import { bindings, hint } from './controls.js';
+// Draws the three Phase 1 games. The rules are in phase1.js.
+import { calm } from './games.js';
+import { hint } from './controls.js';
+import { BLUE, GOLD, GOOD, RED, TAU, dot, paint, pic, pill } from './phase-shell.js';
 import { Scenery } from './scenery.js';
 import { noise } from './plan-map.js';
 import { ARC, BLAST, CELL, CLOSE, COLS, FAR, FUSE, GAMES, NEAR, PLANET, RADAR, READY, RING, ROWS, SCAN, SOFT, ZONE } from './phase1.js';
 
-const HEAD = '"Barlow Condensed"', GOLD = '#ffc72c', RED = '#ff8f7f', GOOD = '#6fe3b4', BLUE = '#8fc1ff', TAU = Math.PI * 2;
+const HEAD = '"Barlow Condensed"';
 /** The name of each control in each game. */
-export const KEYS = {
+const KEYS = {
   air: { left: 'Slow down', right: 'Speed up', up: 'Climb', down: 'Descend', jump: 'Drop supplies', pause: 'Pause' },
   space: { left: 'Turn back', right: 'Speed ahead', up: 'Higher orbit', down: 'Lower orbit', jump: 'Release a satellite', pause: 'Pause' },
   cyber: { left: 'Move left', right: 'Move right', up: 'Move up', down: 'Move down', jump: 'Hold to map a node', pause: 'Pause' },
 };
-export const MOUSE = { air: 'The aircraft follows the mouse, and a click drops supplies.', space: 'The launch vehicle follows the mouse, and a click releases a satellite.', cyber: 'The probe follows the mouse. Hold the mouse button to map a node.' };
+const MOUSE = { air: 'The aircraft follows the mouse, and a click drops supplies.', space: 'The launch vehicle follows the mouse, and a click releases a satellite.', cyber: 'The probe follows the mouse. Hold the mouse button to map a node.' };
 const TOUCH = { air: 'Drop', space: 'Release', cyber: 'Hold to map' };
 const HURT = { gun: 'Hit by gunfire.', ground: 'You clipped the ground.', hard: 'That landing was too hard. Come around again.', past: 'You flew past the runway. Come around again.', end: 'You ran off the runway. Come around again.', junk: 'Debris hit you.', missile: 'A missile hit you.', seen: 'They saw you. The probe is back at its last safe place.' };
 const NEWS = {
@@ -21,11 +21,6 @@ const NEWS = {
   space: { land: 'Satellite in place.', good: 'Site covered.', miss: 'Debris destroyed the satellite.', warn: 'Missile warning. Change your path.' },
   cyber: { good: 'Node mapped.', warn: 'They can see you. Get behind a wall.', enough: 'You can return to the gateway now, or map the rest first.' },
 };
-
-const pill = (g, text, x, y, back, ink, size = 16) => { g.font = `700 ${size}px ${HEAD}`; const w = g.measureText(text).width + 14; g.fillStyle = back; g.beginPath(); g.roundRect(x - w / 2, y - size, w, size + 7, 4); g.fill(); g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(text, x, y + 1); };
-const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); };
-const pic = (g, p, x, y, wide) => { const w = wide, t = (wide * p.h) / p.w; g.drawImage(p.img, x - w / 2, y - t / 2, w, t); };
-const paint = (w, t, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = t; draw(c.getContext('2d'), c); return c; };
 
 // ---------- Airlift ----------
 function airView(w, art, tags, look) {
@@ -131,49 +126,18 @@ function cyberView(w, _art, tags, look) {
   };
 }
 
-const VIEWS = { air: airView, space: spaceView, cyber: cyberView }, WORDS = { air: ['Sites supplied', 'supplied'], space: ['Sites covered', 'covered'], cyber: ['Nodes mapped', 'mapped'] };
-const ENDS = { won: 'Phase objective complete.', short: 'Not enough sites.', lives: 'Out of lives.', time: 'Out of time.' };
+const WHY = {
+  air: { short: 'You landed, but too few sites got their supplies.', lives: 'You lost the last aircraft.' },
+  space: { short: 'Too few sites are covered.', lives: 'You lost the last launch vehicle.' },
+  cyber: { time: 'The enemy traced the connection before you got out.', lives: 'The enemy found the probe too many times.' },
+};
+const TIPS = {
+  air: 'Stay just above the hills between sites. When a red circle appears, climb or descend out of it.',
+  space: 'Start with a spot where one satellite covers two sites. Guarded sites need two satellites, so aim between a guarded site and a clear one.',
+  cyber: 'Watch each patrol walk its route once before you move. Progress on a node is kept, so you can map it in two short visits.',
+};
 
-/** Start a game. tags: the name and status of each site, as the cadet's program printed them. */
-export function phaseGame({ domain, setup, tags, art, look, relaxed, done }) {
-  const world = new GAMES[domain](setup), V = VIEWS[domain](world, art, tags, look), sparks = new Sparks(), map = bindings(), held = new Set(), pointer = { on: false, x: 0, y: 0, act: false };
-  let bank = 0, paused = false, ended = false, stopped = false, press = false, glow = 0, clock = 0, box = [1, 1, 1], news = 0;
-  const act = [...map.jump, ...map.fire], cells = {}, hud = h('dl', { class: 'hud' }), set = (name, v) => { if (!cells[name]) hud.append(h('div', {}, h('dt', {}, name), (cells[name] = h('dd', {})))); if (cells[name].textContent !== String(v)) cells[name].textContent = v; };
-  const tip = h('p', { class: 'tip', role: 'status' }), menu = h('div', { class: 'paused', hidden: true }), say = (t) => { if (tip.textContent !== t) tip.textContent = t; };
-  const rows = tags.map((q) => { const state = h('small', {}, q.status); return { state, li: h('li', { class: 'is-' + q.status }, h('span', {}, q.name), state) }; }), list = h('ol', { class: 'sites', 'aria-label': 'Sites, from your intel program' }, rows.map((r) => r.li));
-
-  const pause = (on) => {
-    if (ended || paused === on) return; paused = on; held.clear(); pointer.act = false; menu.hidden = !on;
-    if (on) { menu.replaceChildren(h('div', { role: 'dialog', 'aria-label': 'Paused' }, h('h2', {}, 'Paused'), h('div', { class: 'row-btns' }, h('button', { class: 'btn primary', onclick: () => pause(false) }, 'Resume'), h('a', { class: 'btn', href: '#/campaign' }, 'Leave game')))); menu.querySelector('.primary').focus(); } else view.box.focus();
-  };
-  const down = (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return; if (map.pause.includes(e.code)) { e.preventDefault(); if (!e.repeat) pause(!paused); return; }
-    const move = ['left', 'right', 'up', 'down'].some((q) => map[q].includes(e.code)); if (paused || (!move && !act.includes(e.code)) || (e.target.closest?.('a,button') && e.code === 'Space')) return;
-    e.preventDefault(); held.add(e.code); if (move) pointer.on = false; else if (!e.repeat) press = true;
-  };
-  const release = (e) => held.delete(e.code), blur = () => pause(true), is = (id) => map[id].some((c) => held.has(c));
-  function advance(dt) {
-    bank += Math.min(0.1, dt) * (relaxed ? 0.65 : 1); const [W, hgt, k] = box;
-    while (bank >= 1 / 60) { bank -= 1 / 60; world.step({ left: is('left'), right: is('right'), up: is('up'), down: is('down'), act: press || pointer.act || act.some((c) => held.has(c)), point: pointer.on ? V.world(pointer.x, pointer.y, W, hgt, k) : null }); press = false; for (const e of world.events.splice(0)) react(e); }
-    if (world.over && !ended) { ended = true; say(ENDS[world.over]); setTimeout(() => { if (!stopped) done({ stars: world.stars(), why: world.over, done: world.done, need: world.need, goal: world.goal, lost: world.lost, waste: world.waste || 0 }); }, 1500); }
-  }
-  function react(e) {
-    const text = e.name === 'hurt' ? HURT[e.why] : NEWS[domain][e.name], c = { hurt: '#ff6a5c', good: GOOD, boom: '#ffb14d', miss: '#dfe6ee', taken: '#ff6a5c' }[e.name]; if (c) sparks.add(...V.spot(e), c, 20); if (e.name === 'hurt') glow = 1; if (text) { say(text); news = 2.4; }
-    const s = { drop: 'shot', good: 'win', hurt: 'miss', taken: 'miss', boom: 'boom', warn: 'warn', radar: 'warn', land: 'hit', touch: 'hit', enough: 'buy', miss: 'tap' }[e.name]; if (s) sound.play(s);
-  }
-  function draw(g, W, hgt, dt) {
-    const k = V.size(W, hgt); box = [W, hgt, k]; if (!paused) { advance(dt); clock += dt; }
-    V.draw(g, W, hgt, k, clock); V.after(g, k, hgt, sparks, dt);
-    if (glow > 0) { glow = Math.max(0, glow - dt * 2); g.strokeStyle = `rgba(255,80,70,${glow * 0.75})`; g.lineWidth = 26; g.strokeRect(0, 0, W, hgt); }
-    set('Lives', world.lives); set(WORDS[domain][0], `${world.done} of ${world.goal}`); for (const [name, v] of V.cells()) set(name, v);
-    world.sites.forEach((s, i) => { const t = s.done ? WORDS[domain][1] : s.taken ? 'crate lost' : tags[i].status; if (rows[i].state.textContent !== t) { rows[i].state.textContent = t; rows[i].li.classList.toggle('done', s.done); } });
-    news -= dt; if (!ended && news <= 0) say(V.tip());
-  }
-  const view = arena(draw); view.box.tabIndex = 0; view.box.setAttribute('role', 'application'); view.box.setAttribute('aria-label', 'Campaign game. Uses the keyboard, a mouse or touch.');
-  const place = (e) => { const r = view.box.getBoundingClientRect(); pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top; pointer.on = true; }, lift = () => { pointer.act = false; };
-  const button = h('button', { class: 'btn primary act', type: 'button', onpointerdown: (e) => { e.preventDefault(); e.stopPropagation(); pointer.act = true; press = true; } }, TOUCH[domain]);
-  view.box.append(menu); view.box.addEventListener('pointermove', (e) => { if (!e.target.closest('.paused')) place(e); });
-  view.box.addEventListener('pointerdown', (e) => { if (e.target.closest('.paused')) return; place(e); if (e.pointerType !== 'touch' && e.button === 0) { pointer.act = true; press = true; } view.box.focus({ preventScroll: true }); }); view.box.addEventListener('contextmenu', (e) => e.preventDefault());
-  addEventListener('pointerup', lift); addEventListener('pointercancel', lift); addEventListener('keydown', down); addEventListener('keyup', release); addEventListener('blur', blur); setTimeout(() => view.box.focus({ preventScroll: true }), 50);
-  return { world, pause, advance, el: h('div', { class: 'level phase ' + domain }, hud, h('div', { class: 'phase-top' }, view.box, button, h('aside', {}, h('h2', {}, 'Your intel'), list)), tip), stop: () => { stopped = true; view.stop(); removeEventListener('pointerup', lift); removeEventListener('pointercancel', lift); removeEventListener('keydown', down); removeEventListener('keyup', release); removeEventListener('blur', blur); } };
-}
+export const pack = {
+  games: GAMES, views: { air: airView, space: spaceView, cyber: cyberView }, keys: KEYS, mouse: MOUSE, touch: TOUCH, hurt: HURT, news: NEWS, why: WHY, tips: TIPS, list: 'Your intel',
+  words: { air: ['Sites supplied', 'supplied'], space: ['Sites covered', 'covered'], cyber: ['Nodes mapped', 'mapped'] }, unit: { air: 'Sites', space: 'Sites', cyber: 'Nodes' }, waste: 'Crates dropped on guarded sites',
+};
