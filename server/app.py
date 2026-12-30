@@ -373,6 +373,9 @@ def award(con, uid, item=None):
         "joint-initiative": all(done(g) for g, (n, _) in PHASE_OF.items() if n == 2),
         "decisive": any(done(g) for g, (n, _) in PHASE_OF.items() if n == 3),
         "joint-decision": all(done(g) for g, (n, _) in PHASE_OF.items() if n == 3),
+        "handover": any(done(g) for g, (n, _) in PHASE_OF.items() if n == 4),
+        "joint-handover": all(done(g) for g, (n, _) in PHASE_OF.items() if n == 4),
+        "operation-complete": bool(p := current_plan(con, uid)) and len(p["results"]) == len(PHASES) and all(p["results"]),
         "constellation": sum(prog[g]["stars"] for g in GAMES if g in prog) >= 15,
         "fully-equipped": any(owned >= {i["id"] for i in R.SHOP if i["group"] == k} for k in MISSIONS),
         "campaign": any(all(block_done(prog, k, n) for n in BUILT) for k in MISSIONS),
@@ -463,7 +466,7 @@ def score_stars(con, uid, item, stars):
 def save_phase(con, uid, n, domain, stars):
     """Record a phase result in the current plan. Even a failed phase counts, and the next one can start."""
     p = current_plan(con, uid)
-    if not p or p["order"][n - 1] != domain or len(p["results"]) < n - 1:
+    if not p or [*p["order"], PLANS[p["scenario"]][2]["phase4"]][n - 1] != domain or len(p["results"]) < n - 1:
         if is_instructor(con, uid):
             return                          # instructors can play any phase game without a plan
         raise HTTPException(409, "Another part of your plan comes first.")

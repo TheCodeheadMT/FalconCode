@@ -2,7 +2,7 @@
 import { h, sound } from './ui.js';
 import { python } from './python.js';
 import { sprites } from './sprites.js';
-import { DOMAINS, SLIP, Wargame, lead, outcome, shuffle, starsFor } from './planner.js';
+import { DOMAINS, SLIP, Wargame, lead, leads, outcome, shuffle, starsFor } from './planner.js';
 import { planMap } from './plan-map.js';
 
 const NAME = { air: 'Air', space: 'Space', cyber: 'Cyber' }, STEPS = ['Start', 'Analyze', 'Build plans', 'Wargame', 'Compare', 'Approve', 'Orders'];
@@ -13,8 +13,8 @@ const listOf = (a) => `[${a.join(', ')}]`;
 export function planningPage({ S, X, api, act, apply, go, show, topbar, theme, stage, passed, planOpen, phaseOpen, dockShift }) {
   const P = X.planning, open = planOpen(), codes = P.challenges, teacher = S.role === 'instructor', skipped = (id) => !!S.progress[id]?.skipped, ready = open && codes.every((c) => passed(c.id)), next = codes.find((c) => !passed(c.id)), now = S.plan && P.scenarios.find((s) => s.id === S.plan.scenario);
   // The one next step, if a phase is waiting
-  const wait = ready && now && X.phases.find((p) => phaseOpen(p) && !S.plan.results[p.n - 1]), phase = wait && (passed(wait.challenge.id) ? ['#/game/' + wait.games[S.plan.order[wait.n - 1]].id, `Play phase ${wait.n}`] : ['#/code/' + wait.challenge.id, `Write the code: ${wait.challenge.title}`]);
-  const others = S.other_plans, opOf = (s) => s.op.replace('Operation ', ''), played = (plan) => { const n = plan.results.filter((r) => r > 0).length; return n ? `${n} of ${X.phases.length} phases done` : 'No phases done yet'; };
+  const wait = ready && now && X.phases.find((p) => phaseOpen(p) && !S.plan.results[p.n - 1]), phase = wait && (passed(wait.challenge.id) ? ['#/game/' + wait.games[leads(X, S.plan)[wait.n - 1]].id, `Play phase ${wait.n}`] : ['#/code/' + wait.challenge.id, `Write the code: ${wait.challenge.title}`]);
+  const others = S.other_plans, opOf = (s) => s.op.replace('Operation ', ''), played = (plan) => { const n = plan.results.filter((r) => r > 0).length; return n === X.phases.length ? `Operation complete, ${plan.results.reduce((a, b) => a + b, 0)} of ${n * 3} stars` : n ? `${n} of ${X.phases.length} phases done` : 'No phases done yet'; };
   // Every finished plan stays, with its phase results. One of them is active, and the phases below follow it.
   const swap = (s) => act(async () => { apply(await api('plan/switch', { item: s.id })); go('#/campaign'); document.querySelector('.active-plan')?.focus({ preventScroll: true }); });
   const scenario = (s, i) => {
@@ -31,10 +31,10 @@ export function planningPage({ S, X, api, act, apply, go, show, topbar, theme, s
       h('ol', { class: 'steps' }, P.scenarios.map(scenario))),
     now && h('section', { class: 'group' }, h('h2', {}, 'Active plan'), h('p', {}, `${now.op}, ${now.title.toLowerCase()}`), h('ol', { class: 'leads' }, [...S.plan.order, now.phase4].map((d, i) => h('li', {}, `Phase ${i + 1}: ${P.phases[i].name}. `, chip(d), ' leads.'))), h('p', { class: 'muted' }, 'You play the phases in this order.')),
     ready && X.phases.map((p) => {
-      const can = phaseOpen(p), coded = passed(p.challenge.id), g = now && p.games[S.plan.order[p.n - 1]], got = S.plan?.results[p.n - 1], fit = can && coded && g && S.plan.results.length >= p.n - 1;
+      const can = phaseOpen(p), coded = passed(p.challenge.id), g = now && p.games[leads(X, S.plan)[p.n - 1]], got = S.plan?.results[p.n - 1], fit = can && coded && g && S.plan.results.length >= p.n - 1;
       return h('section', { class: 'group' }, h('h2', {}, `Phase ${p.n}: ${P.phases[p.n - 1].name}`), h('p', { class: 'muted' }, !can ? `Opens when you finish Lesson ${p.lesson} in any mission.` : now || teacher ? P.phases[p.n - 1].goal : 'Approve a plan first. Your plan decides which game you play.'),
         h('ol', { class: 'steps' }, row(1, `Write the code: ${p.challenge.title}`, '#/code/' + p.challenge.id, can, coded), teacher ? Object.entries(p.games).map(([d, q], i) => row(i + 2, `Play ${q.title} (${NAME[d]})`, '#/game/' + q.id, true, true, starsOf(S.progress[q.id].stars))) : row(2, g ? `Play ${g.title}` : 'Play the phase', g && '#/game/' + g.id, fit, got > 0, got > 0 ? starsOf(got) : got === 0 && h('small', {}, 'Not done yet'))));
-    }), ready && h('p', { class: 'muted' }, 'Phase 4 is still being built.'),
+    }),
     open && next && h('a', { class: 'btn primary', href: '#/code/' + next.id }, `Write the code: ${next.title}`), phase && h('a', { class: 'btn primary', href: phase[0] }, phase[1])));
 }
 

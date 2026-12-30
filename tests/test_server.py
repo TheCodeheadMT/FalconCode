@@ -311,6 +311,24 @@ def test_phase_3_and_switching_plans(world):
     assert c.get("/api/me").json()["other_plans"] == s["other_plans"]
 
 
+def test_phase_4_follows_the_scenario(world):
+    from server.content.campaign import PLANNING, PHASES
+    c = sign_in(world); tutorial(c)
+    play = lambda n, d, stars=2: c.post("/api/game", json={"item": "phase-%d-%s" % (n, d), "stars": stars})
+    for n in BUILT:
+        for item in BLOCKS["air", n][:-1]: launch(c, item)
+        c.post("/api/game", json={"item": BLOCKS["air", n][-1], "stars": 1})
+    for x in PLANNING["challenges"] + [p["challenge"] for p in PHASES]: assert launch(c, x["id"]).status_code == 200
+    c.post("/api/plan", json={"scenario": "plan-gray", "order": ["air", "space", "cyber"], "response": 0, "risks": [1, 2, 3], "stars": 1})
+    play(1, "air"); play(2, "space")
+    assert play(4, "cyber").status_code == 409                                              # phase 3 comes first
+    play(3, "cyber", 0)
+    assert play(4, "air").status_code == 409 == play(4, "space").status_code                # the scenario needs cyber last
+    r = play(4, "cyber", 3).json()
+    assert r["state"]["plan"]["results"] == [2, 2, 0, 3] and r["achievements"] == ["handover"]
+    assert set(play(3, "cyber").json()["achievements"]) == {"decisive", "operation-complete"}
+
+
 def test_callsigns_must_be_fit_for_class(world):
     import codecs
     from server import db

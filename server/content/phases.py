@@ -1,9 +1,9 @@
 """The campaign phases that follow the planning table. Each one is powered by a program the cadet writes.
 
 A phase has one game for each domain. The cadet plays the one that leads the phase in
-their current plan. The rules of the games are in web/js/phase1.js, phase2.js and phase3.js.
+their current plan. The rules of the games are in web/js/phase1.js to phase4.js.
 """
-from .kit import F, OPENS, READS, T, make, trap, use
+from .kit import F, OPENS, READS, T, call, make, trap, use
 
 INTEL = make(
     "phase-1-code", "Read the intel file", "18.4",
@@ -171,8 +171,90 @@ MESSAGES = make(
              absent=["Motor Pool", "Guard Post"], label="Code word raven in another file", tag="line_break")])
 
 
+REPORTS = make(
+    "phase-4-code", "Find who needs help first", "21.3",
+    story="The fighting is over. Reports from eight places show how many people are waiting for help and how many have been helped. Some places are far behind, and they can't wait.",
+    teach="return ends a function right away, even in the middle of a loop. To look at every row, collect the answers in a list and return it once, after the loop.",
+    example='''
+        def passing(scores):
+            names = []
+            for row in scores:
+                if row[1] >= 70:
+                    names.append(row[0])
+            return names
+
+        print(passing([["Ann", 91], ["Raj", 64], ["Mia", 85]]))   # ['Ann', 'Mia']''',
+    task=["Read a limit, then build a 2D list from reports.txt. Each line holds a place, the people waiting and the people helped.",
+          "Define urgent with two parameters, rows and limit. A place is urgent when waiting minus helped is the limit or higher.",
+          "Return a list of the names of every urgent place.",
+          "Print each urgent name on its own line, then print how many there are."],
+    guided='''
+        def urgent(rows, limit):
+            names = []
+            for row in rows:
+                if row[1] - row[2] >= limit:
+                    names.append(row[0])
+                return names
+
+        limit = int(input("Limit: "))
+
+        source = open("reports.txt", "r")
+        lines = source.readlines()
+        source.close()
+
+        rows = []
+        for line in lines:
+            parts = line.split(",")
+            rows.append([parts[0], int(parts[1]), int(parts[2])])
+
+        found = urgent(rows, limit)
+        for name in found:
+            print(name)
+        print("Urgent:", len(found))
+        ''',
+    light='''
+        # Define urgent(rows, limit) here
+
+        limit = int(input("Limit: "))
+
+        # Build rows from reports.txt, then print each urgent place and how many there are
+        ''',
+    solution='''
+        def urgent(rows, limit):
+            names = []
+            for row in rows:
+                if row[1] - row[2] >= limit:
+                    names.append(row[0])
+            return names
+
+        limit = int(input("Limit: "))
+
+        source = open("reports.txt", "r")
+        lines = source.readlines()
+        source.close()
+
+        rows = []
+        for line in lines:
+            parts = line.split(",")
+            rows.append([parts[0], int(parts[1]), int(parts[2])])
+
+        found = urgent(rows, limit)
+        for name in found:
+            print(name)
+        print("Urgent:", len(found))''',
+    hints=["Run it. rows holds every report. How many of them did urgent() look at?",
+           "Find the return line. Which block is it in?",
+           "return runs at the end of the first trip, so the loop never reaches the second row.",
+           "Line up return names with the word for, so it runs after the loop."],
+    requires=[READS, OPENS, use("def", "Defines a function", "Put the search inside a function, using def.", "no_function"), use("for", "Uses a for loop", "Look at every row with a for loop.")],
+    tests=[T([50], [2], ["West Camp", "Hill School"], files=F("reports.txt", "Old Market,70,45", "West Camp,90,12", "Hill School,64,8", "Bus Station,82,60"),
+             calls=[call("urgent", [[["A", 30, 5], ["B", 9, 9], ["C", 40, 1]], 20], ["A", "C"])], absent=["Old Market", "Bus Station"], label="Limit 50", tag="early_return"),
+           T([20], [2], ["Port Clinic", "Farm Road"], files=F("reports.txt", "Port Clinic,35,10", "Library,28,20", "Farm Road,41,21"),
+             absent=["Library"], label="Limit 20 with another file", tag="early_return")])
+
+
 def _game(n, domain, title, does, blurb, goals, guard, won):
-    """guard: what a guarded site, a strong threat or a target on alert means in this game. won: what a finished phase gives the campaign."""
+    """guard: what a guarded site, a strong threat, a target on alert or an urgent place means in this game. won: what a finished phase gives the campaign."""
     return {"id": "phase-%d-%s" % (n, domain), "kind": "phase", "title": title, "does": does, "blurb": blurb, "goals": goals, "guard": guard, "won": won}
 
 
@@ -197,6 +279,14 @@ TARGETS = {
     "air": ["Fuel Depot", "Radar Hall", "Rail Yard", "Radio Mast", "Tank Shed", "Rocket Store", "Repair Shop", "Command Post"],
     "space": ["Launch Pad", "Boat Shed", "Missile Truck", "Drone Hangar", "Signal Tower", "Ammo Bunker", "Power Station", "Control Room"],
     "cyber": ["Mail Server", "Map Server", "Radio Server", "Login Server", "Orders Server", "Drone Server", "Backup Server", "Main Server"],
+}
+
+# The eight places in each Phase 4 game. The urgent ones are the guarded numbers in SITES.
+BEHIND = 50
+PLACES = {
+    "air": ["Mill Village", "Red Barn", "Lake Camp", "Old School", "Pine Farm", "River Dock", "Chapel Hill", "Stone Bridge"],
+    "space": ["Phone Link", "Map Beacon", "Radio Link", "Weather Eye", "Rescue Link", "Ship Beacon", "Data Link", "Time Beacon"],
+    "cyber": ["Hospital", "Power Grid", "Water Plant", "Phone Net", "Fire Station", "Food Store", "Traffic Net", "City Bank"],
 }
 
 PHASES = [{
@@ -250,6 +340,23 @@ PHASES = [{
                        ["Take at least 6 of the 8 servers before the time runs out.", "Where the packet lands on your relay sets its new direction.", "Press boost just as it lands. A boosted packet cuts through firewall blocks.", "Don't hit the green hospital server."],
                        "These servers need two hits, and they send traces down at your relay. Move out of the way.", "You are inside the command network. The enemy can't send orders."),
     },
+}, {
+    "n": 4, "lesson": 21, "challenge": REPORTS, "sites": SITES, "names": PLACES, "limit": BEHIND,
+    "does": "Your program reads the reports and names the places that need help first. Those names are marked in the game.",
+    "games": {
+        "air": _game(4, "air", "Airlift to safety", "Bring people home by helicopter.",
+                     "Fly a rescue helicopter to eight places, land gently, and bring people back to base. Armed groups still shoot along the way.",
+                     ["Bring back people from at least 6 of the 8 places.", "Land beside them and wait while they board. You can carry 3 groups at a time.", "Land at base to let them off and pick up more aid.", "Come down slowly, and only on flat ground."],
+                     "These people leave when their clock runs out. Drop aid on them to add 40 seconds.", "Everyone you could reach is safe, and aid is flowing."),
+        "space": _game(4, "space", "Bring the signal back", "Repair the satellites people depend on.",
+                       "Fly your satellite between eight broken ones and repair them. Nothing slows you down in space, so brake early.",
+                       ["Repair at least 6 of the 8 before the time runs out.", "Pick up parts at the depot in the middle. You can carry 2 at a time.", "Slow down beside a satellite and stay close until the ring fills.", "Keep clear of debris, and don't ram the satellites."],
+                       "Their batteries are running out. Repair them before their clock reaches zero.", "Phones, maps and rescue radios work again."),
+        "cyber": _game(4, "cyber", "Hold the line", "Defend a hospital and the power grid.",
+                       "Attacks are falling toward eight city services. Aim a defense pulse where they will be, and stop them before they land.",
+                       ["Keep at least 6 of the 8 services running until the time ends.", "A pulse takes a moment to open, so aim ahead of the attack.", "You have 4 charges, and they refill one at a time.", "Let the green repair messages through. Each one fixes a damaged service."],
+                       "These services are still recovering, so one hit takes them down. The others take two.", "The lights are on, and local teams have taken over the network."),
+    },
 }]
 
 
@@ -269,3 +376,12 @@ def message_file(domain, scenario, response):
     """The lines of messages.txt for one run. The same rule is in web/js/phase3.js."""
     alert = SITES[scenario]["guarded"][response]
     return ["%s,%s" % (n, WORDS[response] if i in alert else WORDS[2 + (i + response) % 3]) for i, n in enumerate(TARGETS[domain])]
+
+
+def report_file(domain, scenario, response):
+    """The lines of reports.txt for one run. The same rule is in web/js/phase4.js."""
+    urgent, rows = SITES[scenario]["guarded"][response], []
+    for i, n in enumerate(PLACES[domain]):
+        waiting = 60 + i * 5 if i in urgent else 40 + i * 6
+        rows.append("%s,%d,%d" % (n, waiting, (i * 3 + response) % 10 if i in urgent else waiting - 5 - (i * 7 + response * 3) % 30))
+    return rows

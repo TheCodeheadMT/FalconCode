@@ -2,7 +2,7 @@
 
 The milestone games are optional. They unlock as cadets finish lessons, and nothing in a mission depends on them.
 
-Status: **pre-deployment training, the planning table and Phases 1 to 3 are built.** Phase 4 and the scenario skins are not.
+Status: **pre-deployment training, the planning table and Phases 1 to 4 are built.** The scenario skins are not.
 
 ## How planning maps to the game
 
@@ -106,6 +106,28 @@ Earlier phases carry over:
 - Hitting a bus, a town or the hospital server rules out the third star.
 
 `tests/phase3-bot.mjs` plays the same 54 versions.
+
+## How Phase 4 works
+
+The scenario decides who leads Phase 4, not the cadet's order: Space for major combat, Cyber for gray-zone competition and Air for crisis response.
+
+The cadet's program reads a limit and `reports.txt`, and a function returns the names of the places below the limit. The bug to find is a `return` inside the loop, which stops after the first name. Those three urgent places are marked in the game. If the saved program prints anything unclear, the game uses the real answer.
+
+| Game | Goal | Urgent places | Ends when |
+|---|---|---|---|
+| Airlift to safety | Fly at least 6 of 8 groups to base, three at a time | Leave when their clock runs out. Dropped aid adds 40 seconds. | Every group is settled, 6 is out of reach, time runs out, or lives run out |
+| Bring the signal back | Carry parts to at least 6 of 8 satellites, and slow down to repair them | Have a battery that runs out | Every satellite is settled, 6 is out of reach, time runs out, or lives run out |
+| Hold the line | Keep at least 6 of 8 services running for 90 seconds, and let repair messages through | Go down after one hit instead of two | The shift ends, 6 is out of reach, or lives run out |
+
+Earlier phases carry over:
+
+- Phase 4 starts at a risk of 2. Each of the first three phases that isn't done adds 1.
+- If all three are done with at least 7 stars in total, the risk is 1.
+- If Space led Phase 1 and finished it, the cadet gets more time to react.
+
+The Phase 4 report ends with the final debrief: who led each phase, its stars, the total out of 12 and how the operation ended. The better ending needs all four phases and at least 8 stars.
+
+`tests/phase4-bot.mjs` plays 54 versions: every scenario and enemy response, at risks 1, 3 and 5.
 
 ## Unlocks
 

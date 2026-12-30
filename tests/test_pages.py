@@ -11,7 +11,7 @@ import pytest
 
 from server.content import rewards as R
 from server.content.campaign import BLOCKS, BUILT, CHALLENGES, ITEMS, MISSIONS, PHASE_GAMES, PHASES, PLANNING, PLANS, TRAINING, TUTORIAL
-from server.content.phases import LIMIT, NAMES, SITES, TARGETS, WORDS, intel_file, message_file, threat_file
+from server.content.phases import LIMIT, NAMES, PLACES, SITES, TARGETS, WORDS, intel_file, message_file, report_file, threat_file
 from server.content.planning import DOMAINS, SCENARIOS, outcome
 from server.pages import FLAG, build, demo_content
 from tests.test_server import sign_in, world  # noqa: F401
@@ -100,26 +100,31 @@ def messages():
     return [[TARGETS[d], SITES[s]["guarded"][n], WORDS, n, message_file(d, s, n)] for d in TARGETS for s in SITES for n in (0, 1)]
 
 
+def reports():
+    return [[PLACES[d], SITES[s]["guarded"][n], n, report_file(d, s, n)] for d in PLACES for s in SITES for n in (0, 1)]
+
+
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
 def test_demo_follows_the_server_rules(world, tmp_path):  # noqa: F811
     runs = []
-    for seed, email in enumerate(("a@x.test", "b@x.test")):
+    for seed, email in enumerate(("a@x.test", "b@x.test", "i@x.test")):
         c = sign_in(world, email, call="Viper%d" % seed)
         calls = []
         for path, body in moves(random.Random(seed)):
             r = c.post("/api/" + path, json=body)
             calls.append({"path": path, "body": body, "status": r.status_code, "want": r.json()})
-        runs.append({"start": {"callsign": "Viper%d" % seed, "section": "M1A", "opt_in": True}, "calls": calls})
+        runs.append({"start": {"callsign": "Viper%d" % seed, "section": "M1A", "opt_in": True}, "teacher": email[0] == "i", "calls": calls})
     content = demo_content()
     content["rules"]["section"] = "M1A"
     data = tmp_path / "runs.json"
-    data.write_text(json.dumps({"content": content, "runs": runs, "outcomes": outcomes(), "intel": intel(), "threats": threats(), "messages": messages()}))
+    data.write_text(json.dumps({"content": content, "runs": runs, "outcomes": outcomes(), "intel": intel(), "threats": threats(), "messages": messages(), "reports": reports()}))
     r = subprocess.run(["node", str(HERE / "parity.mjs"), str(data)], capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stderr[-3000:]
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
-@pytest.mark.parametrize("bot, only", [("phase-bot.mjs", ""), ("phase2-bot.mjs", ""), *(("phase3-bot.mjs", d) for d in DOMAINS)])
+@pytest.mark.parametrize("bot, only", [("phase-bot.mjs", ""), ("phase2-bot.mjs", ""), ("phase3-bot.mjs", "air"), ("phase3-bot.mjs", "cyber"),
+                                       *(("phase3-bot.mjs", "space-%d" % i) for i in range(len(SCENARIOS))), *(("phase4-bot.mjs", d) for d in DOMAINS)])
 def test_a_bot_can_win_every_version_of_a_phase(bot, only):
     guarded = [SITES[s["id"]]["guarded"] for s in SCENARIOS]
     r = subprocess.run(["node", str(HERE / bot), json.dumps(guarded), only], capture_output=True, text=True, timeout=240)

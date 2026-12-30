@@ -51,3 +51,5 @@ export class Wargame {
 
 /** One star for an approved plan, one for sound analysis, one for a sharp wargame. */
 export const starsFor = ({ misses, stopped }) => 1 + (misses <= 2) + (stopped >= 9);
+/** Who leads each of the four phases. The plan sets the first three, and the scenario sets the last. */
+export const leads = (X, plan) => [...plan.order, X.planning.scenarios.find((s) => s.id === plan.scenario).phase4];

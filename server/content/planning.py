@@ -140,6 +140,7 @@ def _place(id, name, kind, x, y):
 SCENARIOS = [
     {
         "id": "plan-defend", "title": "Defend an ally", "op": "Operation Steady Harbor", "seed": 3, "phase4": "space", "links": [["city", "bridge"], ["bridge", "enemy"]],
+        "ending": ["Talmere has its port back, and its own forces are taking over. Your team can go home.", "Talmere is safe for now, but its forces still need help to hold the port."],
         "order_text": "Vantor forces have landed on the north coast of Talmere, a small island ally. Stop the advance and help Talmere take back its port.",
         "arriving": "signals", "delayed": "tankers",
         "places": [_place("base", "Fort Alder", "base", 0.16, 0.8), _place("city", "Talmere City", "city", 0.44, 0.62), _place("bridge", "Ferrow Bridge", "city", 0.6, 0.45), _place("enemy", "North Port", "enemy", 0.76, 0.2)],
@@ -165,6 +166,7 @@ SCENARIOS = [
     },
     {
         "id": "plan-gray", "title": "Gray zone", "op": "Operation Clear Signal", "seed": 7, "phase4": "cyber", "links": [["base", "cable"]],
+        "ending": ["Ships are crossing the Ilmar Strait again, and nobody fired first. The host nation is in charge.", "Ships are returning to the strait, but the host nation still needs help to keep it open."],
         "order_text": "Unmarked boats are jamming ships and cutting cables in the Ilmar Strait. Nobody admits to it. Open the strait without starting a war.",
         "arriving": "signals", "delayed": "air defense",
         "places": [_place("base", "Cape Rowan", "base", 0.14, 0.66), _place("strait", "Ilmar Strait", "sea", 0.47, 0.5), _place("cable", "Cable Station", "city", 0.4, 0.86), _place("enemy", "Sable Island", "enemy", 0.8, 0.3)],
@@ -190,6 +192,7 @@ SCENARIOS = [
     },
     {
         "id": "plan-crisis", "title": "Crisis response", "op": "Operation Open Hand", "seed": 12, "phase4": "air", "links": [["base", "road"], ["road", "city"], ["road", "enemy"], ["enemy", "city"]],
+        "ending": ["People are safe, aid is arriving, and local leaders are running the relief work.", "Most people are safe, but local leaders still need help to run the relief work."],
         "order_text": "A storm flooded Port Asher and 3,000 civilians are stranded. An armed gang, the Red Reeds, controls the way in. Bring people out and aid in.",
         "arriving": "medics", "delayed": "tankers",
         "places": [_place("base", "Asher Airfield", "base", 0.2, 0.3), _place("road", "Mill Road", "city", 0.45, 0.42), _place("city", "Port Asher", "city", 0.68, 0.7), _place("enemy", "Reed Camp", "enemy", 0.8, 0.26)],

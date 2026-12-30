@@ -38,14 +38,14 @@ export function phaseGame({ pack, domain, setup, tags, art, look, relaxed, done 
   }
   function react(e) {
     const text = e.name === 'hurt' ? pack.hurt[e.why] : pack.news[domain][e.name], c = { hurt: '#ff6a5c', good: GOOD, chip: '#ffe1a0', bounce: GOOD, block: '#8fc1ff', waste: '#ff6a5c', boom: '#ffb14d', miss: '#dfe6ee', taken: '#ff6a5c', crack: '#ffe1a0' }[e.name]; if (c) sparks.add(...V.spot(e), c, e.name === 'chip' ? 6 : 20); if (e.name === 'hurt') glow = 1; if (text) { say(text); news = 2.4; }
-    const s = { drop: 'shot', fire: 'shot', launch: 'shot', crack: 'hit', tap: 'tap', link: 'tap', again: 'buy', chip: 'hit', bounce: 'hit', block: 'tap', waste: 'miss', mail: 'buy', away: 'miss', jam: 'warn', push: 'tap', dash: 'tap', good: 'win', hurt: 'miss', taken: 'miss', boom: 'boom', warn: 'warn', radar: 'warn', land: 'hit', touch: 'hit', enough: 'buy', miss: 'tap' }[e.name]; if (s) sound.play(s);
+    const s = { drop: 'shot', fire: 'shot', launch: 'shot', crack: 'hit', tap: 'tap', link: 'tap', again: 'buy', aboard: 'buy', aid: 'buy', stock: 'buy', empty: 'warn', chip: 'hit', bounce: 'hit', block: 'tap', waste: 'miss', mail: 'buy', away: 'miss', jam: 'warn', push: 'tap', dash: 'tap', good: 'win', hurt: 'miss', taken: 'miss', boom: 'boom', warn: 'warn', radar: 'warn', land: 'hit', touch: 'hit', enough: 'buy', miss: 'tap' }[e.name]; if (s) sound.play(s);
   }
   function draw(g, W, hgt, dt) {
     const k = V.size(W, hgt); box = [W, hgt, k]; if (!paused) { advance(dt); clock += dt; }
     V.draw(g, W, hgt, k, clock); V.after(g, k, hgt, sparks, dt);
     if (glow > 0) { glow = Math.max(0, glow - dt * 2); g.strokeStyle = `rgba(255,80,70,${glow * 0.75})`; g.lineWidth = 26; g.strokeRect(0, 0, W, hgt); }
     set('Lives', world.lives); set(pack.words[domain][0], `${world.done} of ${world.goal}`); for (const [name, v] of V.cells()) set(name, v);
-    world.sites.forEach((s, i) => { const t = s.done ? pack.words[domain][1] : s.taken ? 'crate lost' : s.gone ? 'got away' : tags[i].status; if (rows[i].state.textContent !== t) { rows[i].state.textContent = t; rows[i].li.classList.toggle('done', s.done); } });
+    world.sites.forEach((s, i) => { const t = s.done ? (s.strong && pack.fragile?.[domain]) || pack.words[domain][1] : s.taken ? 'crate lost' : s.gone ? pack.gone?.[domain] || 'got away' : tags[i].status; if (rows[i].state.textContent !== t) { rows[i].state.textContent = t; rows[i].li.classList.toggle('done', s.done); } });
     news -= dt; if (!ended && news <= 0) say(V.tip());
   }
   const view = arena(draw); view.box.tabIndex = 0; view.box.setAttribute('role', 'application'); view.box.setAttribute('aria-label', 'Campaign game. Uses the keyboard, a mouse or touch.');
