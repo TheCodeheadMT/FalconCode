@@ -1,4 +1,4 @@
-// Minigames for the data lessons: Trace (Lesson 17), Logbook (18), Lights (19), Decoder (20) and Analyst (21).
+// Minigames for the data lessons: Trace (Lesson 6), Logbook (7), Lights (8), Decoder (9) and Analyst (10).
 import { h } from './ui.js';
 import { python } from './python.js';
 import { Sparks, arena, calm, color } from './games.js';

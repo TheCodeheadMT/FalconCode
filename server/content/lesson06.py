@@ -1,17 +1,17 @@
-"""Lesson 17: lists and 2D lists."""
+"""Lesson 6: lists and 2D lists."""
 from .kit import READS, T, make, said, trap, use
 
 TITLE = "Lists"
 OBJECTIVES = {
-    "17.1": "Explain what a list is and why it beats many separate variables",
-    "17.2": "Read list and string indexes",
-    "17.3": "Trace append, pop, remove, len, min, max and sum",
-    "17.4": "Read a 2D list with a row and a column",
+    "6.1": "Explain what a list is and why it beats many separate variables",
+    "6.2": "Read list and string indexes",
+    "6.3": "Trace append, pop, remove, len, min, max and sum",
+    "6.4": "Read a 2D list with a row and a column",
 }
 _index = use("[]", "Uses an index", "Pick the value out of the list with square brackets.")
 
 AIR = [
-    make("air-17-1", "Fuel pod check", "17.2",
+    make("air-6-1", "Fuel pod check", "6.2",
          story="The crew chief calls the pods 1, 2, 3 and 4. Python starts counting at 0, so somebody has to translate.",
          teach="A list keeps many values, in order, under one name. Each value has an index, and the first index is 0. So the first value is my_list[0] and the second is my_list[1].",
          example="""
@@ -43,7 +43,7 @@ AIR = [
 
              print("Fuel:", pods[number - 1])
          """),
-    make("air-17-2", "Load plan", "17.3",
+    make("air-6-2", "Load plan", "6.3",
          story="The load plan changes right before takeoff. One item goes on, and one comes off.",
          teach="append() adds a value to the end of a list. remove() takes out a value you name. Both change the list itself, and neither one gives you a new list back.",
          example="""
@@ -86,7 +86,7 @@ AIR = [
              print(load)
              print("Items:", len(load))
          """),
-    make("air-17-3", "Fuel report", "17.3",
+    make("air-6-3", "Fuel report", "6.3",
          story="Four jets have reported their fuel. A fifth just landed, and the report should include it.",
          teach="len() counts the values in a list, sum() adds them up, and max() and min() find the largest and smallest. The average is sum(my_list) / len(my_list), and it stays right when the list grows.",
          example="""
@@ -122,7 +122,7 @@ AIR = [
              print("Average:", sum(fuel) / len(fuel))
              print("Highest:", max(fuel))
          """),
-    make("air-17-4", "Fleet table", "17.4",
+    make("air-6-4", "Fleet table", "6.4",
          story="The fleet status board is a table. Each row is a jet, and each column is one fact about it.",
          teach="A 2D list is a list of rows, and each row is a list too. table[row][column] picks one value. The row always comes first, and both start at 0.",
          example="""
@@ -166,7 +166,7 @@ AIR = [
 ]
 
 SPACE = [
-    make("space-17-1", "Satellite codes", "17.2",
+    make("space-6-1", "Satellite codes", "6.2",
          story="Every satellite code hides two facts. The first character is the orbit type, and the third is the sensor.",
          teach="Strings use indexes just like lists do, because both are values in order. The first character of a string is at index 0.",
          example="""
@@ -199,7 +199,7 @@ SPACE = [
              print(code[0])
              print(code[2])
          """),
-    make("space-17-2", "Command queue", "17.3",
+    make("space-6-2", "Command queue", "6.3",
          story="Commands wait in line, and the satellite always runs the oldest one first.",
          teach="pop() takes a value out of a list and hands it to you. pop() with nothing inside takes the last value. pop(0) takes the first.",
          example="""
@@ -238,7 +238,7 @@ SPACE = [
              print("Running:", command)
              print("Waiting:", len(queue))
          """),
-    make("space-17-3", "Battery health", "17.3",
+    make("space-6-3", "Battery health", "6.3",
          story="Mission control wants the weakest battery and the average charge, with the newest reading included.",
          teach="len(), min(), max() and sum() are functions, so the list goes inside the parentheses. append() is different. It belongs to the list, so it comes after a dot.",
          example="""
@@ -275,7 +275,7 @@ SPACE = [
              print("Lowest:", min(charge))
              print("Average:", sum(charge) / len(charge))
          """),
-    make("space-17-4", "Star map", "17.4",
+    make("space-6-4", "Star map", "6.4",
          story="The star camera sends its picture as a grid of brightness values. Find one spot, then add up its whole row.",
          teach="grid[row] gives you a whole row, which is a list. grid[row][column] gives you one value. Each index has its own pair of brackets.",
          example="""
@@ -323,7 +323,7 @@ SPACE = [
 ]
 
 CYBER = [
-    make("cyber-17-1", "One name, four counts", "17.1",
+    make("cyber-6-1", "One name, four counts", "6.1",
          story="The monitor counts requests four times a day. Four separate variables were fine at first, but nobody wants to write four hundred.",
          teach="A data structure keeps related values together under one name. A list is a data structure that keeps them in order. One list can hold any number of values, and len(), sum() and max() work on all of them at once.",
          example="""
@@ -369,7 +369,7 @@ CYBER = [
              print("Total:", sum(requests))
              print("Highest:", max(requests))
          """),
-    make("cyber-17-2", "Block list", "17.3",
+    make("cyber-6-2", "Block list", "6.3",
          story="One machine is cleared to come back online. Another has started acting strangely, so it goes on the block list.",
          teach="remove() takes out a value you name. pop() takes out whatever is at an index you give. Pick the one that matches what you know.",
          example="""
@@ -415,7 +415,7 @@ CYBER = [
              print(blocked)
              print("Blocked:", len(blocked))
          """),
-    make("cyber-17-3", "Pick an alert", "17.2",
+    make("cyber-6-3", "Pick an alert", "6.2",
          story="The AI analyst keeps a list of alerts. Show the one the operator asks for, and always show the newest one too.",
          teach="An index has to be a whole number. The last value in a list is at index len(my_list) - 1, because counting starts at 0.",
          example="""
@@ -449,7 +449,7 @@ CYBER = [
              print("Alert:", alerts[number])
              print("Newest:", alerts[len(alerts) - 1])
          """),
-    make("cyber-17-4", "Account table", "17.4",
+    make("cyber-6-4", "Account table", "6.4",
          story="Each row in the account table is one person. The report should show two facts and leave the access level out.",
          teach="table[row] gives you a whole row. Add a second index to pick one value from it: table[row][column]. The row comes first, and both start at 0.",
          example="""
@@ -512,10 +512,10 @@ def _trace(name, words, numbers, table):
 
 _BLURB = "Read a short program and work out what it prints. Then run it one line at a time and watch the list change."
 GAMES = {
-    "air": {"id": "air-17-game", "kind": "trace", "title": "Cargo bay", "theme": "air", "blurb": _BLURB,
+    "air": {"id": "air-6-game", "kind": "trace", "title": "Cargo bay", "theme": "air", "blurb": _BLURB,
             "rounds": _trace("bay", ("crates", "tools", "tents", "water"), (10, 20, 30, 40, 60), [[4, 7], [2, 9], [5, 3]])},
-    "space": {"id": "space-17-game", "kind": "trace", "title": "Payload rack", "theme": "space", "blurb": _BLURB,
+    "space": {"id": "space-6-game", "kind": "trace", "title": "Payload rack", "theme": "space", "blurb": _BLURB,
               "rounds": _trace("rack", ("camera", "radio", "battery", "mirror"), (12, 8, 20, 36, 20), [[6, 3], [8, 1], [2, 7]])},
-    "cyber": {"id": "cyber-17-game", "kind": "trace", "title": "Memory probe", "theme": "cyber", "blurb": _BLURB,
+    "cyber": {"id": "cyber-6-game", "kind": "trace", "title": "Memory probe", "theme": "cyber", "blurb": _BLURB,
               "rounds": _trace("hosts", ("web", "mail", "files", "guest"), (5, 15, 25, 35, 55), [[9, 2], [3, 6], [1, 8]])},
 }

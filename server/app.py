@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 from . import db
 from .callsigns import allowed
 from .content import rewards as R
-from .content.campaign import BLOCKS, BUILT, CHALLENGES, GAMES, ITEMS, LEVELS, MISSIONS, OBJECTIVES, OPTIONAL, PHASE_GAMES, PHASE_OF, PHASES, PLANNING, PLANS, TRAINING, TUTORIAL, before
+from .content.campaign import BLOCKS, BUILT, CHALLENGES, FIRST, GAMES, ITEMS, LEVELS, MISSIONS, OBJECTIVES, OPTIONAL, PHASE_GAMES, PHASE_OF, PHASES, PLANNING, PLANS, TRAINING, TUTORIAL, before
 from .content.misconceptions import MISCONCEPTIONS
 from .content.crafts import CRAFTS
 from .content.networks import HOME, NETWORKS
@@ -260,7 +260,7 @@ def is_instructor(con, uid):
 
 
 def unlocked(shown):
-    """Instructor mode: anything not finished counts as finished, and its program is the course's own answer."""
+    """Instructor mode: anything not finished counts as finished, and its program is the built-in answer."""
     for item in ITEMS:
         if not (item in shown and shown[item]["passed"]):
             code = CHALLENGES[item][2]["solution"] if item in CHALLENGES else None
@@ -304,6 +304,7 @@ def public_content(answers=False):
         return shown
 
     return {
+        "first": {**FIRST, "challenges": [hide(c) for c in TUTORIAL]},
         "tutorial": [hide(c) for c in TUTORIAL],
         "missions": {k: {**m, "blocks": [{**b, "challenges": [hide(c) for c in b["challenges"]], "game": hide(b["game"])} for b in m["blocks"]]} for k, m in MISSIONS.items()},
         "training": [{**t, "challenge": hide(t["challenge"])} for t in TRAINING],
@@ -373,14 +374,14 @@ def award(con, uid, item=None):
         "ace": any(prog[g]["stars"] == 3 for g in GAMES if g in prog),
         "joint-force": all(any(done(i) for (m, _), v in BLOCKS.items() if m == k for i in v) for k in MISSIONS),
         "triad": any(all(block_done(prog, k, n) for k in MISSIONS) for n in BUILT),
-        "decider": any(block_done(prog, k, 12) for k in MISSIONS),
-        "toolsmith": any(block_done(prog, k, 13) for k in MISSIONS),
-        "loop-master": any(block_done(prog, k, 14) for k in MISSIONS),
-        "indexer": any(block_done(prog, k, 17) for k in MISSIONS),
-        "archivist": any(block_done(prog, k, 18) for k in MISSIONS),
-        "range-officer": any(block_done(prog, k, 19) for k in MISSIONS),
-        "codebreaker": any(block_done(prog, k, 20) for k in MISSIONS),
-        "data-analyst": any(block_done(prog, k, 21) for k in MISSIONS),
+        "decider": any(block_done(prog, k, 3) for k in MISSIONS),
+        "toolsmith": any(block_done(prog, k, 4) for k in MISSIONS),
+        "loop-master": any(block_done(prog, k, 5) for k in MISSIONS),
+        "indexer": any(block_done(prog, k, 6) for k in MISSIONS),
+        "archivist": any(block_done(prog, k, 7) for k in MISSIONS),
+        "range-officer": any(block_done(prog, k, 8) for k in MISSIONS),
+        "codebreaker": any(block_done(prog, k, 9) for k in MISSIONS),
+        "data-analyst": any(block_done(prog, k, 10) for k in MISSIONS),
         "deployment-ready": all(done(g) for g in LEVELS),
         "untouchable": bool(hard),
         "zero-defects": len(hard) == len(LEVELS),
@@ -649,7 +650,8 @@ def overview(section: str = "", mission: str = "", lesson: int = 0, days: int = 
         where, args = where + " AND u.section=?", [section]
     cadets = con.execute("SELECT id, email, callsign, section, xp, last_seen FROM users u WHERE " + where, args).fetchall()
     by_id = {c["id"]: c for c in cadets}
-    keep = lambda item: item in ITEMS and (not mission or ITEMS[item][0] == mission) and (not lesson or ITEMS[item][1] == lesson)
+    number = lambda item: FIRST["n"] if ITEMS[item][0] == "tutorial" else ITEMS[item][1]
+    keep = lambda item: item in ITEMS and (not mission or ITEMS[item][0] == mission) and (not lesson or number(item) == lesson)
     since = time.time() - days * 86400 if days else 0
     events = [e for e in con.execute(
         "SELECT e.user_id, e.item, e.kind, e.tag, e.error, e.code, e.ts FROM events e JOIN users u ON u.id=e.user_id WHERE e.ts>=? AND " + where
@@ -681,7 +683,7 @@ def overview(section: str = "", mission: str = "", lesson: int = 0, days: int = 
             continue
         rows = [p for p in prog if p["item"] == item]
         won = [p for p in rows if p["passed_at"]]
-        table.append({"id": item, "title": ch["title"], "mission": key, "lesson": n, "objective": ch["objective"], "started": len(rows),
+        table.append({"id": item, "title": ch["title"], "mission": key, "lesson": number(item), "objective": ch["objective"], "started": len(rows),
                       "passed": len(won), "first_try": sum(p["fails"] == 0 for p in won),
                       "median": statistics.median(p["launches"] for p in won) if won else None,
                       "hints": sum(p["hints"] > 0 for p in rows)})
@@ -698,7 +700,7 @@ def overview(section: str = "", mission: str = "", lesson: int = 0, days: int = 
              for p in prog if not p["passed_at"] and p["fails"] >= 4]
     stuck.sort(key=lambda s: -s["fails"])
     return {"demo": DEMO, "cadets": len(cadets), "active": len(active), "focus": focus, "table": table, "objectives": objectives,
-            "stuck": stuck, "lessons": [{"n": n, "title": m.TITLE} for n, m in BUILT.items()], "sections": [r["name"] for r in con.execute("SELECT name FROM sections ORDER BY name")],
+            "stuck": stuck, "lessons": [FIRST] + [{"n": n, "title": m.TITLE} for n, m in BUILT.items()], "sections": [r["name"] for r in con.execute("SELECT name FROM sections ORDER BY name")],
             "enrolled": con.execute("SELECT count(*) FROM users WHERE role='cadet'").fetchone()[0], "generated": time.time()}
 
 

@@ -46,6 +46,7 @@ The end of the image name is the commit it was built from.
 - **Settings:** change them in `mimir-gitops`, in `workloads/falconcode/deployment.yaml`. Argo CD undoes changes made directly on the server.
 - **Undo an update:** revert the latest `falconcode: deploy` commit in `mimir-gitops` and push. The next push to `main` here deploys again.
 - **Database:** it is on the `falcon-data` volume, so updates keep it. Keep `replicas: 1` and `type: Recreate`, because only one server may use the database.
+- **Lesson numbers:** lessons were once numbered 11 to 21 and are now 1 to 10. The server moves saved progress to the new numbers when it starts. An older version of the server can't read the new numbers, so back up the database before this update if you might go back.
 
 ## Docker Compose
 

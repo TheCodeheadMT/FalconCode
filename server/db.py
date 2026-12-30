@@ -2,6 +2,7 @@
 import hashlib
 import os
 import pathlib
+import re
 import secrets
 import sqlite3
 import time
@@ -9,6 +10,9 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTVWXYZ23456789"
 SESSION_DAYS = 30
+
+# Lessons 2 to 10 were once numbered 11 to 21. Progress saved back then moves to the new ids (see renumber).
+OLD_LESSONS = {11: 2, 12: 3, 13: 4, 14: 5, 17: 6, 18: 7, 19: 8, 20: 9, 21: 10}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sections(name TEXT PRIMARY KEY);
@@ -56,7 +60,23 @@ def init():
     con = connect()
     con.execute("PRAGMA journal_mode=WAL")
     con.executescript(SCHEMA)
+    renumber(con)
     con.close()
+
+
+def renumber(con):
+    """Move saved progress from the old lesson numbers. Safe to run at every start: no new id looks like an old one."""
+    con.execute("BEGIN IMMEDIATE")
+    try:
+        for table in ("progress", "events"):
+            for (item,) in con.execute("SELECT DISTINCT item FROM %s" % table).fetchall():
+                m = re.fullmatch(r"(air|space|cyber)-(\d+)-(.+)", item)
+                if m and int(m[2]) in OLD_LESSONS:
+                    con.execute("UPDATE %s SET item=? WHERE item=?" % table, ("%s-%d-%s" % (m[1], OLD_LESSONS[int(m[2])], m[3]), item))
+        con.execute("COMMIT")
+    except BaseException:
+        con.execute("ROLLBACK")
+        raise
 
 
 def clean_code(code):

@@ -1,4 +1,4 @@
-// 3D parts for the Lesson 17 to 21 upgrades. Like the others, they stand near the craft, so they fit every model.
+// 3D parts for the Lesson 6 to 10 upgrades. Like the others, they stand near the craft, so they fit every model.
 import { B, V, TAU, around, glow, node, rodOf } from './shapes.js';
 import { halo } from './world-space.js';
 const HALF = Math.PI / 2;

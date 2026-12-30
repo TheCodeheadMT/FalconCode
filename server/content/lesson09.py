@@ -1,16 +1,16 @@
-"""Lesson 20: writing programs that read, parse and write files."""
+"""Lesson 9: writing programs that read, parse and write files."""
 from .kit import F, OPENS, READS, T, make, trap, use
 
 TITLE = "File programs"
 OBJECTIVES = {
-    "20.1": "Read a file and write results with the right mode",
-    "20.2": "Parse each line of a file to pull out what you need",
+    "9.1": "Read a file and write results with the right mode",
+    "9.2": "Parse each line of a file to pull out what you need",
 }
 _for = use("for", "Uses a for loop", "Go through the file one line at a time with a for loop.")
 _split = use("split()", "Uses split()", "Break each line into parts with split().")
 
 AIR = [
-    make("air-20-1", "Name search", "20.1",
+    make("air-9-1", "Name search", "9.1",
          story="A pilot asks how many times they flew this week. The answer is in the roster, one callsign on each line.",
          teach="Each line you read still ends with an invisible line break, \"\\n\". So \"Rook\\n\" is not equal to \"Rook\". strip() gives you the line without the spaces and line break at its ends.",
          example="""
@@ -58,7 +58,7 @@ AIR = [
 
              print("Flights:", flights)
          """),
-    make("air-20-2", "Squadron hours", "20.2",
+    make("air-9-2", "Squadron hours", "9.2",
          story="Each line holds a callsign and that pilot's flight hours. Add up the hours for the whole squadron.",
          teach="Reading a structured file has a pattern. Loop over the lines, split each one, pick the field you need by its index, and convert it to the right type.",
          example="""
@@ -109,7 +109,7 @@ AIR = [
              print("Total:", total)
              print("Average:", total / len(lines))
          """),
-    make("air-20-3", "High flyers", "20.1",
+    make("air-9-3", "High flyers", "9.1",
          story="The altitude log is long. Make a second file that keeps only the high ones.",
          teach="You can have two files open at once, one to read and one to write. Open the output file once, before the loop. If you open it with \"w\" inside the loop, each trip erases what the last one wrote.",
          example="""
@@ -155,7 +155,7 @@ AIR = [
                      out.write(line.strip() + "\\n")
              out.close()
          """),
-    make("air-20-4", "Radio search", "20.2",
+    make("air-9-4", "Radio search", "9.2",
          story="The radio log is plain conversation. Find out how often one word came up.",
          teach="An unstructured file has no fields to index. Read it as one string, split it into words, then loop over the words. If you loop over the string itself, you get one letter at a time.",
          example="""
@@ -213,7 +213,7 @@ AIR = [
 ]
 
 SPACE = [
-    make("space-20-1", "Skip the header", "20.2",
+    make("space-9-1", "Skip the header", "9.2",
          story="The ground stations send a tidy file. Its first line names the columns, so it isn't data.",
          teach="Many files start with a header row. To skip it, loop over the line numbers with range(1, len(lines)). That starts at the second line, which has index 1.",
          example="""
@@ -265,7 +265,7 @@ SPACE = [
              print("Total:", total)
              print("Passes:", passes)
          """),
-    make("space-20-2", "Convert the log", "20.1",
+    make("space-9-2", "Convert the log", "9.1",
          story="The heat team wants the panel temperatures in Fahrenheit, saved in a new file.",
          teach="To change every line of a file, read the lines, close the file, then write a new file as you loop. write() needs text, and it needs \"\\n\" wherever a line should end.",
          example="""
@@ -311,7 +311,7 @@ SPACE = [
                  out.write(str(celsius * 9 // 5 + 32) + "\\n")
              out.close()
          """),
-    make("space-20-3", "Look it up", "20.2",
+    make("space-9-3", "Look it up", "9.2",
          story="The catalog lists every satellite in the network. Type a name, and the program should answer with its altitude.",
          teach="The separator depends on the file, so look at it before you write split(). Once a line is split, you can test one field and report another field from the same line.",
          example="""
@@ -360,7 +360,7 @@ SPACE = [
                  if parts[0] == name:
                      print("Altitude:", parts[2])
          """),
-    make("space-20-4", "Add the total", "20.1",
+    make("space-9-4", "Add the total", "9.1",
          story="The data report has one number for each pass. Mission control wants the total on the last line of the same file.",
          teach="To add to a file you have already read, close it, then open it again in the mode that fits. \"a\" keeps everything and writes at the end. \"w\" would erase the numbers you just read.",
          example="""
@@ -411,7 +411,7 @@ SPACE = [
 ]
 
 CYBER = [
-    make("cyber-20-1", "Failed logins", "20.2",
+    make("cyber-9-1", "Failed logins", "9.2",
          story="The server log has one login on each line. Count the ones that failed.",
          teach="split() with nothing inside cuts at spaces and drops the line break too. After that, each field has its own index, starting at 0.",
          example="""
@@ -459,7 +459,7 @@ CYBER = [
 
              print("Failed:", failed)
          """),
-    make("cyber-20-2", "Build the block list", "20.2",
+    make("cyber-9-2", "Build the block list", "9.2",
          story="Anyone with more than 5 failed logins gets blocked. The firewall reads their names from a file.",
          teach="A program can read one file and write another. Test one field on each line, and write a different field to the output.",
          example="""
@@ -508,7 +508,7 @@ CYBER = [
                      out.write(parts[0] + "\\n")
              out.close()
          """),
-    make("cyber-20-3", "Clean the log", "20.1",
+    make("cyber-9-3", "Clean the log", "9.1",
          story="Most of this log is noise. Make a clean copy without the DEBUG lines.",
          teach="A line from readlines() already ends with \"\\n\". If you write the line back and add another \"\\n\", you get blank lines. Either write the line as it is, or strip it and add your own.",
          example="""
@@ -555,7 +555,7 @@ CYBER = [
                      clean.write(line)
              clean.close()
          """),
-    make("cyber-20-4", "Busiest hour", "20.2",
+    make("cyber-9-4", "Busiest hour", "9.2",
          story="When does the network work hardest? The report needs the hour and the number of requests.",
          teach="When you find a new highest value, save everything you want to report about it. If you update the number but not its label, the two won't match at the end.",
          example="""
@@ -625,17 +625,17 @@ def _pull(title, text, lines, want, solution):
 
 _BLURB = "Lines from a file are coming in. Write one expression that pulls the right value out of every line."
 GAMES = {
-    "air": {"id": "air-20-game", "kind": "decoder", "title": "Log decoder", "theme": "air", "blurb": _BLURB, "rounds": [
+    "air": {"id": "air-9-game", "kind": "decoder", "title": "Log decoder", "theme": "air", "blurb": _BLURB, "rounds": [
         _pull("Callsigns", "Pull out the callsign from each line.", ["Viper,F1,31000", "Rook,F4,18500", "Nova,F2,27000", "Atlas,F9,40250"], ["Viper", "Rook", "Nova", "Atlas"], 'line.split(",")[0]'),
         _pull("Altitudes", "Pull out the altitude from each line, as a whole number.", ["Viper,F1,31000", "Rook,F4,18500", "Nova,F2,27000", "Atlas,F9,40250"], [31000, 18500, 27000, 40250], 'int(line.split(",")[2])'),
         _pull("Fuel used", "Each line has the fuel before and after a flight. Work out how much each jet used.", ["Viper 9000 4200", "Rook 8000 3500", "Nova 7500 7000", "Atlas 9900 1100"], [4800, 4500, 500, 8800], "int(line.split()[1]) - int(line.split()[2])"),
     ]},
-    "space": {"id": "space-20-game", "kind": "decoder", "title": "Telemetry decoder", "theme": "space", "blurb": _BLURB, "rounds": [
+    "space": {"id": "space-9-game", "kind": "decoder", "title": "Telemetry decoder", "theme": "space", "blurb": _BLURB, "rounds": [
         _pull("Satellite types", "Pull out the type of each satellite.", ["Ember;recon;512", "Slate;comms;780", "Tide;nav;20200", "Drift;elint;610"], ["recon", "comms", "nav", "elint"], 'line.split(";")[1]'),
         _pull("Voltages", "Pull out the voltage from each line, as a decimal number.", ["panel 1 28.4", "panel 2 27.9", "panel 3 30.1", "panel 4 12.6"], [28.4, 27.9, 30.1, 12.6], "float(line.split()[2])"),
         _pull("Pass length", "Each line has a start and an end minute. Work out how long each pass lasted.", ["Alaska,10,22", "Guam,31,39", "Norway,45,60", "Hawaii,70,71"], [12, 8, 15, 1], 'int(line.split(",")[2]) - int(line.split(",")[1])'),
     ]},
-    "cyber": {"id": "cyber-20-game", "kind": "decoder", "title": "Packet parser", "theme": "cyber", "blurb": _BLURB, "rounds": [
+    "cyber": {"id": "cyber-9-game", "kind": "decoder", "title": "Packet parser", "theme": "cyber", "blurb": _BLURB, "rounds": [
         _pull("Who was it?", "Pull out the name from each line.", ["0801 ana ok", "0802 ben fail", "0805 cam ok", "0809 dee fail"], ["ana", "ben", "cam", "dee"], "line.split()[1]"),
         _pull("Ports", "Pull out the port, which is the last field, as a whole number.", ["web:open:443", "mail:open:25", "files:shut:21", "guest:open:8080"], [443, 25, 21, 8080], 'int(line.split(":")[2])'),
         _pull("Total traffic", "Each line has megabytes sent, then received. Add the two for each machine.", ["kiosk,120,30", "laptop,45,900", "camera,800,5", "router,60,60"], [150, 945, 805, 120], 'int(line.split(",")[1]) + int(line.split(",")[2])'),

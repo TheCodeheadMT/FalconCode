@@ -1,17 +1,17 @@
-"""Lesson 14: writing while loops."""
+"""Lesson 5: writing while loops."""
 from .kit import C, READS, T, trap, use
 
 TITLE = "While loops"
 OBJECTIVES = {
-    "14.1": "Write counting loops with the ITEM pattern",
-    "14.2": "Write loops that stop on a condition or sentinel value",
-    "14.3": "Use totals, counts and if statements inside loops",
+    "5.1": "Write counting loops with the ITEM pattern",
+    "5.2": "Write loops that stop on a condition or sentinel value",
+    "5.3": "Use totals, counts and if statements inside loops",
 }
 _while = use("while", "Uses while", "Repeat the work with a while loop.")
 _NEED = [READS, _while]
 
 AIR = [
-    {"id": "air-14-1", "title": "Countdown", "objective": "14.1",
+    {"id": "air-5-1", "title": "Countdown", "objective": "5.1",
      "story": "The launch crew wants a countdown that can start from any number.",
      "teach": "A counting loop has four parts, called ITEM: Initialize a variable, Test it, Execute the work, and Modify the variable. Without the last part, the loop never stops.",
      "example": 'step = 1              # Initialize\nwhile step <= 3:      # Test\n    print("Step", step)   # Execute\n    step += 1         # Modify',
@@ -26,7 +26,7 @@ AIR = [
      "tests": [T([3], text=["LIFTOFF"], seq=[3, 2, 1], label="From 3"), T([5], text=["LIFTOFF"], seq=[5, 4, 3, 2, 1], label="From 5", check="printed.upper().count('LIFTOFF') == 1", why="LIFTOFF should print once, after the loop.")],
      "requires": _NEED,
      "solution": 'n = int(input())\nwhile n > 0:\n    print(n)\n    n -= 1\nprint("LIFTOFF")'},
-    {"id": "air-14-2", "title": "Fuel every pod", "objective": "14.3",
+    {"id": "air-5-2", "title": "Fuel every pod", "objective": "5.3",
      "story": "Each aircraft carries a different number of fuel pods, and no two are filled the same. Add them all up.",
      "teach": "To build a total, start it at 0 before the loop. Inside the loop, read a value and add it to the total.",
      "example": 'total = 0\ncount = 1\nwhile count <= 3:\n    total += count\n    count += 1\nprint(total)   # 6',
@@ -41,7 +41,7 @@ AIR = [
      "tests": [T([3, 100, 200, 150], [450], label="3 pods", traps=[trap(150, "accumulator_reset", "Only the last pod was counted. Set total to 0 once, before the loop.")]), T([1, 900], [900], label="1 pod"), T([4, 10, 20, 30, 40], [100], label="4 pods")],
      "requires": _NEED,
      "solution": 'n = int(input())\nc = 0\ntotal = 0\nwhile c < n:\n    total += int(input())\n    c += 1\nprint("Total:", total)'},
-    {"id": "air-14-3", "title": "Flight log", "objective": "14.2",
+    {"id": "air-5-3", "title": "Flight log", "objective": "5.2",
      "story": "Pilots log each flight in minutes and type -1 when they are done. Nobody knows in advance how many flights there will be.",
      "teach": "A sentinel is a special value that means stop. Read the first value before the loop, and read the next one as the last line inside the loop. That way the sentinel is never processed.",
      "example": 'price = int(input("Price, or 0 to stop: "))\ntotal = 0\nwhile price != 0:\n    total += price\n    price = int(input("Price, or 0 to stop: "))\nprint(total)',
@@ -57,7 +57,7 @@ AIR = [
                T([200, -1], [200, 1], label="1 flight", tol=0.001), T([-1], [0], label="No flights", tol=0.001)],
      "requires": _NEED,
      "solution": 'm = int(input())\ntotal = 0\nn = 0\nwhile m != -1:\n    total += m\n    n += 1\n    m = int(input())\nprint("Total:", total, "Flights:", n)'},
-    {"id": "air-14-4", "title": "Peak altitude", "objective": "14.3",
+    {"id": "air-5-4", "title": "Peak altitude", "objective": "5.3",
      "story": "The flight recorder holds altitudes from the whole sortie. The debrief needs the highest one, and how often the crew flew high.",
      "teach": "To find a maximum, remember the best value so far. Inside the loop, use an if to replace it whenever a bigger value arrives.",
      "example": 'best = 0\nscore = int(input("Score, or 0 to stop: "))\nwhile score != 0:\n    if score > best:\n        best = score\n    score = int(input("Score, or 0 to stop: "))\nprint(best)',
@@ -76,7 +76,7 @@ AIR = [
 ]
 
 SPACE = [
-    {"id": "space-14-1", "title": "Orbit log", "objective": "14.1",
+    {"id": "space-5-1", "title": "Orbit log", "objective": "5.1",
      "story": "Mission control wants a line in the log for every lap the satellite completes.",
      "teach": "A counting loop has four parts, called ITEM: Initialize a variable, Test it, Execute the work, and Modify the variable.",
      "example": 'day = 1               # Initialize\nwhile day <= 3:       # Test\n    print("Day", day)     # Execute\n    day += 1          # Modify',
@@ -91,7 +91,7 @@ SPACE = [
      "tests": [T([3], seq=[1, 2, 3], label="3 laps"), T([6], seq=[1, 2, 3, 4, 5, 6], label="6 laps")],
      "requires": _NEED,
      "solution": 'n = int(input())\ni = 1\nwhile i <= n:\n    print("Lap", i)\n    i += 1'},
-    {"id": "space-14-2", "title": "Climb to orbit", "objective": "14.2",
+    {"id": "space-5-2", "title": "Climb to orbit", "objective": "5.2",
      "story": "Each engine burn lifts the satellite 25 kilometers. How many burns will it take to reach the target?",
      "teach": "A while loop can run until a goal is met. Write the condition for keeping going, which is the opposite of the goal.",
      "example": 'savings = 0\nweeks = 0\nwhile savings < 100:\n    savings += 30\n    weeks += 1\nprint(weeks)   # 4',
@@ -106,7 +106,7 @@ SPACE = [
      "tests": [T([500], [4, 500], label="Target 500", tol=0.001, traps=[trap(5, "off_by_one", "That is one burn too many. Stop as soon as the altitude reaches the target.")]), T([510], [5, 525], label="Target 510", tol=0.001), T([400], [0, 400], label="Already there", tol=0.001)],
      "requires": _NEED,
      "solution": 't = int(input())\na = 400\nb = 0\nwhile a < t:\n    a += 25\n    b += 1\nprint("Burns:", b, "Altitude:", a)'},
-    {"id": "space-14-3", "title": "Average signal", "objective": "14.3",
+    {"id": "space-5-3", "title": "Average signal", "objective": "5.3",
      "story": "A ground station takes several signal readings on each pass. Mission planning only wants the average.",
      "teach": "To build a total, start it at 0 before the loop and add to it inside. Work out the average once, after the loop has finished.",
      "example": 'total = 0\ncount = 0\nwhile count < 4:\n    total += 10\n    count += 1\nprint(total / count)   # 10.0',
@@ -121,7 +121,7 @@ SPACE = [
      "tests": [T([3, 40, 50, 75], [55], label="3 readings", traps=[trap(25, "accumulator_reset", "Only the last reading was counted. Set total to 0 once, before the loop."), trap(165, "wrong_output", "That is the total. Divide it by the number of readings.")]), T([2, 10.5, 20], [15.25], label="2 readings")],
      "requires": _NEED,
      "solution": 'n = int(input())\ni = 0\ntotal = 0\nwhile i < n:\n    total += float(input())\n    i += 1\nprint("Average:", total / n)'},
-    {"id": "space-14-4", "title": "Cold spots", "objective": "14.3",
+    {"id": "space-5-4", "title": "Cold spots", "objective": "5.3",
      "story": "The satellite sends temperatures from every panel. The value -999 means the message is over, and it isn't a real temperature.",
      "teach": "To find a minimum, remember the lowest value so far. Inside the loop, use an if to replace it whenever a lower value arrives.",
      "example": 'time = int(input("Time, or 0 to stop: "))\nbest = time\nwhile time != 0:\n    if time < best:\n        best = time\n    time = int(input("Time, or 0 to stop: "))\nprint(best)',
@@ -140,7 +140,7 @@ SPACE = [
 ]
 
 CYBER = [
-    {"id": "cyber-14-1", "title": "Port sweep", "objective": "14.1",
+    {"id": "cyber-5-1", "title": "Port sweep", "objective": "5.1",
      "story": "Your scanner can check one simulated port. Teach it to check a whole range on the training network.",
      "teach": "A counting loop has four parts, called ITEM: Initialize a variable, Test it, Execute the work, and Modify the variable.",
      "example": 'page = 4              # Initialize\nwhile page <= 6:      # Test\n    print("Page", page)   # Execute\n    page += 1         # Modify',
@@ -155,7 +155,7 @@ CYBER = [
      "tests": [T([20, 23], seq=[20, 21, 22, 23], label="Ports 20 to 23"), T([80, 80], seq=[80], label="A single port")],
      "requires": _NEED,
      "solution": 'a = int(input())\nb = int(input())\nwhile a <= b:\n    print("Checking", a)\n    a += 1'},
-    {"id": "cyber-14-2", "title": "Console unlock", "objective": "14.2",
+    {"id": "cyber-5-2", "title": "Console unlock", "objective": "5.2",
      "story": "The practice console stays locked until someone types the right word. It should also remember how many tries that took.",
      "teach": "A while loop can run until a goal is met. Write the condition for keeping going, and read a new value inside the loop so the condition can change.",
      "example": 'answer = input("Ready? ")\nwhile answer != "yes":\n    answer = input("Ready? ")\nprint("Go")',
@@ -170,7 +170,7 @@ CYBER = [
      "tests": [T(["1234", "letmein", "falcon"], [3], ["UNLOCKED"], label="Third try", tol=0.001, traps=[trap(2, "off_by_one", "The first guess wasn't counted. It was read before the loop.")]), T(["falcon"], [1], ["UNLOCKED"], label="First try", tol=0.001)],
      "requires": _NEED,
      "solution": 'g = input()\nn = 1\nwhile g != "falcon":\n    g = input()\n    n += 1\nprint("UNLOCKED", n)'},
-    {"id": "cyber-14-3", "title": "Big uploads", "objective": "14.3",
+    {"id": "cyber-5-3", "title": "Big uploads", "objective": "5.3",
      "story": "The AI analyst has a list of uploads to check. Only the big ones are worth a closer look.",
      "teach": "Put an if inside a loop to act on only some of the values. The rest pass through without being counted.",
      "example": 'count = 1\neven = 0\nwhile count <= 6:\n    if count % 2 == 0:\n        even += 1\n    count += 1\nprint(even)   # 3',
@@ -185,7 +185,7 @@ CYBER = [
      "tests": [T([4, 120, 900, 500, 650], [2, 1550], label="4 uploads", tol=0.001, traps=[trap(2170, "loop_filter", "Every upload was added. Put the updates inside an if."), trap(2050, "boundary", "500 is not over 500. Use >.")]), T([2, 10, 20], [0], label="None are big", tol=0.001)],
      "requires": _NEED + [use("if", "Uses if inside the loop", "Use if to decide which values matter.", "loop_filter")],
      "solution": 'n = int(input())\ni = 0\nbig = 0\ntotal = 0\nwhile i < n:\n    s = int(input())\n    if s > 500:\n        big += 1\n        total += s\n    i += 1\nprint("Big:", big, "Total:", total)'},
-    {"id": "cyber-14-4", "title": "Traffic report", "objective": "14.3",
+    {"id": "cyber-5-4", "title": "Traffic report", "objective": "5.3",
      "story": "The network monitor sends requests per second until the shift ends, then sends -1. Turn the stream into a two-number report.",
      "teach": "A sentinel is a special value that means stop. Read the first value before the loop, and read the next one as the last line inside the loop.",
      "example": 'n = int(input("Number, or 0 to stop: "))\ntotal = 0\nwhile n != 0:\n    total += n\n    n = int(input("Number, or 0 to stop: "))\nprint(total)',
@@ -240,7 +240,7 @@ _STAIRS = {"title": "Down the stairs", "text": "The path repeats: one square ahe
 
 _BLURB = "Write a program that steers to the goal. The same program has to work on both maps, so use a while loop in place of counting squares."
 GAMES = {
-    "air": {"id": "air-14-game", "kind": "autopilot", "title": "Autopilot", "theme": "air", "blurb": _BLURB, "rounds": [_straight(), _hook("right"), _spiral("right")]},
-    "space": {"id": "space-14-game", "kind": "autopilot", "title": "Docking run", "theme": "space", "blurb": _BLURB, "rounds": [_straight(), _hook("left"), _spiral("left")]},
-    "cyber": {"id": "cyber-14-game", "kind": "autopilot", "title": "Packet runner", "theme": "cyber", "blurb": _BLURB, "rounds": [_straight(), _hook("right"), _STAIRS]},
+    "air": {"id": "air-5-game", "kind": "autopilot", "title": "Autopilot", "theme": "air", "blurb": _BLURB, "rounds": [_straight(), _hook("right"), _spiral("right")]},
+    "space": {"id": "space-5-game", "kind": "autopilot", "title": "Docking run", "theme": "space", "blurb": _BLURB, "rounds": [_straight(), _hook("left"), _spiral("left")]},
+    "cyber": {"id": "cyber-5-game", "kind": "autopilot", "title": "Packet runner", "theme": "cyber", "blurb": _BLURB, "rounds": [_straight(), _hook("right"), _STAIRS]},
 }

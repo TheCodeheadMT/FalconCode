@@ -171,7 +171,7 @@ export function planningTable(kit, s) {
       res.gained.xp || res.gained.credits ? h('p', { class: 'gains' }, h('span', {}, `+${res.gained.xp} XP`), h('span', {}, `+${res.gained.credits} credits`)) : h('p', { class: 'muted' }, 'You already earned the rewards for this one.'),
       h('div', { class: 'orders' }, h('p', {}, h('b', {}, s.op)), h('p', {}, `Commander: ${S.callsign}, Section ${S.section}`), h('ol', {}, [...order, s.phase4].map((d, i) => h('li', {}, h('b', {}, P.phases[i].name), h('span', {}, chip(d), ` leads. ${P.phases[i].games[d]}.`))))),
       h('ul', { class: 'plain' }, h('li', {}, `Analysis: ${misses} ${misses === 1 ? 'mistake' : 'mistakes'}. Two or fewer earns a star.`), h('li', {}, `Wargame: stopped ${stopped} of 12 moves. Nine or more earns a star.`)),
-      h('p', { class: 'muted' }, 'This plan is saved and is now your active scenario. You play the phases in this order, starting with phase 1 after Lesson 18.'),
+      h('p', { class: 'muted' }, 'This plan is saved and is now your active scenario. You play the phases in this order, starting with phase 1 after Lesson 7.'),
       h('div', { class: 'row-btns' }, h('a', { class: 'btn primary', href: '#/campaign' }, 'Back to campaign'), h('button', { class: 'btn', onclick: () => { apply(res); planningTable({ ...kit, S: res.state }, s); } }, 'Plan it again')));
     apply(res);
   }

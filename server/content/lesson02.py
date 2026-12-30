@@ -1,72 +1,21 @@
-"""Tutorial and Lesson 11. Edit the text here; no other file needs to change.
-
-Each challenge has starter code for three help levels. A cadet's first mission
-uses "guided", the second uses "light", and the third starts from a blank file.
-
-"task" is the list of things the cadet must do. "story", "teach" and "example" are
-shown apart from it as background. Hints go from a nudge to the key lines, and must
-make sense for all three help levels.
-"""
+"""Lesson 2: input, output, variables, conversion, arithmetic and modules."""
 import math
 
 from .kit import C, READS, T, trap
 
 TITLE = "Intro to Python"
 OBJECTIVES = {
-    "11.1": "Use input() and print()",
-    "11.2": "Store and update values in variables",
-    "11.3": "Convert with int(), float() and str()",
-    "11.4": "Write arithmetic with //, %, ** and compound operators",
-    "11.5": "Use the math and random modules",
+    "2.1": "Use input() and print()",
+    "2.2": "Store and update values in variables",
+    "2.3": "Convert with int(), float() and str()",
+    "2.4": "Write arithmetic with //, %, ** and compound operators",
+    "2.5": "Use the math and random modules",
 }
-
-TUTORIAL = [
-    {"id": "tut-1", "title": "Power up the base", "objective": "11.1",
-     "story": "The base is dark. Every system here runs on Python, and the main console is waiting for its first command.",
-     "teach": "print() shows text on the screen. Put the text inside quotation marks so Python knows it is text and not a command.",
-     "example": 'print("Lights on")',
-     "task": ["Print the words FALCON ONLINE.", "Select Launch to check your work."],
-     "starter": {"guided": '# Print FALCON ONLINE\nprint("")\n'},
-     "hints": ["Which command shows text on the screen? The example uses it.",
-               "The words you want to show go inside the quotation marks.",
-               "Match the capital letters exactly: FALCON ONLINE.",
-               C('print("FALCON ONLINE")')],
-     "tests": [T(text=["FALCON ONLINE"], label="Prints FALCON ONLINE")],
-     "solution": 'print("FALCON ONLINE")'},
-    {"id": "tut-2", "title": "Report for duty", "objective": "11.2",
-     "story": "The console is awake and wants to know who is in charge.",
-     "teach": "A variable is a name that holds a value. The = sign stores the value on the right in the name on the left. Use the name later without quotation marks.",
-     "example": 'base = "Falcon"\nprint("Welcome to", base)',
-     "task": ["Store your callsign in a variable named callsign.", "Print Reporting for duty: followed by the variable."],
-     "starter": {"guided": 'callsign = ""\nprint("Reporting for duty:", )\n'},
-     "hints": ["You need two things: a line that stores a value, and a line that prints it.",
-               "Your callsign is text, so it needs quotation marks when you store it.",
-               "In print(), put a comma after the message, then the variable name.",
-               "Write the variable name without quotation marks. With them, Python prints the word callsign.",
-               C('callsign = "Viper"\nprint("Reporting for duty:", callsign)')],
-     "tests": [T(text=["reporting for duty"], vars={"callsign": "str"}, label="Prints your report",
-                 check="len(ns['callsign'].strip()) > 0 and ns['callsign'] in printed",
-                 why="Give callsign a value, and print the variable after the message.")],
-     "solution": 'callsign = "Viper"\nprint("Reporting for duty:", callsign)'},
-    {"id": "tut-3", "title": "Fix the broken console", "objective": "11.1",
-     "story": "Someone left a broken startup script. It has two bugs. Reading errors is a skill you will use on every mission, so select Run and see what Python says.",
-     "teach": "An error message tells you the line number and the kind of problem. Fix one problem, run again, and read the next message.",
-     "example": "SyntaxError    Python can't read the line\nNameError      Python doesn't know that name",
-     "task": ["Fix the bug in line 2, so it prints Crew ready: 4.", "Fix the bug in line 4, so it prints Seats left: 2."],
-     "starter": {"guided": 'crew = 4\nprint("Crew ready:, crew)\n# When that line works, fix this one too:\nprint("Seats left:", 6 - crw)\n'},
-     "hints": ["Select Run. The error message names the line to look at first.",
-               "Count the quotation marks on line 2. They come in pairs.",
-               "The text Crew ready: needs its closing quotation mark before the comma.",
-               "Now run it again. On line 4, compare the variable name with the one on line 1.",
-               C('crew = 4\nprint("Crew ready:", crew)\nprint("Seats left:", 6 - crew)')],
-     "tests": [T(nums=[4, 2], text=["crew ready", "seats left"], label="Prints both lines")],
-     "solution": 'crew = 4\nprint("Crew ready:", crew)\nprint("Seats left:", 6 - crew)'},
-]
 
 _int_input = [READS]
 
 AIR = [
-    {"id": "air-11-1", "title": "Fuel check", "objective": "11.3",
+    {"id": "air-2-1", "title": "Fuel check", "objective": "2.3",
      "story": "Your aircraft is on the ramp with external fuel pods. The crew chief needs the total fuel weight before engine start.",
      "teach": "input() reads what someone types, and it always gives you text. Wrap it in int() to turn that text into a whole number you can do math with.",
      "example": 'crew = int(input("Crew: "))\nprint("Boots needed:", crew * 2)',
@@ -81,7 +30,7 @@ AIR = [
      "tests": [T([3, 2400], [7200], label="3 pods of 2,400 lb"), T([2, 1850], [3700], label="2 pods of 1,850 lb")],
      "requires": _int_input,
      "solution": 'pods = int(input("Pods: "))\npounds = int(input("Pounds per pod: "))\ntotal = pods * pounds\nprint("Total fuel:", total)'},
-    {"id": "air-11-2", "title": "Average airspeed", "objective": "11.4",
+    {"id": "air-2-2", "title": "Average airspeed", "objective": "2.4",
      "story": "Three sensors report airspeed, and they never quite agree. The flight computer trusts the average.",
      "teach": "Python follows the usual order of operations: multiply and divide first, then add and subtract. Parentheses go before everything else.",
      "example": "print(10 + 20 / 2)      # 20.0\nprint((10 + 20) / 2)    # 15.0",
@@ -97,7 +46,7 @@ AIR = [
                T([300.5, 310, 305.5], [305.333], label="Sensors with decimals", traps=[trap(712.333, "precedence", "Only c is being divided by 3. Put parentheses around the sum.")])],
      "requires": _int_input,
      "solution": 'a = float(input())\nb = float(input())\nc = float(input())\nprint("Average airspeed:", (a + b + c) / 3)'},
-    {"id": "air-11-3", "title": "Time to station", "objective": "11.4",
+    {"id": "air-2-3", "title": "Time to station", "objective": "2.4",
      "story": "The tanker is some minutes away. Pilots think in hours and minutes, so the display should too.",
      "teach": "// tells you how many whole groups fit. % tells you what is left over. Together they split a total into parts.",
      "example": "eggs = 30\nprint(eggs // 12)   # 2 full dozen\nprint(eggs % 12)    # 6 left over",
@@ -113,7 +62,7 @@ AIR = [
                T([200], [3, 20], tol=0.001, label="200 minutes")],
      "requires": _int_input,
      "solution": 'total = int(input())\nprint(total // 60, "h", total % 60, "min")'},
-    {"id": "air-11-4", "title": "Range to target", "objective": "11.5",
+    {"id": "air-2-4", "title": "Range to target", "objective": "2.5",
      "story": "Radar shows a training target some miles east and some miles north. The targeting computer needs the straight-line range.",
      "teach": "The math module adds functions such as math.sqrt(). Import it on the first line. Use ** to raise a number to a power.",
      "example": "import math\nside = math.sqrt(49)\nprint(side)        # 7.0\nprint(7 ** 2)      # 49",
@@ -135,7 +84,7 @@ AIR = [
 _c = lambda alt: round(2 * math.pi * (6371 + alt), 1)
 
 SPACE = [
-    {"id": "space-11-1", "title": "Raise the orbit", "objective": "11.3",
+    {"id": "space-2-1", "title": "Raise the orbit", "objective": "2.3",
      "story": "Your first satellite is drifting low. Ground control needs a tool to log each orbit raise.",
      "teach": "input() always gives you text. Use float() to turn text such as 550.5 into a number that can have a decimal part.",
      "example": 'mass = float(input("Mass: "))\nprint("With fuel:", mass + 12.5)',
@@ -150,7 +99,7 @@ SPACE = [
      "tests": [T(["Lantern", 550], [585.5], ["Lantern"], label="Lantern at 550 km"), T(["Beacon", 412.25], [447.75], ["Beacon"], label="Beacon at 412.25 km")],
      "requires": _int_input,
      "solution": 'n = input()\na = float(input())\nprint(n, "raised to", a + 35.5, "km")'},
-    {"id": "space-11-2", "title": "Battery budget", "objective": "11.4",
+    {"id": "space-2-2", "title": "Battery budget", "objective": "2.4",
      "story": "The satellite just crossed into Earth's shadow. Track the battery as it drains, then recharges in the sun.",
      "teach": "Compound operators update a variable in place. fuel -= 5 means take 5 away from fuel and store the result back in fuel.",
      "example": "fuel = 80\nfuel -= 30\nfuel += 5\nprint(fuel)   # 55",
@@ -165,7 +114,7 @@ SPACE = [
      "tests": [T([42.5, 15], [72.5], label="Drain 42.5, gain 15"), T([60, 22.25], [62.25], label="Drain 60, gain 22.25")],
      "requires": _int_input + [{"use": "compound", "label": "Uses a compound operator", "why": "Update charge with -= or +=.", "tag": "compound"}],
      "solution": 'charge = 100\ncharge -= float(input())\ncharge += float(input())\nprint("Charge:", charge)'},
-    {"id": "space-11-3", "title": "Fill the orbital planes", "objective": "11.4",
+    {"id": "space-2-3", "title": "Fill the orbital planes", "objective": "2.4",
      "story": "A batch of satellites is ready to launch. Each orbital plane must be filled before the next one starts.",
      "teach": "// tells you how many whole groups fit. % tells you what is left over.",
      "example": "cadets = 50\nprint(cadets // 12)   # 4 full vans\nprint(cadets % 12)    # 2 left over",
@@ -181,7 +130,7 @@ SPACE = [
                T([66, 11], [6, 0], tol=0.001, label="66 satellites, 11 per plane")],
      "requires": _int_input,
      "solution": 's = int(input())\np = int(input())\nprint("Full planes:", s // p, "Left over:", s % p)'},
-    {"id": "space-11-4", "title": "Measure the orbit", "objective": "11.5",
+    {"id": "space-2-4", "title": "Measure the orbit", "objective": "2.5",
      "story": "Mission planning wants to know how far the satellite travels in one lap around the Earth.",
      "teach": "The math module holds useful values as well as functions. math.pi is one of them. Import the module on the first line.",
      "example": "import math\nradius = 10\nprint(2 * math.pi * radius)   # 62.83...",
@@ -200,7 +149,7 @@ SPACE = [
 ]
 
 CYBER = [
-    {"id": "cyber-11-1", "title": "Next port", "objective": "11.3",
+    {"id": "cyber-2-1", "title": "Next port", "objective": "2.3",
      "story": "You have a seat on the training range, a closed practice network. Your scanner checks one simulated port at a time, and it needs to move to the next.",
      "teach": "input() always gives you text. Wrap it in int() to turn it into a whole number, so that adding 1 does math.",
      "example": 'floor = int(input("Floor: "))\nprint("Going up to", floor + 1)',
@@ -216,7 +165,7 @@ CYBER = [
                T(["lab-alpha", 442], [443], ["lab-alpha"], label="Port 442")],
      "requires": _int_input,
      "solution": 'h = input()\np = int(input())\nprint("Scanning", h, "port", p + 1)'},
-    {"id": "cyber-11-2", "title": "Log volume", "objective": "11.4",
+    {"id": "cyber-2-2", "title": "Log volume", "objective": "2.4",
      "story": "The range is producing logs faster than anyone can read. Work out how much data your AI analyst has to store.",
      "teach": "/ keeps the decimal part of an answer. // throws it away. round(value, 2) keeps two decimal places.",
      "example": "print(7 / 2)             # 3.5\nprint(7 // 2)            # 3\nprint(round(3.14159, 2)) # 3.14",
@@ -232,7 +181,7 @@ CYBER = [
                T([123456], [120.56], tol=0.004, label="123,456 bytes")],
      "requires": _int_input,
      "solution": 's = int(input())\nprint("Log size:", round(s / 1024, 2), "KB")'},
-    {"id": "cyber-11-3", "title": "Rotate the key", "objective": "11.4",
+    {"id": "cyber-2-3", "title": "Rotate the key", "objective": "2.4",
      "story": "An old practice cipher moves each letter around a wheel of 26 positions. When a letter passes the end, it wraps back to the start.",
      "teach": "% gives the remainder, which makes it perfect for wrapping. Any number % 26 is always between 0 and 25.",
      "example": "hour = 22\nprint((hour + 5) % 24)   # 3, just past midnight",
@@ -248,7 +197,7 @@ CYBER = [
                T([4, 7], [11], label="Position 4, key 7"), T([25, 53], [0], label="Position 25, key 53", traps=[trap(26, "precedence", "% runs before +. Put parentheses around position + key.")])],
      "requires": _int_input + [{"use": "%", "label": "Uses %", "why": "Wrap with the % operator.", "tag": "modulo"}],
      "solution": 'p = int(input())\nk = int(input())\nprint("New position:", (p + k) % 26)'},
-    {"id": "cyber-11-4", "title": "One-time code", "objective": "11.5",
+    {"id": "cyber-2-4", "title": "One-time code", "objective": "2.5",
      "story": "Lock your console with a one-time code. If the code never changes, it only protects you once.",
      "teach": "The random module makes unpredictable values. random.randint(low, high) picks a whole number from low to high, including both ends.",
      "example": "import random\nroll = random.randint(1, 6)\nprint(roll)",
@@ -267,7 +216,7 @@ CYBER = [
 ]
 
 GAMES = {
-    "air": {"id": "air-11-game", "kind": "scramble", "title": "Scramble", "blurb": "Work out what each Python expression equals. Type the answer to intercept the drone before it reaches the base."},
-    "space": {"id": "space-11-game", "kind": "burn", "title": "Burn window", "blurb": "Write the Python that works out your launch speed. The target orbit changes each round, so let the formula do the work."},
-    "cyber": {"id": "cyber-11-game", "kind": "sort", "title": "Packet sort", "blurb": "Each packet carries a Python expression. Send it to the gate that matches the type of its result."},
+    "air": {"id": "air-2-game", "kind": "scramble", "title": "Scramble", "blurb": "Work out what each Python expression equals. Type the answer to intercept the drone before it reaches the base."},
+    "space": {"id": "space-2-game", "kind": "burn", "title": "Burn window", "blurb": "Write the Python that works out your launch speed. The target orbit changes each round, so let the formula do the work."},
+    "cyber": {"id": "cyber-2-game", "kind": "sort", "title": "Packet sort", "blurb": "Each packet carries a Python expression. Send it to the gate that matches the type of its result."},
 }

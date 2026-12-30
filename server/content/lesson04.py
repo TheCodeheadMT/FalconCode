@@ -1,12 +1,12 @@
-"""Lesson 13: writing functions."""
+"""Lesson 4: writing functions."""
 from .kit import C, READS, T, call, trap, use
 
 TITLE = "Writing functions"
 OBJECTIVES = {
-    "13.1": "Create functions with and without parameters",
-    "13.2": "Call functions with and without arguments",
-    "13.3": "Use parameters, global variables and local variables",
-    "13.4": "Return values from functions",
+    "4.1": "Create functions with and without parameters",
+    "4.2": "Call functions with and without arguments",
+    "4.3": "Use parameters, global variables and local variables",
+    "4.4": "Return values from functions",
 }
 _def = use("def", "Defines a function", "Put the work inside a function, using def.", "no_function")
 
@@ -17,7 +17,7 @@ def _calls(name, times, line):
 
 
 AIR = [
-    {"id": "air-13-1", "title": "Preflight call", "objective": "13.1",
+    {"id": "air-4-1", "title": "Preflight call", "objective": "4.1",
      "story": "Two aircraft are next in line, and both need the same preflight call. Write it once and use it twice.",
      "teach": "def gives a name to a block of code. Nothing inside runs until you call the function by writing its name with parentheses.",
      "example": 'def greet():\n    print("Hello")\n    print("Welcome")\n\ngreet()\ngreet()',
@@ -32,7 +32,7 @@ AIR = [
      "tests": [_calls("preflight", 2, "Flaps set"), _calls("preflight", 2, "Canopy locked")],
      "requires": [_def, use("preflight()", "Calls preflight()", "Call the function by writing preflight() on its own line.", "not_called")],
      "solution": 'def preflight():\n    print("Flaps set")\n    print("Canopy locked")\npreflight()\npreflight()'},
-    {"id": "air-13-2", "title": "Fuel weight", "objective": "13.4",
+    {"id": "air-4-2", "title": "Fuel weight", "objective": "4.4",
      "story": "The fuel truck measures gallons, but the flight computer thinks in pounds. Build a converter that any other tool can use.",
      "teach": "A parameter is a name for the value you pass in. return hands a result back to the line that called the function. Printing only shows it on the screen.",
      "example": 'def double(n):\n    return n * 2\n\nanswer = double(8)\nprint(answer)   # 16',
@@ -47,7 +47,7 @@ AIR = [
      "tests": [T(calls=[call("fuel_weight", [100], 670), call("fuel_weight", [250], 1675)], label="fuel_weight() returns the pounds"), T(nums=[2010], label="Prints the weight of 300 gallons")],
      "requires": [_def],
      "solution": 'def fuel_weight(gallons):\n    return gallons * 6.7\nprint("Pounds:", fuel_weight(300))'},
-    {"id": "air-13-3", "title": "Taxi fuel", "objective": "13.3",
+    {"id": "air-4-3", "title": "Taxi fuel", "objective": "4.3",
      "story": "Every flight burns the same fuel on the ground before takeoff. Keep that number in one place, so it is easy to change.",
      "teach": "A variable made outside every function is global. Functions can read it. A variable made inside a function is local and disappears when the function ends.",
      "example": 'TAX = 2\n\ndef total(price):\n    amount = price + TAX\n    return amount\n\nprint(total(10))   # 12',
@@ -63,7 +63,7 @@ AIR = [
                T(check="ns.get('TAXI_FUEL') == 200", why="Keep TAXI_FUEL = 200 outside the function.", label="TAXI_FUEL stays global")],
      "requires": [_def],
      "solution": 'TAXI_FUEL = 200\ndef total_fuel(burn, hours):\n    return burn * hours + TAXI_FUEL\nprint(total_fuel(3000, 2))'},
-    {"id": "air-13-4", "title": "Mission planner", "objective": "13.2",
+    {"id": "air-4-4", "title": "Mission planner", "objective": "4.2",
      "story": "Real tools are built from small parts. One function works out the flight time, and another uses that answer to work out the fuel.",
      "teach": "A function can call another function and use what it returns. The value you pass in is called an argument.",
      "example": 'def area(w, h):\n    return w * h\n\ndef paint_cans(w, h):\n    return area(w, h) / 10\n\nprint(paint_cans(5, 4))   # 2.0',
@@ -82,7 +82,7 @@ AIR = [
 ]
 
 SPACE = [
-    {"id": "space-13-1", "title": "Beacon", "objective": "13.1",
+    {"id": "space-4-1", "title": "Beacon", "objective": "4.1",
      "story": "Ground stations are listening for your satellite. It should send the same short signal every time it is asked.",
      "teach": "def gives a name to a block of code. Nothing inside runs until you call the function by writing its name with parentheses.",
      "example": 'def cheer():\n    print("Go team")\n\ncheer()\ncheer()',
@@ -97,7 +97,7 @@ SPACE = [
      "tests": [_calls("beacon", 3, "Lantern online")],
      "requires": [_def, use("beacon()", "Calls beacon()", "Call the function by writing beacon() on its own line.", "not_called")],
      "solution": 'def beacon():\n    print("Lantern online")\nbeacon()\nbeacon()\nbeacon()'},
-    {"id": "space-13-2", "title": "Thermal check", "objective": "13.4",
+    {"id": "space-4-2", "title": "Thermal check", "objective": "4.4",
      "story": "The sensors report Celsius. The science team works in kelvin. Build a converter that every sensor can share.",
      "teach": "A parameter is a name for the value you pass in. return hands a result back to the line that called the function. Printing only shows it on the screen.",
      "example": 'def half(n):\n    return n / 2\n\nanswer = half(9)\nprint(answer)   # 4.5',
@@ -112,7 +112,7 @@ SPACE = [
      "tests": [T(calls=[call("to_kelvin", [0], 273.15), call("to_kelvin", [21.5], 294.65)], label="to_kelvin() returns the kelvin value"), T(nums=[233.15], label="Prints the value for -40")],
      "requires": [_def],
      "solution": 'def to_kelvin(celsius):\n    return celsius + 273.15\nprint(to_kelvin(-40))'},
-    {"id": "space-13-3", "title": "Link counter", "objective": "13.3",
+    {"id": "space-4-3", "title": "Link counter", "objective": "4.3",
      "story": "New satellites keep joining the network. The counter should go up each time, but it crashes on the first one.",
      "teach": "A variable you assign inside a function is local, so it is separate from one with the same name outside. Pass the value in, return the new one, and store it.",
      "example": 'def add_points(score, extra):\n    return score + extra\n\nscore = 10\nscore = add_points(score, 5)\nprint(score)   # 15',
@@ -127,7 +127,7 @@ SPACE = [
      "tests": [T(calls=[call("add_links", [0, 4], 4), call("add_links", [10, 5], 15)], label="add_links() returns the new total"), T(nums=[7], label="Prints 7 links", traps=[trap(0, "local_scope", "The function returned a new total, but links never changed. Store the result in links.")])],
      "requires": [_def],
      "solution": 'def add_links(total, new):\n    return total + new\nlinks = 0\nlinks = add_links(links, 4)\nlinks = add_links(links, 3)\nprint(links)'},
-    {"id": "space-13-4", "title": "Signal delay", "objective": "13.2",
+    {"id": "space-4-4", "title": "Signal delay", "objective": "4.2",
      "story": "Radio travels at the speed of light, but even light takes time. Work out how long a question and its answer take.",
      "teach": "A function can call another function and use what it returns. The value you pass in is called an argument.",
      "example": 'def tip(bill):\n    return bill * 0.2\n\ndef full_bill(bill):\n    return bill + tip(bill)\n\nprint(full_bill(50))   # 60.0',
@@ -146,7 +146,7 @@ SPACE = [
 ]
 
 CYBER = [
-    {"id": "cyber-13-1", "title": "Sound the alarm", "objective": "13.1",
+    {"id": "cyber-4-1", "title": "Sound the alarm", "objective": "4.1",
      "story": "Every tool on the range raises alerts, and each one words them differently. Give them all one voice.",
      "teach": "A parameter is a name in the function's parentheses. When you call the function, the value you pass in is stored under that name.",
      "example": 'def greet(name):\n    print("Hello,", name)\n\ngreet("Sam")\ngreet("Riley")',
@@ -161,7 +161,7 @@ CYBER = [
      "tests": [T(text=["ALERT: Port scan", "ALERT: Bad login"], label="Prints both alerts")],
      "requires": [_def, use("alarm()", "Calls alarm()", "Call the function by writing alarm() with a message inside.", "not_called")],
      "solution": 'def alarm(message):\n    print("ALERT:", message)\nalarm("Port scan")\nalarm("Bad login")'},
-    {"id": "cyber-13-2", "title": "Password check", "objective": "13.4",
+    {"id": "cyber-4-2", "title": "Password check", "objective": "4.4",
      "story": "Short passwords fall in seconds. Write a check that any login page on the range can use.",
      "teach": "return hands a result back to the line that called the function. A comparison is already True or False, so you can return it directly. len() counts the characters in text.",
      "example": 'def is_long(word):\n    return len(word) > 8\n\nprint(is_long("cat"))        # False\nprint(is_long("helicopter")) # True',
@@ -177,7 +177,7 @@ CYBER = [
                T(calls=[call("is_strong", ["abcdefghijkl"], True)], label="Exactly 12 characters"), T(text=["False"], label='Prints the result for "falcon"')],
      "requires": [_def],
      "solution": 'def is_strong(password):\n    return len(password) >= 12\nprint(is_strong("falcon"))'},
-    {"id": "cyber-13-3", "title": "Rate limit", "objective": "13.3",
+    {"id": "cyber-4-3", "title": "Rate limit", "objective": "4.3",
      "story": "A visitor who asks for too many pages at once is probably a bot. Keep the limit in one place, so it is easy to tune.",
      "teach": "A variable made outside every function is global. Functions can read it. A variable made inside a function is local and disappears when the function ends.",
      "example": 'BONUS = 5\n\ndef with_bonus(points):\n    total = points + BONUS\n    return total\n\nprint(with_bonus(20))   # 25',
@@ -193,7 +193,7 @@ CYBER = [
                T(nums=[30], label="Prints the result for 130"), T(check="ns.get('LIMIT') == 100", why="Keep LIMIT = 100 outside the function.", label="LIMIT stays global")],
      "requires": [_def],
      "solution": 'LIMIT = 100\ndef over_limit(requests):\n    if requests > LIMIT:\n        return requests - LIMIT\n    return 0\nprint(over_limit(130))'},
-    {"id": "cyber-13-4", "title": "Threat pipeline", "objective": "13.2",
+    {"id": "cyber-4-4", "title": "Threat pipeline", "objective": "4.2",
      "story": "Your AI analyst works in stages. One function scores an event, and the next turns the score into a decision.",
      "teach": "You can pass one function's result straight into another. Python runs the inside call first, then uses its value as the argument for the outside call.",
      "example": 'def add_two(n):\n    return n + 2\n\ndef triple(n):\n    return n * 3\n\nprint(triple(add_two(4)))   # 18',
@@ -223,19 +223,19 @@ def _f(name, body, args="n"):
 
 _BLURB = "Build one expression that turns the starting value into the goal by passing it through functions. Put one call inside another: the inside call runs first."
 GAMES = {
-    "air": {"id": "air-13-game", "kind": "relay", "title": "Assembly line", "theme": "air", "blurb": _BLURB, "rounds": [
+    "air": {"id": "air-4-game", "kind": "relay", "title": "Assembly line", "theme": "air", "blurb": _BLURB, "rounds": [
         _relay(6, 12, 1, "double(6)", _f("double", "return n * 2"), _f("add_five", "return n + 5")),
         _relay(4, 18, 2, "double(add_five(4))", _f("double", "return n * 2"), _f("add_five", "return n + 5")),
         _relay(10, 25, 2, "add_five(double(10))", _f("double", "return n * 2"), _f("add_five", "return n + 5"), _f("show", "print(n)")),
         _relay(3, 15, 3, "join(double(3), square(3))", _f("double", "return n * 2"), _f("square", "return n ** 2"), _f("join", "return a + b", "a, b"), _f("show", "print(n)")),
         _relay(5, 40, 3, "double(join(5, triple(5)))", _f("double", "return n * 2"), _f("triple", "return n * 3"), _f("join", "return a + b", "a, b"), _f("log", "print('saved')"))]},
-    "space": {"id": "space-13-game", "kind": "relay", "title": "Signal relay", "theme": "space", "blurb": _BLURB, "rounds": [
+    "space": {"id": "space-4-game", "kind": "relay", "title": "Signal relay", "theme": "space", "blurb": _BLURB, "rounds": [
         _relay(8, 24, 1, "boost(8)", _f("boost", "return n * 3"), _f("trim", "return n - 4")),
         _relay(9, 15, 2, "boost(trim(9))", _f("boost", "return n * 3"), _f("trim", "return n - 4")),
         _relay(7, 17, 2, "trim(boost(7))", _f("boost", "return n * 3"), _f("trim", "return n - 4"), _f("report", "print(n)")),
         _relay(12, 30, 3, "gap(boost(12), halve(12))", _f("boost", "return n * 3"), _f("halve", "return n // 2"), _f("gap", "return a - b", "a, b"), _f("report", "print(n)")),
         _relay(9, 15, 3, "boost(gap(9, halve(9)))", _f("boost", "return n * 3"), _f("halve", "return n // 2"), _f("gap", "return a - b", "a, b"), _f("log", "print('sent')"))]},
-    "cyber": {"id": "cyber-13-game", "kind": "relay", "title": "Tool chain", "theme": "cyber", "blurb": _BLURB, "rounds": [
+    "cyber": {"id": "cyber-4-game", "kind": "relay", "title": "Tool chain", "theme": "cyber", "blurb": _BLURB, "rounds": [
         _relay(11, 1, 1, "wrap(11)", _f("wrap", "return n % 10"), _f("shift", "return n + 7")),
         _relay(6, 3, 2, "wrap(shift(6))", _f("wrap", "return n % 10"), _f("shift", "return n + 7")),
         _relay(38, 15, 2, "shift(wrap(38))", _f("wrap", "return n % 10"), _f("shift", "return n + 7"), _f("log", "print(n)")),

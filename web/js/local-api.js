@@ -1,9 +1,10 @@
 // Stands in for the server in the GitHub Pages demo. Progress stays in this browser.
 // The rules match server/app.py, except the callsign check: nobody else sees a callsign from this demo. tests/test_pages.py plays both and fails if they ever differ.
+import { renumber } from './renumber.js';
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 // Python rounds halves to the nearest even number, so 62.5 becomes 62.
 const round = (x) => { const f = Math.floor(x), d = x - f; return d > 0.5 || (d === 0.5 && f % 2) ? f + 1 : f; };
-const BADGES = { decider: 12, toolsmith: 13, 'loop-master': 14, indexer: 17, archivist: 18, 'range-officer': 19, codebreaker: 20, 'data-analyst': 21 };
+const BADGES = { decider: 3, toolsmith: 4, 'loop-master': 5, indexer: 6, archivist: 7, 'range-officer': 8, codebreaker: 9, 'data-analyst': 10 };
 
 export function makeApi(X, save) {
   const { rules: R, missions: M } = X, keys = Object.keys(M), built = M[keys[0]].blocks.map((b) => b.n), tut = X.tutorial.map((c) => c.id);
@@ -25,7 +26,7 @@ export function makeApi(X, save) {
     items[p.challenge.id] = { c: p.challenge }; optional[p.challenge.id] = { n: p.lesson, first: drafts };
     for (const [d, g] of Object.entries(p.games)) { items[g.id] = { game: true, level: true }; optional[g.id] = { n: p.lesson, first: [...drafts, p.challenge.id] }; phaseOf[g.id] = [p.n, d]; }
   }
-  let u = save.read();
+  let u = moved(save.read());
   // Unlocked games saved before instructor mode came to the demo. Only they have finished programs with no code.
   if (u && u.teacher === undefined) u.teacher = !!u.progress[tut[0]]?.passed && u.progress[tut[0]].code === null;
   const done = (i) => !!u.progress[i]?.passed, blockDone = (k, n) => blocks[k + n].every(done);
@@ -208,6 +209,8 @@ export function makeApi(X, save) {
 }
 
 const KEY = 'falconcode-demo';
+// Progress saved under the old lesson numbers.
+const moved = (u) => { if (u?.progress) u.progress = Object.fromEntries(Object.entries(u.progress).map(([id, p]) => [renumber(id), p])); return u; };
 const browser = {
   read() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } },
   write(u) {

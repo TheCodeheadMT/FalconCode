@@ -1,15 +1,15 @@
 """The planning table: three fictional scenarios, and two programs the cadet writes for it.
 
-Planning is optional and opens after Lesson 17. The rules that turn a plan into
+Planning is optional and opens after Lesson 6. The rules that turn a plan into
 effect and risk numbers are in web/js/planner.js. Every place and group is made up.
 """
 from .kit import READS, T, call, make, use
 
-LESSON = 17
+LESSON = 6
 DOMAINS = ("air", "space", "cyber")
 
 FORCES = make(
-    "plan-1-code", "Force list", "17.3",
+    "plan-1-code", "Force list", "6.3",
     story="Your planning team starts with a list of support teams that are ready to go. New orders just came in. One team is arriving, and one is delayed.",
     teach="append() adds a value to the end of a list. remove() takes out a value you name. Both change the list itself. len() counts what is in it now.",
     example='''
@@ -52,7 +52,7 @@ FORCES = make(
            T(["medics", "engineers"], [3], ["air defense", "tankers", "medics"], absent=["engineers"], label="Medics arrive, engineers are delayed")])
 
 SCORE = make(
-    "plan-2-code", "Score the plan", "17.3",
+    "plan-2-code", "Score the plan", "6.3",
     story="You built two plans, and both have good points. A scoring function compares them the same way every time.",
     teach="sum() adds up every number in a list, and max() finds the largest one. Put the list inside the parentheses: sum(numbers), not numbers.sum().",
     example='''

@@ -1,8 +1,8 @@
 # FalconCode
 
-A Python-learning game for CS110. Cadets write real Python to build a jet, a satellite network and an AI cyber toolkit. It covers the tutorial and Lessons 11 to 14 (intro, conditionals, functions and while loops) and 17 to 21 (lists, files, for loops and working with data) in all three missions. A lesson opens once a cadet finishes the one before it in any mission.
+A Python-learning game. Cadets write real Python to build a jet, a satellite network and an AI cyber toolkit. It has 10 lessons. Lesson 1 is the tutorial. Lessons 2 to 10 cover the basics, conditionals, functions, while loops, lists, files, for loops, file programs and data programs, and each one can be played in all three missions. A lesson opens once a cadet finishes the one before it in any mission.
 
-Optional milestone games unlock along the way. Pre-deployment training is the first: a three-level side-scroller, powered by the cadet's own programs. After Lesson 17, the planning table lets cadets plan a joint operation in one of three fictional scenarios and test it in a wargame. After Lesson 18, they play Phase 1 of that plan as an airlift, satellite or network game. After Lesson 19, Phase 2 has them clear the skies, protect a satellite or cut radar links, and the Phase 1 result carries over. After Lesson 20, Phase 3 is a bomber strike, a satellite-guided strike or a network break-in. After Lesson 21, Phase 4 is a rescue airlift, a satellite repair run or the defense of a city's services, and a final debrief sums up the campaign. Finishing all four phases of a scenario unlocks its skins for the aircraft, the hangar and airfield, and the avatar. Cadets can finish a plan for each scenario and switch between them. The full plan is in [docs/milestone-games.md](docs/milestone-games.md).
+Optional milestone games unlock along the way. Pre-deployment training is the first: a three-level side-scroller, powered by the cadet's own programs. After Lesson 6, the planning table lets cadets plan a joint operation in one of three fictional scenarios and test it in a wargame. After Lesson 7, they play Phase 1 of that plan as an airlift, satellite or network game. After Lesson 8, Phase 2 has them clear the skies, protect a satellite or cut radar links, and the Phase 1 result carries over. After Lesson 9, Phase 3 is a bomber strike, a satellite-guided strike or a network break-in. After Lesson 10, Phase 4 is a rescue airlift, a satellite repair run or the defense of a city's services, and a final debrief sums up the campaign. Finishing all four phases of a scenario unlocks its skins for the aircraft, the hangar and airfield, and the avatar. Cadets can finish a plan for each scenario and switch between them. The full plan is in [docs/milestone-games.md](docs/milestone-games.md).
 
 ## Try the demo on this computer
 
@@ -22,7 +22,7 @@ Open http://localhost:8110 for the game, or http://localhost:8110/instructor for
 
 ## Instructor mode
 
-Sign in at `/instructor` and choose **Play the game**. Every lesson, program, game and upgrade is open, and any program an instructor skips uses the course answer. Each coding page also has a **Show answer** button. Instructor play stays out of class results and the leaderboard. To see the game as a cadet does, sign in with a cadet account. In the public demo, **Explore with everything unlocked** opens the same mode without the answers.
+Sign in at `/instructor` and choose **Play the game**. Every lesson, program, game and upgrade is open, and any program an instructor skips uses the built-in answer. Each coding page also has a **Show answer** button. Instructor play stays out of class results and the leaderboard. To see the game as a cadet does, sign in with a cadet account. In the public demo, **Explore with everything unlocked** opens the same mode without the answers.
 
 ## Keep the public demo in step
 
@@ -32,7 +32,7 @@ Sign in at `/instructor` and choose **Play the game**. Every lesson, program, ga
 
 | Path | What it holds |
 |---|---|
-| `server/content/lesson11.py` to `lesson21.py` | Lesson text, challenges, tests, hints, starter code and minigame rounds |
+| `server/content/lesson01.py` to `lesson10.py` | Lesson text, challenges, tests, hints, starter code and minigame rounds |
 | `server/content/campaign.py` | Puts the lessons together into missions. Add new lessons here |
 | `server/content/kit.py` | Short helpers for writing challenge tests |
 | `server/content/misconceptions.py` | Error names, coaching text and class activities |
@@ -49,10 +49,10 @@ Sign in at `/instructor` and choose **Play the game**. Every lesson, program, ga
 | `web/js/patches.js` | Mission and unit patch art |
 | `web/js/accessmap.js` | Adversary access map |
 | `server/content/networks.py` | The made-up adversary networks and what opens them |
-| `web/js/upgrades.js` | 3D models for the Lesson 12 to 14 upgrades |
-| `web/js/upgrades-data.js` | 3D models for the Lesson 17 to 21 upgrades |
-| `web/js/games.js` | The Lesson 11 minigames: Scramble, Burn window and Packet sort |
-| `web/js/rounds.js` | The Lesson 12 to 14 minigames, played in rounds |
+| `web/js/upgrades.js` | 3D models for the Lesson 3 to 5 upgrades |
+| `web/js/upgrades-data.js` | 3D models for the Lesson 6 to 10 upgrades |
+| `web/js/games.js` | The Lesson 2 minigames: Scramble, Burn window and Packet sort |
+| `web/js/rounds.js` | The Lesson 3 to 5 minigames, played in rounds |
 | `server/content/training.py` | Pre-deployment training: the three code tasks and level descriptions |
 | `web/js/training.js` | Training pages, and the link between a cadet's programs and the levels |
 | `web/js/platformer.js`, `training-levels.js` | Side-scroller rules and level maps |
@@ -67,9 +67,10 @@ Sign in at `/instructor` and choose **Play the game**. Every lesson, program, ga
 | `web/js/phase2.js`, `phase2-view.js` | Phase 2 rules and drawing for Clear skies, Clear signal and Cut the links |
 | `web/js/phase3.js`, `phase3-view.js` | Phase 3 rules and drawing for Precision strike, Guide the strike and Break in |
 | `web/js/phase4.js`, `phase4-view.js` | Phase 4 rules and drawing for Airlift to safety, Bring the signal back and Hold the line |
+| `web/js/renumber.js` | Moves work saved in the browser under the old lesson numbers (11 to 21) to the new ones |
 | `web/js/skins.js` | Scenario skins: aircraft designs, hangar and airfield looks, and flight suit cloth |
 | `server/callsigns.py` | Blocks vulgar and offensive callsigns, and explains how to add a word |
-| `web/js/data-games.js` | The Lesson 17 to 21 minigames: Trace, Logbook, Lights, Decoder and Analyst |
+| `web/js/data-games.js` | The Lesson 6 to 10 minigames: Trace, Logbook, Lights, Decoder and Analyst |
 
 ## Tests
 

@@ -44,7 +44,7 @@ A failed phase does not end the campaign. It continues at a disadvantage, and th
 - The enemy response is drawn when planning starts. One report in the intel file points to it.
 - In the wargame, a stopped move adds no risk, bad timing adds 1 and a missed move adds 2. The worse of the two responses counts.
 - Leading phase 1 helps later: air adds 1 effect in phase 3, space widens the decision window, and cyber removes 1 risk in phase 2.
-- Training is not required for the planning table. Only Lesson 17 and the two programs are.
+- Training is not required for the planning table. Only Lesson 6 and the two programs are.
 
 ## Active scenario and saved plans
 
@@ -133,14 +133,14 @@ The Phase 4 report ends with the final debrief: who led each phase, its stars, t
 
 | Finish lesson | Unlocks | Code the cadet writes |
 |---|---|---|
-| 12 | Training level 1 | Friend-or-foe rule |
-| 13 | Training level 2 | Function that leads a moving target |
-| 14 | Training level 3 and boss | Loop that times the boss's shield |
-| 17 | Planning table | List of available forces, and a function that scores a plan |
-| 18 | Phase 1 | Read the intel file |
-| 19 | Phase 2 | Loop through threats |
-| 20 | Phase 3 | Decode intercepted messages |
-| 21 | Phase 4 and final debrief | Analyze mission results |
+| 3 | Training level 1 | Friend-or-foe rule |
+| 4 | Training level 2 | Function that leads a moving target |
+| 5 | Training level 3 and boss | Loop that times the boss's shield |
+| 6 | Planning table | List of available forces, and a function that scores a plan |
+| 7 | Phase 1 | Read the intel file |
+| 8 | Phase 2 | Loop through threats |
+| 9 | Phase 3 | Decode intercepted messages |
+| 10 | Phase 4 and final debrief | Analyze mission results |
 
 ## Rules of play
 

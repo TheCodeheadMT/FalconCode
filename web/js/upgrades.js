@@ -1,4 +1,4 @@
-// 3D parts for the Lesson 12 to 14 upgrades (upgrades-data.js has Lessons 17 to 21). None of them attach to one craft, so they fit every aircraft and satellite.
+// 3D parts for the Lesson 3 to 5 upgrades (upgrades-data.js has Lessons 6 to 10). None of them attach to one craft, so they fit every aircraft and satellite.
 import { halo } from './world-space.js';
 import { B, V, TAU, around, glow, node, rodOf } from './shapes.js';
 import * as data from './upgrades-data.js';

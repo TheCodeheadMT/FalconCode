@@ -1,17 +1,17 @@
-"""Lesson 18: reading and writing files."""
+"""Lesson 7: reading and writing files."""
 from .kit import F, OPENS, READS, T, make, use
 
 TITLE = "Files"
 OBJECTIVES = {
-    "18.1": "Explain why programs keep data in files",
-    "18.2": "Trace code that opens, reads and closes a file",
-    "18.3": "Trace code that writes to a file, and choose r, w or a",
-    "18.4": "Split a line of text into its parts",
+    "7.1": "Explain why programs keep data in files",
+    "7.2": "Trace code that opens, reads and closes a file",
+    "7.3": "Trace code that writes to a file, and choose r, w or a",
+    "7.4": "Split a line of text into its parts",
 }
 _split = use("split()", "Uses split()", "Break the line into parts with split().")
 
 AIR = [
-    make("air-18-1", "Open the log", "18.2",
+    make("air-7-1", "Open the log", "7.2",
          story="Yesterday's sorties are saved in a file. The debrief starts with how many there were, and which came first.",
          teach="open() connects your program to a file, and close() lets it go. In between, read() gives you the whole file as one string. readlines() gives you a list with one string for each line.",
          example="""
@@ -49,7 +49,7 @@ AIR = [
              print("Sorties:", len(lines))
              print("First:", lines[0])
          """),
-    make("air-18-2", "Sign the logbook", "18.3",
+    make("air-7-2", "Sign the logbook", "7.3",
          story="The logbook goes back years. A new flight belongs at the end of it, and every old entry has to stay.",
          teach="The second value you give open() is the mode. \"r\" reads. \"w\" writes a fresh file and erases what was there. \"a\" appends, which adds to the end.",
          example="""
@@ -84,7 +84,7 @@ AIR = [
              book.write(entry + "\\n")
              book.close()
          """),
-    make("air-18-3", "Fuel slip", "18.3",
+    make("air-7-3", "Fuel slip", "7.3",
          story="The fuel truck needs a slip with two numbers on it: the gallons, and what they weigh.",
          teach="write() takes only text. Turn a number into text with str() first. write() also doesn't start a new line for you, so add \"\\n\" where a line should end.",
          example="""
@@ -124,7 +124,7 @@ AIR = [
              slip.write(str(pounds) + "\\n")
              slip.close()
          """),
-    make("air-18-4", "One jet, three facts", "18.4",
+    make("air-7-4", "One jet, three facts", "7.4",
          story="Each jet's record is one line: its callsign, its base and its altitude, with commas in between.",
          teach="split() cuts a string into a list of parts. With nothing inside, it cuts at spaces. Put another separator in quotes to cut there. A file with the same fields in the same order on every line is called structured, and it is easy to split.",
          example="""
@@ -168,7 +168,7 @@ AIR = [
 ]
 
 SPACE = [
-    make("space-18-1", "Second message", "18.2",
+    make("space-7-1", "Second message", "7.2",
          story="Three messages came down on the last pass. The flight director wants to hear the second one.",
          teach="read() gives you one string, so an index picks a single character. readlines() gives you a list of lines, so an index picks a whole line.",
          example="""
@@ -204,7 +204,7 @@ SPACE = [
 
              print(messages[1])
          """),
-    make("space-18-2", "Today's status", "18.3",
+    make("space-7-2", "Today's status", "7.3",
          story="The status board shows one file, and it should hold only today's status. Yesterday's line has to go.",
          teach="Mode \"w\" starts a file over, and mode \"a\" adds to the end. Data in a file is still there after your program stops. A variable is gone as soon as the program ends.",
          example="""
@@ -238,7 +238,7 @@ SPACE = [
              board.write(today + "\\n")
              board.close()
          """),
-    make("space-18-3", "Save the settings", "18.3",
+    make("space-7-3", "Save the settings", "7.3",
          story="The satellite reads its settings from a file, one on each line. Two settings on the same line would confuse it.",
          teach="print() moves to a new line by itself. write() doesn't. Put \"\\n\" at the end of the text wherever a line should end.",
          example="""
@@ -278,7 +278,7 @@ SPACE = [
              settings.write(target + "\\n")
              settings.close()
          """),
-    make("space-18-4", "Free-form note", "18.4",
+    make("space-7-4", "Free-form note", "7.4",
          story="An operator typed a note in plain sentences. There are no fields in it, only words.",
          teach="A file of plain sentences is unstructured. There is no fixed order to rely on, but split() with nothing inside still cuts it into words at every space and line break.",
          example="""
@@ -323,7 +323,7 @@ SPACE = [
 ]
 
 CYBER = [
-    make("cyber-18-1", "Stop typing", "18.1",
+    make("cyber-7-1", "Stop typing", "7.1",
          story="An operator types in the failed logins by hand every morning. The server already saves them in a file.",
          teach="A file beats input() when there is a lot of data or you run the program often. Nobody has to retype it, so nobody makes a typing mistake, and the program runs the same way every time.",
          example="""
@@ -357,7 +357,7 @@ CYBER = [
 
              print("Failed logins:", len(failed))
          """),
-    make("cyber-18-2", "Too early", "18.2",
+    make("cyber-7-2", "Too early", "7.2",
          story="The report is empty because the program lets go of the file before it reads anything.",
          teach="Files follow three steps, always in this order: open, use, close. After close(), the file can't be read or written. Closing matters because it saves your changes and frees the file for other programs.",
          example="""
@@ -394,7 +394,7 @@ CYBER = [
              print(text)
              print("Characters:", len(text))
          """),
-    make("cyber-18-3", "Alert history", "18.3",
+    make("cyber-7-3", "Alert history", "7.3",
          story="Every alert goes into one long history file. The numbers in it matter later, so nothing can be erased.",
          teach="Each mode allows one kind of work. \"r\" only reads. \"w\" writes and erases the old file first. \"a\" writes at the end and keeps what was there. write() takes text, so use str() on numbers.",
          example="""
@@ -429,7 +429,7 @@ CYBER = [
              history.write("attempts " + str(attempts) + "\\n")
              history.close()
          """),
-    make("cyber-18-4", "Login record", "18.4",
+    make("cyber-7-4", "Login record", "7.4",
          story="Login records use colons between the fields. This account just signed in again, so its count goes up by one.",
          teach="split() always gives you a list of strings, even when a part looks like a number. Turn that part into a number with int() before you do math.",
          example="""
@@ -489,10 +489,10 @@ def _books(name, old, new, record, sep, fields):
 
 _BLURB = "Each program has one blank. Fill it in so the file, or the screen, ends up exactly as shown."
 GAMES = {
-    "air": {"id": "air-18-game", "kind": "logbook", "title": "Flight logbook", "theme": "air", "blurb": _BLURB,
+    "air": {"id": "air-7-game", "kind": "logbook", "title": "Flight logbook", "theme": "air", "blurb": _BLURB,
             "rounds": _books("flights", ["Rook 2.0", "Nova 1.5"], "Vesper 3.0", "Viper,North Ramp,31000", ",", "altitude")},
-    "space": {"id": "space-18-game", "kind": "logbook", "title": "Data recorder", "theme": "space", "blurb": _BLURB,
+    "space": {"id": "space-7-game", "kind": "logbook", "title": "Data recorder", "theme": "space", "blurb": _BLURB,
               "rounds": _books("passes", ["Alaska good", "Guam weak"], "Norway good", "Lantern 4;recon;512", ";", "altitude")},
-    "cyber": {"id": "cyber-18-game", "kind": "logbook", "title": "Evidence file", "theme": "cyber", "blurb": _BLURB,
+    "cyber": {"id": "cyber-7-game", "kind": "logbook", "title": "Evidence file", "theme": "cyber", "blurb": _BLURB,
               "rounds": _books("events", ["ana login", "ben logout"], "cam login", "ana:admin:14", ":", "number of logins")},
 }

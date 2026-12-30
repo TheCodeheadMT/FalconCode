@@ -50,29 +50,29 @@ def test_must_register_and_callsign_unique(world):
 
 def test_order_rewards_once_and_tiers(world):
     c = sign_in(world)
-    assert launch(c, "air-11-1").status_code == 409
+    assert launch(c, "air-2-1").status_code == 409
     assert launch(c, "tut-1", True).json()["gained"] == {"xp": 50, "credits": 60}
     assert launch(c, "tut-1", True).json()["gained"] == {"xp": 0, "credits": 0}
     tutorial(c)
-    assert launch(c, "air-11-2").status_code == 409
-    for item in BLOCKS["air", 11][:-1]:
+    assert launch(c, "air-2-2").status_code == 409
+    for item in BLOCKS["air", 2][:-1]:
         assert launch(c, item).status_code == 200
-    r = c.post("/api/game", json={"item": "air-11-game", "stars": 1}).json()
-    assert {k: v["11"] for k, v in r["state"]["tiers"].items()} == {"air": 1, "space": 2, "cyber": 2}
-    r = c.post("/api/game", json={"item": "air-11-game", "stars": 3}).json()
+    r = c.post("/api/game", json={"item": "air-2-game", "stars": 1}).json()
+    assert {k: v["2"] for k, v in r["state"]["tiers"].items()} == {"air": 1, "space": 2, "cyber": 2}
+    r = c.post("/api/game", json={"item": "air-2-game", "stars": 3}).json()
     assert r["gained"]["credits"] == 50 and "ace" in r["achievements"]
-    assert launch(c, "space-11-1").json()["gained"]["xp"] == 62
+    assert launch(c, "space-2-1").json()["gained"]["xp"] == 62
 
 def test_failed_game_does_not_finish_it(world):
     c = sign_in(world); tutorial(c)
-    for item in BLOCKS["cyber", 11][:-1]: launch(c, item)
-    s = c.post("/api/game", json={"item": "cyber-11-game", "stars": 0, "misses": [{"tag": "data_types", "text": "7 / 2"}]}).json()["state"]
-    assert not s["progress"]["cyber-11-game"]["passed"]
+    for item in BLOCKS["cyber", 2][:-1]: launch(c, item)
+    s = c.post("/api/game", json={"item": "cyber-2-game", "stars": 0, "misses": [{"tag": "data_types", "text": "7 / 2"}]}).json()["state"]
+    assert not s["progress"]["cyber-2-game"]["passed"]
 
 def test_shop(world):
     c = sign_in(world)
     assert c.post("/api/buy", json={"item": "air-tanks"}).status_code == 409
-    tutorial(c); launch(c, "air-11-1")
+    tutorial(c); launch(c, "air-2-1")
     before = c.get("/api/me").json()["credits"]
     r = c.post("/api/buy", json={"item": "air-tanks"}).json()
     assert r["state"]["credits"] == before - 60 and r["achievements"] == ["outfitter"]
@@ -87,7 +87,7 @@ def test_mission_patch_must_be_earned(world):
     c = sign_in(world); tutorial(c)
     look = {"helmet": "#ffffff", "stripe": "#ff0000", "skin": "#aa7755", "visor": "visor-smoke", "suit": "suit-sage", "unit": "talon", "mission": "air"}
     assert c.post("/api/avatar", json=look).status_code == 409
-    launch(c, "air-11-1")
+    launch(c, "air-2-1")
     assert c.post("/api/avatar", json=look).json()["state"]["avatar"]["mission"] == "air"
     assert c.post("/api/avatar", json={**look, "unit": "nope"}).status_code == 422
 
@@ -103,8 +103,8 @@ def test_analytics_and_access(world):
     assert c.get("/api/instructor/overview").status_code == 403
     assert c.post("/api/instructor/roster", json={"emails": "z@x.test"}).status_code == 403
     for _ in range(4):
-        launch(c, "air-11-1", False, tag="type_conversion", error="TypeError: x")
-    launch(c, "air-11-1", False, tag="made-up")
+        launch(c, "air-2-1", False, tag="type_conversion", error="TypeError: x")
+    launch(c, "air-2-1", False, tag="made-up")
     sign_in(world, "i@x.test", call=None)
     o = c.get("/api/instructor/overview?section=M1A&mission=air").json()
     assert o["focus"][0]["tag"] == "type_conversion" and o["focus"][0]["count"] == 4 and len(o["focus"]) == 1
@@ -153,12 +153,12 @@ def finish(c, key, n):
 
 def test_next_lesson_opens_in_every_mission(world):
     c = sign_in(world); tutorial(c)
-    assert launch(c, "space-12-1").status_code == 409
-    s = finish(c, "air", 11)["state"]
-    assert s["open"] == [11, 12] and s["tiers"]["space"] == {"11": 2} | {str(n): 1 for n in BUILT if n > 11}
-    assert launch(c, "space-12-2").status_code == 409
-    assert launch(c, "space-12-1").json()["gained"]["xp"] == 50
-    assert launch(c, "air-13-1").status_code == 409
+    assert launch(c, "space-3-1").status_code == 409
+    s = finish(c, "air", 2)["state"]
+    assert s["open"] == [2, 3] and s["tiers"]["space"] == {"2": 2} | {str(n): 1 for n in BUILT if n > 2}
+    assert launch(c, "space-3-2").status_code == 409
+    assert launch(c, "space-3-1").json()["gained"]["xp"] == 50
+    assert launch(c, "air-4-1").status_code == 409
 
 def test_a_whole_mission_can_be_finished(world):
     c = sign_in(world); tutorial(c)
@@ -166,12 +166,38 @@ def test_a_whole_mission_can_be_finished(world):
     assert {"decider", "toolsmith", "loop-master", "indexer", "archivist", "range-officer", "codebreaker", "data-analyst", "campaign"} <= set(got) and "triad" not in got
 
 def test_overview_filters_by_lesson(world):
-    c = sign_in(world); tutorial(c); finish(c, "air", 11)
-    launch(c, "air-12-1", False, tag="boundary")
+    c = sign_in(world); tutorial(c); finish(c, "air", 2)
+    launch(c, "air-3-1", False, tag="boundary")
     sign_in(world, "i@x.test", call=None)
-    o = c.get("/api/instructor/overview?lesson=12").json()
-    assert [f["tag"] for f in o["focus"]] == ["boundary"] and {t["lesson"] for t in o["table"]} == {12}
-    assert c.get("/api/instructor/overview?lesson=11").json()["focus"] == []
+    o = c.get("/api/instructor/overview?lesson=3").json()
+    assert [f["tag"] for f in o["focus"]] == ["boundary"] and {t["lesson"] for t in o["table"]} == {3}
+    assert c.get("/api/instructor/overview?lesson=2").json()["focus"] == []
+
+def test_lessons_run_from_1_to_10(world):
+    from server.content.campaign import FIRST
+    assert [FIRST["n"], *BUILT] == list(range(1, 11))
+    c = sign_in(world); launch(c, TUTORIAL[0]["id"], False, tag="quotes")
+    sign_in(world, "i@x.test", call=None)
+    o = c.get("/api/instructor/overview?lesson=1").json()
+    assert [n["n"] for n in o["lessons"]] == list(range(1, 11))
+    assert {t["mission"] for t in o["table"]} == {"tutorial"} and [f["tag"] for f in o["focus"]] == ["quotes"]
+
+
+def test_progress_from_the_old_lesson_numbers_is_kept(world):
+    from server import db
+    c, con, _ = world
+    sign_in(world); tutorial(c); finish(c, "air", 2); launch(c, "air-3-1", False, tag="boundary")
+    before = c.get("/api/me").json()
+    kinds = lambda: [tuple(r) for r in con.execute("SELECT item, kind, passed, tag FROM events ORDER BY id")]
+    events = kinds()
+    for table in ("progress", "events"):
+        for new, old in ((2, 11), (3, 12)):
+            con.execute("UPDATE %s SET item='air-%d-' || substr(item, 7) WHERE item LIKE 'air-%d-%%'" % (table, old, new))
+    assert "air-11-1" in c.get("/api/me").json()["progress"]
+    for _ in range(2):                                      # it runs at every start
+        db.init()
+        assert c.get("/api/me").json() == before and kinds() == events
+
 
 def test_aircraft_colors_are_saved_and_checked(world):
     c = sign_in(world)
@@ -189,7 +215,7 @@ def test_training_opens_with_its_lesson_and_rewards_graduates(world):
     c = sign_in(world); tutorial(c)
     play = lambda item, stars=3: c.post("/api/game", json={"item": item, "stars": stars})
     look = {"helmet": "#e7ebef", "stripe": "#ffc72c", "skin": "#b98262", "visor": "visor-smoke", "suit": "suit-field"}
-    for n in (11, 12, 13, 14):
+    for n in (2, 3, 4, 5):
         assert all(launch(c, t["challenge"]["id"]).status_code == 409 for t in TRAINING if t["lesson"] >= n)
         for item in BLOCKS["space", n][:-1]: launch(c, item)
         play(BLOCKS["space", n][-1])
@@ -206,7 +232,7 @@ def test_training_opens_with_its_lesson_and_rewards_graduates(world):
     assert "suit-field" not in r["state"]["owned"]
     hard = lambda item, stars: c.post("/api/game", json={"item": item, "stars": stars, "hard": True}).json()
     levels = [t["game"]["id"] for t in TRAINING]
-    assert hard(levels[0], 0)["state"]["hard"] == [] and hard("space-11-game", 3)["state"]["hard"] == []
+    assert hard(levels[0], 0)["state"]["hard"] == [] and hard("space-2-game", 3)["state"]["hard"] == []
     assert hard(levels[0], 1)["achievements"] == ["untouchable"]
     assert hard(levels[1], 2)["achievements"] == []
     r = hard(levels[2], 3)
@@ -219,7 +245,7 @@ def test_planning_opens_after_lesson_17_and_keeps_the_last_plan(world):
     go = lambda s="plan-gray", order=("cyber", "space", "air"), stars=2, risks=(1, 2, 3), response=1: c.post(
         "/api/plan", json={"scenario": s, "order": list(order), "response": response, "risks": list(risks), "stars": stars})
     codes = [x["id"] for x in PLANNING["challenges"]]
-    for n in [n for n in BUILT if n <= 17]:
+    for n in [n for n in BUILT if n <= 6]:
         assert launch(c, codes[0]).status_code == 409 and go().status_code == 409
         for item in BLOCKS["cyber", n][:-1]: launch(c, item)
         c.post("/api/game", json={"item": BLOCKS["cyber", n][-1], "stars": 1})
@@ -245,7 +271,7 @@ def test_a_phase_follows_the_plan_and_keeps_the_best_result(world):
     code = "phase-1-code"
     play = lambda d, stars=2, hard=False: c.post("/api/game", json={"item": "phase-1-" + d, "stars": stars, "hard": hard})
     go = lambda *order: c.post("/api/plan", json={"scenario": "plan-gray", "order": order, "response": 0, "risks": [1, 2, 3], "stars": 1}).json()
-    for n in [n for n in BUILT if n <= 18]:
+    for n in [n for n in BUILT if n <= 7]:
         assert launch(c, code).status_code == 409
         for item in BLOCKS["air", n][:-1]: launch(c, item)
         c.post("/api/game", json={"item": BLOCKS["air", n][-1], "stars": 1})
@@ -269,10 +295,10 @@ def test_phase_2_follows_phase_1(world):
     from server.content.campaign import PLANNING
     c = sign_in(world); tutorial(c)
     play = lambda n, d, stars=2: c.post("/api/game", json={"item": "phase-%d-%s" % (n, d), "stars": stars})
-    for n in [n for n in BUILT if n <= 19]:
+    for n in [n for n in BUILT if n <= 8]:
         for item in BLOCKS["air", n][:-1]: launch(c, item)
         c.post("/api/game", json={"item": BLOCKS["air", n][-1], "stars": 1})
-        if n == 18: assert launch(c, "phase-2-code").status_code == 409
+        if n == 7: assert launch(c, "phase-2-code").status_code == 409
     for x in PLANNING["challenges"]: launch(c, x["id"])
     launch(c, "phase-1-code")
     c.post("/api/plan", json={"scenario": "plan-gray", "order": ["air", "space", "cyber"], "response": 0, "risks": [1, 2, 3], "stars": 1})
@@ -289,8 +315,8 @@ def test_phase_3_and_switching_plans(world):
     play = lambda n, d, stars=2: c.post("/api/game", json={"item": "phase-%d-%s" % (n, d), "stars": stars})
     approve = lambda s, *order: c.post("/api/plan", json={"scenario": s, "order": order, "response": 0, "risks": [1, 2, 3], "stars": 1}).json()["state"]
     switch = lambda s: c.post("/api/plan/switch", json={"item": s})
-    for n in [n for n in BUILT if n <= 20]:
-        if n == 20:
+    for n in [n for n in BUILT if n <= 9]:
+        if n == 9:
             for x in [*PLANNING["challenges"], {"id": "phase-1-code"}, {"id": "phase-2-code"}]: launch(c, x["id"])
             assert launch(c, "phase-3-code").status_code == 409
         for item in BLOCKS["air", n][:-1]: launch(c, item)
@@ -381,9 +407,9 @@ def test_instructor_mode_opens_everything(world):
     assert r.status_code == 200 and r.json()["state"]["plan"] is None
     p = r.json()["state"]["progress"]
     assert p["phase-2-space"]["stars"] == 2 and "skipped" not in p["phase-2-space"] and p["phase-1-air"]["skipped"]
-    assert launch(c, "cyber-21-1").status_code == 200
+    assert launch(c, "cyber-10-1").status_code == 200
     assert all(c.post("/api/buy", json={"item": i["id"]}).status_code == 200 for i in R.SHOP if i["price"])
     assert c.get("/api/leaderboard").json()["all"] == [] and c.get("/api/instructor/overview").json()["cadets"] == 0
     c = sign_in(world)                                                                       # a cadet still has to earn it
-    assert launch(c, "cyber-21-1").status_code == 409 and c.get("/api/me").json()["open"] == [min(BUILT)]
+    assert launch(c, "cyber-10-1").status_code == 409 and c.get("/api/me").json()["open"] == [min(BUILT)]
     assert c.post("/api/game", json={"item": "phase-2-space", "stars": 2}).status_code == 409
