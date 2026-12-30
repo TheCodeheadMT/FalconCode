@@ -749,7 +749,16 @@ def _returns_in_loop(source):
     return any(isinstance(n, ast.For) and isinstance(n.body[-1], ast.Return) for n in ast.walk(ast.parse(source)))
 
 
-ROUND_GAMES = {"relay": chain, "trace": trace, "logbook": fill, "lights": glow, "decoder": pull, "analyst": inspect}
+def probe(source, ask):
+    """Run a cadet's finished program for a milestone game: once for each set of inputs, or by calling one function."""
+    if "fn" in ask:
+        ns = run_once(source)["ns"]
+        got = [call_fn(ns, ask["fn"], a)[0] for a in ask["args"]]
+        return [v if isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) < 1e6 else None for v in got]
+    return [run_once(source, i)["printed"].strip()[:80] for i in ask["inputs"]]
+
+
+ROUND_GAMES = {"relay": chain, "trace": trace, "logbook": fill, "lights": glow, "decoder": pull, "analyst": inspect, "probe": probe}
 
 
 def play_json(source, args_json):

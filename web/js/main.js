@@ -6,6 +6,7 @@ import * as arcade from './games.js';
 import * as rounds from './rounds.js';
 import * as dataGames from './data-games.js';
 import { operators } from './operators.js';
+import { trainingPage, trainingLevel } from './training.js';
 import { accessMap } from './accessmap.js';
 import { MISSION_PATCHES, UNITS, drawMission, drawUnit, fontReady } from './patches.js';
 
@@ -80,7 +81,7 @@ function apply(res) {
 const act = async (fn) => { try { return await fn(); } catch (e) { if (e.status === 401) return start(); toast('That didn\'t work', e.message); } };
 
 function topbar(tab) {
-  const r = S.rank, tabs = [['#/', 'Missions', 'home'], ['#/hangar', 'Upgrades', 'hangar'], ['#/avatar', 'Avatar', 'avatar'], ['#/board', 'Leaderboard', 'board']];
+  const r = S.rank, tabs = [['#/', 'Missions', 'home'], ['#/training', 'Training', 'training'], ['#/hangar', 'Upgrades', 'hangar'], ['#/avatar', 'Avatar', 'avatar'], ['#/board', 'Leaderboard', 'board']];
   return h('header', { class: 'top' }, h('span', { class: 'brand' }, 'FalconCode'),
     h('nav', { 'aria-label': 'Main' }, passed('tut-3') && tabs.map(([href, t, k]) => h('a', { href, 'aria-current': k === tab && 'page' }, t))),
     h('div', { class: 'credits' }, S.credits, ' ', h('small', {}, 'credits')),
@@ -170,14 +171,15 @@ function makeEditor(value, onRun) {
 const paper = (name, body, says) => h('div', { class: 'paper' }, h('p', {}, h('code', {}, name), ` ${says}:`), h('pre', {}, clip(body.replace(/\n$/, '')) || '(empty)'));
 
 function code(id) {
-  const tut = X.tutorial.find((c) => c.id === id), { k, b } = tut ? { k: 'air' } : locate(id);
+  const drill = X.training.find((t) => t.challenge.id === id), tut = X.tutorial.find((c) => c.id === id), { k, b } = tut || drill ? { k: 'air' } : locate(id);
+  if (drill && !drillOpen(drill)) return go('#/training');
   if (!k || (b && !isOpen(b))) return go('#/');
-  const list = tut ? X.tutorial : b.challenges, ch = list.find((c) => c.id === id), at = list.indexOf(ch);
+  const list = tut ? X.tutorial : drill ? [drill.challenge] : b.challenges, ch = list.find((c) => c.id === id), at = list.indexOf(ch);
   if (at > 0 && !passed(id) && !passed(list[at - 1].id)) return go('#/');
   if (!ch) return go('#/');
-  if (!tut) { store.set('mission', k); viewing[k] = b.n; }
+  if (b) { store.set('mission', k); viewing[k] = b.n; }
   theme(k);
-  const tier = tut ? 1 : S.tiers[k][b.n], starter = tier === 1 ? ch.starter.guided : tier === 2 ? ch.starter.light : '# Your code\n';
+  const tier = !b ? 1 : S.tiers[k][b.n], starter = tier === 1 ? ch.starter.guided : tier === 2 ? ch.starter.light : '# Your code\n';
   const key = `draft:${S.callsign}:${id}`, ed = makeEditor(store.get(key) ?? S.progress[id]?.code ?? starter, () => go2('run'));
   ed.on('change', () => { store.set(key, ed.getValue()); ed.eachLine((l) => ed.removeLineClass(l, 'background', 'bad-line')); });
   const sample = ch.tests[0].inputs, files = ch.tests[0].files, inputs = h('input', { value: sample.join(', '), 'aria-label': 'Values typed into input(), separated by commas', autocomplete: 'off' });
@@ -230,8 +232,8 @@ function code(id) {
   const py = (v) => (Array.isArray(v) ? `[${v.map(py).join(', ')}]` : v === true ? 'True' : v === false ? 'False' : typeof v === 'string' ? `"${v}"` : v), sampleCall = ch.tests.flatMap((t) => t.calls || [])[0];
   const given = tier === 1 ? 'The editor already holds some code. It is unfinished or has a mistake in it, so fix it and complete it.' : tier === 2 ? 'The editor holds a short start. You write the rest.' : 'The editor is empty. You write the whole program.';
   drawHints(); memory(); idle();
-  show(topbar(tut ? '' : 'home'), h('main', { class: 'work' },
-    h('section', { class: 'brief' }, h('p', { class: 'muted' }, tut ? `Tutorial, step ${at + 1} of ${list.length}` : `${X.missions[k].op}, Lesson ${b.n}, challenge ${at + 1} of ${list.length}`), h('h1', {}, ch.title),
+  show(topbar(tut ? '' : drill ? 'training' : 'home'), h('main', { class: 'work' },
+    h('section', { class: 'brief' }, h('p', { class: 'muted' }, tut ? `Tutorial, step ${at + 1} of ${list.length}` : drill ? `Pre-deployment training, level ${drill.n}` : `${X.missions[k].op}, Lesson ${b.n}, challenge ${at + 1} of ${list.length}`), h('h1', {}, ch.title),
       h('section', { class: 'task' }, h('h2', {}, 'Your task'), h('ol', {}, ch.task.map((t) => h('li', {}, t))),
         ch.formula && h('p', {}, h('b', {}, 'Formula: '), ch.formula),
         files && Object.entries(files).map(([name, body]) => paper(name, body, 'holds')),
@@ -256,26 +258,33 @@ function code(id) {
 function debrief(ch, res, again) {
   const won = !again && Object.keys(X.missions).find((q) => blocksOf(q)[0].challenges[0].id === ch.id), opened = res.state.open.find((n) => !S.open.includes(n));
   S = res.state;
-  const tut = ch.id.startsWith('tut'), { k, b } = tut ? { k: 'air' } : locate(ch.id), list = tut ? X.tutorial : stepsOf(b);
+  const tut = ch.id.startsWith('tut'), drill = X.training.find((t) => t.challenge.id === ch.id || t.game.id === ch.id), { k, b } = tut || drill ? { k: 'air' } : locate(ch.id), list = tut ? X.tutorial : drill ? X.training.flatMap((t) => [t.challenge, t.game]) : stepsOf(b);
   if (b && !nextIn(b)) delete viewing[k];
-  const next = list[list.findIndex((c) => c.id === ch.id) + 1] || (tut ? null : nextOf(k));
+  const after = list[list.findIndex((c) => c.id === ch.id) + 1], next = drill ? (after && (drill.game === after || drillOpen(X.training.find((t) => t.challenge === after))) ? after : null) : after || (tut ? null : nextOf(k));
   leave?.(); leave = null; stage.place(null); stage.show(k, false, 0); stage.celebrate(); sound.play('win');
-  const unlocked = !again && X.shop.find((i) => i.needs === ch.id && S.owned[i.id] === undefined), last = tut && !next;
+  const reward = ch.kind && X.shop.find((i) => i.needs === ch.id && !i.price), unlocked = !again && X.shop.find((i) => i.needs === ch.id && i.price && S.owned[i.id] === undefined), last = tut && !next;
   app.replaceChildren(h('div', { class: 'debrief', role: 'dialog', 'aria-label': 'Challenge complete' }, h('div', {},
     h('h1', {}, last ? 'Base online' : ch.kind ? `${ch.title} complete` : ch.title),
     ch.kind && h('p', { class: 'stars', style: 'font-size:34px;line-height:1', 'aria-label': `${res.stars} of 3 stars` }, '★'.repeat(res.stars) + '☆'.repeat(3 - res.stars)),
     res.gained.xp || res.gained.credits ? h('p', { class: 'gains' }, h('span', {}, `+${res.gained.xp} XP`), h('span', {}, `+${res.gained.credits} credits`)) : h('p', { class: 'muted' }, 'You already earned the rewards for this one.'),
+    reward && h('p', {}, `You earned the ${reward.name.toLowerCase()}. Wear it from the Avatar screen.`),
     unlocked && h('p', {}, `Upgrade available: ${unlocked.name}, ${unlocked.price} credits.`),
     won && h('p', {}, `You earned the ${X.missions[won].name} mission patch. Wear it from the Avatar screen.`),
     opened && h('p', {}, `Lesson ${opened} is now open in all three missions.`),
     last && h('p', {}, 'Every mission is open. Start with the one you like, and switch whenever you want.'),
-    h('div', { class: 'row-btns' }, h('a', { class: 'btn primary', href: next ? linkTo(next) : '#/' }, last ? 'Choose a mission' : next ? `Next: ${next.title}` : 'Back to missions'),
+    h('div', { class: 'row-btns' }, h('a', { class: 'btn primary', href: next ? linkTo(next) : drill ? '#/training' : '#/' }, last ? 'Choose a mission' : next ? `Next: ${drill && next.kind ? 'play ' : ''}${next.title}` : drill ? 'Back to training' : 'Back to missions'),
       unlocked && S.credits >= unlocked.price && h('a', { class: 'btn', href: '#/hangar' }, 'Install it now'), ch.kind && h('button', { class: 'btn', onclick: () => play(ch.id) }, 'Play again')))));
   app.querySelector('.btn.primary').focus(); apply(res);
 }
 
+// ---------- pre-deployment training ----------
+// A training level opens after its lesson is finished in any mission, and after the level before it.
+const drillOpen = (t) => Object.keys(X.missions).some((k) => !nextIn(blocksOf(k).find((b) => b.n === t.lesson))) && X.training.slice(0, t.n - 1).every((q) => passed(q.game.id));
+const kit = () => ({ S, X, api, show, topbar, theme, stage, store, passed, drillOpen, look, outfit, dockShift, debrief, apply, go, finish: (f) => { leave = f; } });
+
 // ---------- minigames ----------
 function play(id) {
+  const drill = X.training.find((t) => t.game.id === id); if (drill) return drillOpen(drill) && passed(drill.challenge.id) ? trainingLevel(kit(), drill) : go('#/training');
   const { k, b } = locate(id), g = b?.game;
   if (!k || !isOpen(b) || (!passed(id) && nextIn(b).id !== id)) return go('#/');
   const coding = ['burn', 'autopilot', 'lights', 'analyst'].includes(g.kind), timed = g.kind === 'scramble' || g.kind === 'sort';
@@ -334,9 +343,9 @@ function avatar() {
   const save = (part, value) => act(async () => { apply(await api('avatar', { ...L, [part]: value })); avatar(); app.querySelector(`[data-part="${part}"] [aria-pressed=true]`)?.focus(); });
   const swatch = (title, part, colors) => h('div', { class: 'group', 'data-part': part }, h('h2', {}, title), h('div', { class: 'swatches' }, colors.map(([c, n]) => h('button', { style: `background:${c}`, 'aria-label': n, title: n, 'aria-pressed': String(L[part] === c), onclick: () => save(part, c) }))));
   const gear = (title, part, free) => h('div', { class: 'group', 'data-part': part }, h('h2', {}, title), h('div', { class: 'row-btns' }, [free, ...X.shop.filter((i) => i.id.startsWith(part + '-'))].map((i) => {
-    const own = !i.price || S.owned[i.id] !== undefined;
-    return h('button', { class: 'btn small', 'aria-pressed': String(L[part] === i.id), style: L[part] === i.id ? 'border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)' : '', disabled: !own && S.credits < i.price,
-      onclick: () => act(async () => { if (!own) { apply(await api('buy', { item: i.id })); sound.play('buy'); } await save(part, i.id); }) }, own ? i.name : `${i.name}, ${i.price}`);
+    const own = i.needs && !i.price ? passed(i.needs) : !i.price || S.owned[i.id] !== undefined, earn = !own && !i.price;
+    return h('button', { class: 'btn small', 'aria-pressed': String(L[part] === i.id), style: L[part] === i.id ? 'border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)' : '', disabled: earn || (!own && S.credits < i.price),
+      onclick: () => act(async () => { if (!own) { apply(await api('buy', { item: i.id })); sound.play('buy'); } await save(part, i.id); }) }, own ? i.name : earn ? `${i.name}, earned in training` : `${i.name}, ${i.price}`);
   })));
   const toggle = (label, note, on, set) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: on, onchange: (e) => set(e.target.checked) }), h('span', {}, label, note && [h('br'), h('small', { class: 'muted' }, note)]));
   show(topbar('avatar'), h('main', { class: 'dock' }, h('div', { class: 'group' }, h('h1', {}, S.callsign), h('p', { class: 'muted' }, `Section ${S.section}. ${S.opt_in ? 'On' : 'Not on'} the leaderboard.`)),
@@ -382,7 +391,7 @@ function route() {
   const [, page, id] = location.hash.split('/'), tut = X.tutorial.find((c) => !passed(c.id));
   outfit();
   if (tut && page !== 'code' && page !== 'profile') return go('#/code/' + tut.id);
-  ({ code: () => code(id), game: () => play(id), hangar, avatar, board: () => act(board), profile: () => act(() => { stage.place(null); stage.show('avatar', false, dockShift()); return profile(false); }) }[page] || home)();
+  ({ code: () => code(id), game: () => play(id), hangar, avatar, training: () => trainingPage(kit()), board: () => act(board), profile: () => act(() => { stage.place(null); stage.show('avatar', false, dockShift()); return profile(false); }) }[page] || home)();
 }
 async function start() {
   try { S = await api('me'); } catch (e) { S = null; return signIn(e.status === 401 ? '' : e.message); }

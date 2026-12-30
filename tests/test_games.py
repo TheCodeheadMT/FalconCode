@@ -122,3 +122,12 @@ def test_analyst(r):
     assert play("analyst", "def answer(rows):\n    print(1)", r)["tag"] == "print_vs_return"
     assert play("analyst", "def answer(rows):\n    for row in rows:\n        return row[2]", r)["tag"] == "early_return"
     assert play("analyst", "x = 1", r)["tag"] == "no_function"
+
+
+def test_training_programs_answer_for_the_game():
+    from server.content.training import TRAINING
+    ask = lambda n, q: json.loads(H.play_json(TRAINING[n]["challenge"]["solution"], json.dumps({"game": "probe", "round": q})))
+    assert ask(0, {"inputs": [["red", "yes", 45], ["red", "yes", 46], ["blue", "yes", 5], ["none", "no", 5]]}) == ["ENGAGE", "TRACK", "HOLD", "HOLD"]
+    assert ask(1, {"fn": "lead", "args": [[45, 14], [30, 12]]}) == [7, 4]
+    assert ask(2, {"inputs": [[40, 12], [10, 15]]}) == ["Shield down in 5", "Shield down in 6"]
+    assert H.probe("def lead(a, b):\n    return 'x'", {"fn": "lead", "args": [[1, 2]]}) == [None]

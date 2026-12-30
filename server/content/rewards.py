@@ -88,6 +88,8 @@ SHOP = [
     _i("visor-aurora", "avatar", "Aurora visor", 70, None, "Shifts from green to violet."),
     _i("suit-midnight", "avatar", "Midnight suit", 50, None, "A deep blue flight suit."),
     _i("suit-aggressor", "avatar", "Aggressor suit", 80, None, "Black with red trim."),
+    # Price 0 means it is earned by finishing what it needs. It is never bought.
+    _i("suit-field", "avatar", "Field suit", 0, "train-3-game", "Camouflage for graduates of pre-deployment training."),
 ]
 SHOP_BY_ID = {i["id"]: i for i in SHOP}
 
@@ -109,6 +111,10 @@ ACHIEVEMENTS = {
     "range-officer": ("Range officer", "Finish Lesson 19, for loops."),
     "codebreaker": ("Codebreaker", "Finish Lesson 20, file programs."),
     "data-analyst": ("Data analyst", "Finish Lesson 21, data programs."),
+    "deployment-ready": ("Deployment ready", "Finish pre-deployment training."),
+    "untouchable": ("Untouchable", "Finish a training level in hard mode."),
+    "zero-defects": ("Zero defects", "Finish every training level in hard mode."),
+    "expert": ("Expert qualification", "Earn three stars in every training level."),
     "constellation": ("Constellation", "Earn 15 minigame stars."),
     "fully-equipped": ("Fully equipped", "Own every upgrade in one mission."),
     "campaign": ("Campaign complete", "Finish every lesson in one mission."),
