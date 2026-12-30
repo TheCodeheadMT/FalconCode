@@ -78,10 +78,10 @@ export function phaseLevel(kit, p, domain) {
   }
   // The end of the campaign: what each phase added, and what the cadet leaves behind.
   const debrief = (results) => {
-    const stars = results.reduce((a, b) => a + b, 0), all = results.every(Boolean), who = leads(X, plan);
+    const stars = results.reduce((a, b) => a + b, 0), all = results.every(Boolean), who = leads(X, plan), set = all && !sample && X.skins.find((k) => k.scenario === scene.id);
     return h('div', { class: 'group' }, h('h2', {}, all ? 'Operation complete' : 'Final debrief'), h('p', { class: 'big' }, scene.ending[all && stars >= 8 ? 0 : 1]),
       h('div', { class: 'wide' }, h('table', { class: 'table' }, h('tr', {}, ['Phase', 'Led by', 'Result'].map((t) => h('th', { scope: 'col' }, t))), X.phases.map((q, i) => h('tr', {}, h('td', {}, `${q.n}. ${X.planning.phases[i].name}`), h('td', {}, h('b', { class: 'lead ' + who[i] }, NAME[who[i]])), h('td', {}, results[i] ? h('span', { class: 'stars', 'aria-label': `${results[i]} of 3 stars` }, starText(results[i])) : 'Not done'))))),
-      h('p', {}, `Total: ${stars} of 12 stars.`), h('p', { class: 'muted' }, all ? stars === 12 ? 'A perfect operation. Try another scenario next.' : 'Replay any phase to raise its result, or plan another scenario from the Campaign page.' : 'Finish every phase to complete the operation. You can replay them in any order.'));
+      h('p', {}, `Total: ${stars} of 12 stars.`), set && h('p', {}, `You earned the ${set.name} skins: an aircraft design, a hangar and airfield look, and a flight suit. `, h('a', { href: '#/hangar', onclick: () => store.set('mission', 'air') }, 'Try them on'), '.'), h('p', { class: 'muted' }, all ? stars === 12 ? 'A perfect operation. Try another scenario next.' : 'Replay any phase to raise its result, or plan another scenario from the Campaign page.' : 'Finish every phase to complete the operation. You can replay them in any order.'));
   };
   const answers = (intel) => h('div', { class: 'wide' }, h('table', { class: 'table intel' }, h('tr', {}, ['Report', 'Line in intel.txt', 'What your program printed'].map((t) => h('th', { scope: 'col' }, t))), intel.lines.map((l, i) => h('tr', {}, h('td', {}, i), h('td', {}, h('code', {}, l)), h('td', { class: 'is-' + intel.tags[i].status }, h('code', {}, intel.tags[i].said))))));
   const sorted = (intel) => h('div', { class: 'files' }, [[intel.file, intel.lines.join('\n')], [`What your program printed for ${intel.asked}`, intel.said]].map(([name, text]) => h('div', {}, h('h3', {}, name), h('pre', {}, text))));

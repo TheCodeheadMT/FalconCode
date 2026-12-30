@@ -209,6 +209,25 @@ def current_plan(con, uid):
     return {"results": [], **json.loads(r["plan"])} if r else None
 
 
+def other_plans(con, uid):
+    return [{"results": [], **json.loads(r["plan"])} for r in con.execute("SELECT plan FROM other_plans WHERE user_id=? ORDER BY scenario", (uid,))]
+
+
+def finished_scenarios(con, uid):
+    """Scenarios whose saved plan has all four phases done."""
+    plans = [current_plan(con, uid), *other_plans(con, uid)]
+    return {p["scenario"] for p in plans if p and len(p["results"]) == len(PHASES) and all(p["results"])}
+
+
+def skins_of(con, uid):
+    """Skin sets this player can use. Instructors get them all."""
+    if is_instructor(con, uid):
+        return [k["id"] for k in R.SKINS]
+    earned = {r["achievement"] for r in con.execute("SELECT achievement FROM earned WHERE user_id=?", (uid,))}
+    done = finished_scenarios(con, uid)
+    return [k["id"] for k in R.SKINS if k["achievement"] in earned or k["scenario"] in done]
+
+
 def use_plan(con, uid, new):
     """Make this the plan in use. The one it replaces is set aside, so the cadet can come back to it. Each scenario keeps one plan."""
     old = current_plan(con, uid)
@@ -261,7 +280,8 @@ def state(con, uid):
         "tiers": {k: {n: tier_for(prog, k, n) for n in BUILT} for k in MISSIONS},
         "hard": hard_done(con, uid),
         "plan": current_plan(con, uid),
-        "other_plans": [json.loads(r["plan"]) for r in con.execute("SELECT plan FROM other_plans WHERE user_id=? ORDER BY scenario", (uid,))],
+        "other_plans": other_plans(con, uid),
+        "skins": skins_of(con, uid),
         "open": [n for n in BUILT if free or lesson_open(prog, n)],
         "owned": {r["item"]: bool(r["equipped"]) for r in con.execute("SELECT * FROM owned WHERE user_id=?", (uid,))},
         "earned": [r["achievement"] for r in con.execute("SELECT achievement FROM earned WHERE user_id=? ORDER BY ts", (uid,))],
@@ -291,7 +311,7 @@ def public_content(answers=False):
         "phases": [{**p, "challenge": hide(p["challenge"])} for p in PHASES],
         "objectives": OBJECTIVES,
         "coach": {k: {"title": v["title"], "coach": v["coach"]} for k, v in MISCONCEPTIONS.items()},
-        "shop": R.SHOP, "networks": NETWORKS, "crafts": CRAFTS, "home": HOME, "achievements": {k: {"name": n, "text": t} for k, (n, t) in R.ACHIEVEMENTS.items()},
+        "shop": R.SHOP, "skins": R.SKINS, "networks": NETWORKS, "crafts": CRAFTS, "home": HOME, "achievements": {k: {"name": n, "text": t} for k, (n, t) in R.ACHIEVEMENTS.items()},
     }
 
 
@@ -342,6 +362,7 @@ def award(con, uid, item=None):
     owned = {r["item"] for r in con.execute("SELECT item FROM owned WHERE user_id=?", (uid,))}
     hard = [g for g in hard_done(con, uid) if g in LEVELS]
     challenge = item in CHALLENGES and CHALLENGES[item][1] and row and row["passed_at"]
+    finished = finished_scenarios(con, uid)
     rules = {
         "first-light": all(done(c["id"]) for c in TUTORIAL),
         "clean-launch": challenge and row["fails"] == 0,
@@ -376,6 +397,7 @@ def award(con, uid, item=None):
         "handover": any(done(g) for g, (n, _) in PHASE_OF.items() if n == 4),
         "joint-handover": all(done(g) for g, (n, _) in PHASE_OF.items() if n == 4),
         "operation-complete": bool(p := current_plan(con, uid)) and len(p["results"]) == len(PHASES) and all(p["results"]),
+        **{k["achievement"]: k["scenario"] in finished for k in R.SKINS},
         "constellation": sum(prog[g]["stars"] for g in GAMES if g in prog) >= 15,
         "fully-equipped": any(owned >= {i["id"] for i in R.SHOP if i["group"] == k} for k in MISSIONS),
         "campaign": any(all(block_done(prog, k, n) for n in BUILT) for k in MISSIONS),
@@ -512,8 +534,9 @@ def plan(body: Plan, user=Depends(cadet), con=Depends(get_con)):
         require_open(con, uid, body.scenario)
         gained = score_stars(con, uid, body.scenario, body.stars)
         con.execute("INSERT INTO events(user_id,ts,item,kind,passed) VALUES(?,?,?,'game',1)", (uid, time.time(), body.scenario))
+        fresh = award(con, uid)                 # first, because the plan being replaced may have earned something
         use_plan(con, uid, {**body.model_dump(exclude={"stars"}), "results": []})
-        fresh = award(con, uid, body.scenario)
+        fresh += award(con, uid, body.scenario)
     return {"gained": gained, "achievements": fresh, "state": state(con, uid)}
 
 
@@ -573,12 +596,19 @@ class Avatar(BaseModel):
     primary: str = Field("", pattern=PAINT)
     secondary: str = Field("", pattern=PAINT)
     accent: str = Field("", pattern=PAINT)
+    # Campaign skins. Empty means the standard look.
+    livery: str = Field("", max_length=20)
+    base: str = Field("", max_length=20)
 
 
 @app.post("/api/avatar")
 def avatar(body: Avatar, user=Depends(cadet), con=Depends(get_con)):
     prog, teacher = progress_of(con, user["id"]), user["role"] == "instructor"
     earned = {i["id"] for i in R.SHOP if not i["price"] and (teacher or i["needs"] in prog and prog[i["needs"]]["passed_at"])}
+    sets = skins_of(con, user["id"])
+    earned |= {k["suit"] for k in R.SKINS if k["id"] in sets}
+    if not {body.livery, body.base} <= {"", *sets}:
+        raise HTTPException(409, "Finish that scenario to unlock its skins.")
     for part, free in (("visor", "visor-smoke"), ("suit", "suit-sage")):
         value = getattr(body, part)
         if value != free and value not in earned and not (value.startswith(part + "-") and con.execute(

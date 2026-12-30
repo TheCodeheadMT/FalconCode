@@ -93,6 +93,17 @@ SHOP = [
 ]
 SHOP_BY_ID = {i["id"]: i for i in SHOP}
 
+# Finishing all four phases of a scenario earns its set for good: an aircraft design, a hangar and airfield look, and a flight suit.
+# The achievement is the lasting record, because a new plan for the same scenario starts its phases over.
+SKINS = [
+    {"id": "harbor", "scenario": "plan-defend", "achievement": "steady-harbor", "name": "Harbor", "suit": "suit-harbor",
+     "aircraft": "Sea-gray waves over deep blue, with orange markings.", "base": "A working port outside, with a crane and stacked containers."},
+    {"id": "signal", "scenario": "plan-gray", "achievement": "clear-signal", "name": "Signal", "suit": "suit-signal",
+     "aircraft": "Sharp black and pale gray shapes that hide its outline.", "base": "A listening post in the far north, under the northern lights."},
+    {"id": "relief", "scenario": "plan-crisis", "achievement": "open-hand", "name": "Relief", "suit": "suit-relief",
+     "aircraft": "White with wide red bands, easy to see from the ground.", "base": "A relief camp at sunrise, with tents and aid ready to load."},
+]
+
 ACHIEVEMENTS = {
     "first-light": ("First light", "Finish the tutorial."),
     "clean-launch": ("Clean launch", "Pass a mission challenge on your first launch."),
@@ -125,6 +136,9 @@ ACHIEVEMENTS = {
     "joint-decision": ("Joint decision", "Finish Phase 3 with Air, Space and Cyber in the lead."),
     "handover": ("Handover", "Finish Phase 4 of a campaign."),
     "operation-complete": ("Operation complete", "Finish all four phases with one plan."),
+    "steady-harbor": ("Steady Harbor", "Finish all four phases of Defend an ally. Unlocks the Harbor skins."),
+    "clear-signal": ("Clear Signal", "Finish all four phases of Gray zone. Unlocks the Signal skins."),
+    "open-hand": ("Open Hand", "Finish all four phases of Crisis response. Unlocks the Relief skins."),
     "joint-handover": ("Joint handover", "Finish Phase 4 in all three scenarios."),
     "expert": ("Expert qualification", "Earn three stars in every training level."),
     "constellation": ("Constellation", "Earn 15 minigame stars."),

@@ -1,4 +1,5 @@
 // Draws a side-scrolling training level and reads the keyboard and mouse. The rules are in platformer.js.
+import { FLAT } from './skins.js';
 import { h, sound } from './ui.js';
 import { Sparks, arena, calm } from './games.js';
 import { FLOOR, FRIENDLY_LIMIT, GUN, VIEW_H, World } from './platformer.js';
@@ -30,7 +31,7 @@ function simple(look) {
   const a = document.createElement('canvas'); a.width = 154; a.height = 105; const g = a.getContext('2d'); g.scale(110, 110); g.translate(0.35, 0.35); g.fillStyle = '#23282e'; if (look.gun !== false) { g.fillRect(0.1, -0.05, 0.85, 0.09); g.fillRect(0.3, 0, 0.08, 0.2); } g.strokeStyle = look.suit; g.lineWidth = 0.12; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 0); g.lineTo(0.1, 0.16); g.lineTo(look.gun === false ? 0.1 : 0.4, look.gun === false ? 0.45 : 0.06); g.stroke();
   return { idle: pose([0.1, 0], [-0.15, 0]), jump: pose([1, -1.3], [0, -0.9]), fall: pose([0.5, -0.5], [-0.3, -0.6]), crouch: pose([2.05, -2.45], [0.75, -2.3], 1.15), tagged: pose([0, -1.5], [0, -1.5]), ...run, arms: { img: a, w: 1.4, h: 0.95, l: -0.35, b: -0.6 } };
 }
-const plain = (look) => ({ me: simple({ suit: { 'suit-midnight': '#2b4378', 'suit-aggressor': '#25282d', 'suit-field': '#8a8562' }[look.suit] || '#6a7560', skin: look.skin, helmet: look.helmet, stripe: look.stripe }), foe: simple({ suit: '#96703f', skin: '#8f5d40', helmet: '#4a3623', stripe: '#d8353b' }), blue: simple({ suit: '#2b4378', skin: '#b98262', helmet: '#2f6fe0', stripe: '#fff' }), civ: simple({ suit: '#4c6f9c', skin: '#dba67f', helmet: '#2a2019', stripe: '#2a2019', gun: false }), paint: look.primary || '#8b949c' });
+const plain = (look) => ({ me: simple({ suit: { 'suit-midnight': '#2b4378', 'suit-aggressor': '#25282d', 'suit-field': '#8a8562', ...FLAT }[look.suit] || '#6a7560', skin: look.skin, helmet: look.helmet, stripe: look.stripe }), foe: simple({ suit: '#96703f', skin: '#8f5d40', helmet: '#4a3623', stripe: '#d8353b' }), blue: simple({ suit: '#2b4378', skin: '#b98262', helmet: '#2f6fe0', stripe: '#fff' }), civ: simple({ suit: '#4c6f9c', skin: '#dba67f', helmet: '#2a2019', stripe: '#2a2019', gun: false }), paint: look.primary || '#8b949c' });
 
 export function platformer({ n, tools, art, look, relaxed, hard, done }) {
   art = art || plain(look);

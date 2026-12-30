@@ -116,7 +116,7 @@ let kept;
 /** All pictures for a game. Kept until the cadet changes their look. Returns null when there is no 3D view. */
 export function sprites(s) {
   if (!s.ok || !s.worlds?.air) return Promise.resolve(null);
-  const key = s.sig + JSON.stringify([s.look.primary, s.look.secondary, s.look.accent]);
+  const key = s.sig + JSON.stringify([s.look.primary, s.look.secondary, s.look.accent, s.look.livery]);
   if (kept?.key !== key) {
     const base = { visor: 'visor-smoke', skin: '#b98262', unit: 'star', mission: '' };
     const job = (async () => {

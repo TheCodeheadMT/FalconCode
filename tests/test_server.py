@@ -326,7 +326,31 @@ def test_phase_4_follows_the_scenario(world):
     assert play(4, "air").status_code == 409 == play(4, "space").status_code                # the scenario needs cyber last
     r = play(4, "cyber", 3).json()
     assert r["state"]["plan"]["results"] == [2, 2, 0, 3] and r["achievements"] == ["handover"]
-    assert set(play(3, "cyber").json()["achievements"]) == {"decisive", "operation-complete"}
+    assert set(play(3, "cyber").json()["achievements"]) == {"decisive", "operation-complete", "clear-signal"}
+
+
+def test_finishing_a_scenario_earns_its_skins_for_good(world):
+    from server.content.campaign import PLANNING, PHASES
+    from server.content.rewards import ACHIEVEMENTS, SKINS
+    assert {k["scenario"] for k in SKINS} == {s["id"] for s in PLANNING["scenarios"]} and all(k["achievement"] in ACHIEVEMENTS for k in SKINS)
+    c = sign_in(world); tutorial(c)
+    look = {"helmet": "#ffffff", "stripe": "#ff0000", "skin": "#aa7755", "visor": "visor-smoke", "suit": "suit-sage"}
+    wear = lambda **x: c.post("/api/avatar", json={**look, **x})
+    for n in BUILT:
+        for item in BLOCKS["air", n][:-1]: launch(c, item)
+        c.post("/api/game", json={"item": BLOCKS["air", n][-1], "stars": 1})
+    for x in PLANNING["challenges"] + [p["challenge"] for p in PHASES]: launch(c, x["id"])
+    plan = {"scenario": "plan-gray", "order": ["air", "space", "cyber"], "response": 0, "risks": [1, 2, 3], "stars": 1}
+    c.post("/api/plan", json=plan)
+    for n, d in enumerate(["air", "space", "cyber", "cyber"], 1):
+        assert wear(livery="signal").status_code == wear(base="signal").status_code == wear(suit="suit-signal").status_code == 409
+        r = c.post("/api/game", json={"item": "phase-%d-%s" % (n, d), "stars": 1}).json()
+    assert "clear-signal" in r["achievements"] and r["state"]["skins"] == ["signal"]
+    assert c.post("/api/plan", json=plan).json()["state"]["skins"] == ["signal"]              # a new plan does not take them away
+    assert wear(livery="signal", base="signal", suit="suit-signal").json()["state"]["avatar"]["base"] == "signal"
+    assert wear(livery="relief").status_code == wear(suit="suit-relief").status_code == wear(base="nope").status_code == 409
+    c = sign_in(world, "i@x.test", "Teach")
+    assert wear(livery="relief", base="harbor", suit="suit-signal").status_code == 200
 
 
 def test_callsigns_must_be_fit_for_class(world):

@@ -12,9 +12,10 @@ export const sheet = (s, paths, close = false) => B.MeshBuilder.CreateRibbon('sh
 
 // An airframe skin: panel seams, sawtooth access doors, fasteners and light wear, plus a matching height map.
 // Each slot keeps one material. A new color repaints it in place, so the aircraft is not rebuilt.
-export function hull(s, slot, base, camo) {
+// design: a campaign pattern from skins.js, drawn in the camouflage and accent colors.
+export function hull(s, slot, base, camo, design, accent) {
   s.hulls ??= {};
-  const key = base + camo, had = s.hulls[slot];
+  const key = [base, camo, design && design.paint + accent].join(), had = s.hulls[slot];
   if (had?.paintKey === key) return had;
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, S = 1024;
   const lines = [], doors = [];
@@ -33,7 +34,8 @@ export function hull(s, slot, base, camo) {
   const [r, gr, b] = [1, 3, 5].map((i) => parseInt(base.slice(i, i + 2), 16)), dark = 0.3 * r + 0.59 * gr + 0.11 * b < 60;   // seams must show on dark paint too
   const draw = (g) => {
     g.globalAlpha = 1; g.fillStyle = base; g.fillRect(0, 0, S, S);
-    if (camo) { g.fillStyle = camo; for (let i = 0; i < 15; i++) { const x = rnd() * S, y = rnd() * S, r = 80 + rnd() * 130; g.beginPath(); for (let k = 0; k < 6; k++) { const a = k * 1.047 + rnd() * 0.7; g.lineTo(x + r * Math.cos(a), y + r * 0.7 * Math.sin(a)); } g.fill(); } }
+    if (design) design.draw(g, S, rnd, camo, accent);
+    else if (camo) { g.fillStyle = camo; for (let i = 0; i < 15; i++) { const x = rnd() * S, y = rnd() * S, r = 80 + rnd() * 130; g.beginPath(); for (let k = 0; k < 6; k++) { const a = k * 1.047 + rnd() * 0.7; g.lineTo(x + r * Math.cos(a), y + r * 0.7 * Math.sin(a)); } g.fill(); } }
     for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '10,14,18' : '235,240,245'},${rnd() * 0.03})`; g.fillRect(rnd() * S, rnd() * S, 30 + rnd() * 100, 6 + rnd() * 30); }
     paint(g, dark ? 'rgba(255,255,255,.16)' : 'rgba(10,16,22,.22)', 'rgba(255,255,255,.02)', 'rgba(15,20,25,.15)');
   };

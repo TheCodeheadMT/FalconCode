@@ -53,7 +53,7 @@ def moves(rng):
             if n == p["lesson"]:
                 path += [p["challenge"]["id"], *PHASE_GAMES, *PLANS, *PHASE_GAMES]
     look = {"helmet": "#e7ebef", "stripe": "#ffc72c", "skin": "#b98262", "visor": "visor-smoke", "suit": "suit-sage", "unit": "bolt", "mission": "",
-            "aircraft": "fighter", "satellite": "recon", "primary": "", "secondary": "", "accent": ""}
+            "aircraft": "fighter", "satellite": "recon", "primary": "", "secondary": "", "accent": "", "livery": "", "base": ""}
     for item in path:
         if rng.random() < 0.3:
             stray = rng.choice(list(ITEMS))
@@ -78,7 +78,7 @@ def moves(rng):
         if rng.random() < 0.3:
             yield "plan/switch", {"item": rng.choice(list(PLANS))}
         if rng.random() < 0.2:
-            yield "avatar", {**look, "visor": rng.choice(["visor-smoke", "visor-gold"]), "suit": rng.choice(["suit-sage", "suit-field"]), "mission": rng.choice(["", *MISSIONS])}
+            yield "avatar", {**look, "visor": rng.choice(["visor-smoke", "visor-gold"]), "suit": rng.choice(["suit-sage", "suit-field", "suit-harbor"]), "livery": rng.choice(["", "signal", "relief"]), "base": rng.choice(["", "harbor", "signal"]), "mission": rng.choice(["", *MISSIONS])}
 
 
 def outcomes():

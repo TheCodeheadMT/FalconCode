@@ -58,6 +58,7 @@
 .next{position:sticky;bottom:0;margin:auto -28px -26px;padding:16px 28px;background:var(--panel);border-top:1px solid var(--line)}
 .next .btn{width:100%}
 .badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.badges.four{grid-template-columns:repeat(4,minmax(0,1fr))}.four .badge{padding:10px 2px}.four canvas{width:52px}
 .badge{display:grid;justify-items:center;gap:2px;padding:10px 6px;background:transparent;border:1px solid var(--line);border-radius:var(--r);cursor:pointer;font-size:15px}
 .badge canvas{width:84px;max-width:100%;height:auto}
 .badge:hover:not(:disabled){background:var(--panel-2)}
