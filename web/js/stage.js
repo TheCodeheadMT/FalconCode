@@ -3,6 +3,7 @@ import * as air from './world-air.js';
 import * as space from './world-space.js';
 import * as cyber from './world-cyber.js';
 import { coat } from './aircraft.js';
+import { BASE } from './skins.js';
 const WORLDS = { air, space, cyber };
 const B = window.BABYLON;
 const V = (x, y, z) => new B.Vector3(x, y, z);
@@ -15,7 +16,7 @@ const VIEWS = {
   cyber: { a: 0.9, b: 1.33, r: 17, t: [0, 2.35, 0], lim: [null, null, 0.6, 1.5, 9, 22] },
 };
 
-const LOOK = { helmet: '#e7ebef', stripe: '#ffc72c', skin: '#b98262', visor: 'visor-smoke', suit: 'suit-sage', unit: 'bolt', mission: '', aircraft: 'fighter', satellite: 'recon', primary: '', secondary: '', accent: '' };
+const LOOK = { helmet: '#e7ebef', stripe: '#ffc72c', skin: '#b98262', visor: 'visor-smoke', suit: 'suit-sage', unit: 'bolt', mission: '', aircraft: 'fighter', satellite: 'recon', primary: '', secondary: '', accent: '', livery: '', base: '' };
 const SIZE = { air: { helicopter: 0.94, bomber: 1.12, airlifter: 1.16 } };   // how far back the camera stands for each craft
 
 export class Stage {
@@ -185,7 +186,8 @@ export class Stage {
   tick(dt) {
     const world = this.view === 'avatar' ? 'air' : this.view;
     this.worlds[world]?.tick(this.time, dt);
-    this.cam.minZ = this.view === 'air' ? this.cam.radius * 0.36 : 0.1;   // skip any wall right in front of the camera
+    const eye = this.cam.position, inside = Math.abs(eye.x) < 15.8 && Math.abs(eye.z) < 20;
+    this.cam.minZ = this.view !== 'air' ? 0.1 : inside || this.look.aircraft === 'airlifter' ? 1 : this.cam.radius * 0.36;   // skip a hangar wall that is right in front of the camera
     if (this.fly) {
       const f = this.fly; f.k = Math.min(1, f.k + dt / (calm ? 0.01 : 0.9));
       const e = 1 - (1 - f.k) ** 3, mix = (a, b) => a + (b - a) * e, c = this.cam;
@@ -213,7 +215,7 @@ export class Stage {
 
   // The light in each world. The airfield and hangar have daylight in light mode and dusk in dark mode.
   mood(world) {
-    const m = { air: this.day ? ['#b4d3ee', 3.9, '#fff3e0', 1.15, 1.25] : ['#0a1426', 3.4, '#ffe0bd', 0.9, 1.15], space: ['#02040a', 4.2, '#fff4e4', 0.1, 1.5], cyber: ['#020a1a', 2.2, '#dbe8ff', 0.3, 0.9] }[world], c = C(m[0]);
+    const m = { air: this.day ? ['#b4d3ee', 3.9, '#fff3e0', 1.15, 1.25] : ['#0a1426', 3.4, '#ffe0bd', 0.9, 1.15], space: ['#02040a', 4.2, '#fff4e4', 0.1, 1.5], cyber: ['#020a1a', 2.2, '#dbe8ff', 0.3, 0.9] }[world], c = C(m[0]), tint = world === 'air' && BASE[this.look.base]?.sun; if (tint) m[2] = tint[this.day ? 0 : 1];
     this.scene.clearColor = new B.Color4(c.r, c.g, c.b, 1);
     this.sun.intensity = m[1]; this.sun.diffuse = C(m[2]); this.fill.intensity = m[3]; this.scene.environmentIntensity = m[4];
     if (this.fx) this.fx.bloomWeight = world === 'air' && this.day ? 0.2 : 0.45;   // white buildings must not glow at noon
@@ -261,13 +263,13 @@ export class Stage {
   levelOf(net) { return this.gear.has(net.needs) || this.opened?.has(net.needs) ? 'access' : this.gear.has('cyber-scanner') || this.opened?.has('cyber-scanner') ? 'located' : 'unknown'; }
 
   outfit(gear, look, ident = this.ident, opened = this.opened) {
-    const { primary, secondary, accent, ...shape } = look || {};   // paint does not change any shape
-    this.paint({ primary, secondary, accent });
+    const { primary, secondary, accent, livery, ...shape } = look || {};   // paint does not change any shape
+    this.paint({ primary, secondary, accent, livery });
     const sig = JSON.stringify([[...gear].sort(), shape, ident, [...(opened || [])].sort()]);
     if (sig === this.sig) return;
     this.sig = sig; this.gear = gear; this.ident = ident; this.opened = opened;
     this.look = { ...LOOK, ...look };
-    if (this.ok) for (const w of Object.keys(this.worlds)) this.dress(w);
+    if (this.ok) { for (const w of Object.keys(this.worlds)) this.dress(w); if (this.view === 'air' || this.view === 'avatar') this.mood('air'); }
   }
 
   // Show new aircraft colors at once, without rebuilding anything.

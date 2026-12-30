@@ -37,13 +37,16 @@ export function makeApi(X, save) {
     while (xp >= floor + need) { floor += need; need += 50; level += 1; }
     return { level, title: R.titles[Math.min(Math.floor((level - 1) / 2), R.titles.length - 1)], into: xp - floor, need };
   }
+  // Skin sets: earned for good by finishing all four phases of their scenario.
+  const finished = (scenario) => [u.plan, ...Object.values(u.other_plans || {})].some((p) => p?.scenario === scenario && p.results?.length === X.phases.length && p.results.every(Boolean));
+  const skins = () => X.skins.filter((k) => u.teacher || u.earned.includes(k.achievement) || finished(k.scenario)).map((k) => k.id);
   // Instructor mode: anything not finished counts as finished. The demo leaves out the course answers, so the games use their own.
   const unlocked = (shown) => { for (const id of Object.keys(items)) if (!shown[id]?.passed) shown[id] = { passed: true, stars: 0, hints: 0, code: null, skipped: true }; return shown; };
   const state = () => structuredClone({
     role: u.teacher ? 'instructor' : 'cadet', registered: true, callsign: u.callsign, section: u.section, opt_in: u.opt_in, xp: u.xp, credits: u.teacher ? 9999 : u.credits, rank: rank(u.xp), avatar: u.avatar, demo: true,
     progress: (u.teacher ? unlocked : (p) => p)(Object.fromEntries(Object.entries(u.progress).map(([k, p]) => [k, { passed: p.passed, stars: p.stars, hints: p.hints, code: p.code }]))),
     tiers: Object.fromEntries(keys.map((k) => [k, Object.fromEntries(built.map((n) => [n, tier(k, n)]))])),
-    plan: u.plan ? { results: [], ...u.plan } : null, other_plans: Object.values(u.other_plans || {}).sort((a, b) => (a.scenario < b.scenario ? -1 : 1)), hard: [...levels, ...phaseGames].filter((g) => u.progress[g]?.hard).sort(), open: built.filter((n) => u.teacher || lessonOpen(n)), owned: u.owned, earned: u.earned,
+    plan: u.plan ? { results: [], ...u.plan } : null, other_plans: Object.values(u.other_plans || {}).sort((a, b) => (a.scenario < b.scenario ? -1 : 1)), skins: skins(), hard: [...levels, ...phaseGames].filter((g) => u.progress[g]?.hard).sort(), open: built.filter((n) => u.teacher || lessonOpen(n)), owned: u.owned, earned: u.earned,
   });
   function row(id) {
     const { k, n } = items[id];
@@ -86,6 +89,7 @@ export function makeApi(X, save) {
       handover: fourths.some(done),
       'joint-handover': fourths.every(done),
       'operation-complete': u.plan?.results.length === X.phases.length && u.plan.results.every(Boolean),
+      ...Object.fromEntries(X.skins.map((k) => [k.achievement, finished(k.scenario)])),
       constellation: games.reduce((t, g) => t + u.progress[g].stars, 0) >= 15,
       'fully-equipped': keys.some((k) => X.shop.every((i) => i.group !== k || i.id in u.owned)),
       campaign: keys.some((k) => built.every((n) => blockDone(k, n))),
@@ -168,8 +172,8 @@ export function makeApi(X, save) {
       if (!plans.includes(scenario)) fail(404, 'Unknown scenario.');
       if (new Set(order).size < 3) fail(422, 'Each domain leads one phase.');
       requireOpen(scenario);
-      const gained = scoreStars(scenario, stars); usePlan({ scenario, order, response, risks, results: [] });
-      return { gained, achievements: award(scenario), state: state() };
+      const gained = scoreStars(scenario, stars), had = award(); usePlan({ scenario, order, response, risks, results: [] });
+      return { gained, achievements: [...had, ...award(scenario)], state: state() };
     },
     'plan/switch': ({ item }) => { if (!u.other_plans?.[item]) fail(409, 'Finish a plan for that scenario first.'); usePlan(u.other_plans[item]); return { state: state() }; },
     buy: ({ item }) => {
@@ -184,7 +188,8 @@ export function makeApi(X, save) {
     },
     equip: ({ item }) => { if (item in u.owned) u.owned[item] = !u.owned[item]; return { state: state() }; },
     avatar: (a) => {
-      for (const [part, free] of [['visor', 'visor-smoke'], ['suit', 'suit-sage']]) if (a[part] !== free && !X.shop.some((i) => i.id === a[part] && !i.price && (u.teacher || done(i.needs))) && !(a[part].startsWith(part + '-') && a[part] in u.owned)) fail(409, 'Unlock that item first.');
+      a = { livery: '', base: '', ...a }; const sets = skins(); if (![a.livery, a.base].every((q) => !q || sets.includes(q))) fail(409, 'Finish that scenario to unlock its skins.');
+      for (const [part, free] of [['visor', 'visor-smoke'], ['suit', 'suit-sage']]) if (a[part] !== free && !X.skins.some((k) => k.suit === a[part] && sets.includes(k.id)) && !X.shop.some((i) => i.id === a[part] && !i.price && (u.teacher || done(i.needs))) && !(a[part].startsWith(part + '-') && a[part] in u.owned)) fail(409, 'Unlock that item first.');
       if (a.mission && !u.teacher && !done(blocks[a.mission + built[0]][0])) fail(409, "Pass that mission's first challenge to earn its patch.");
       u.avatar = a; return { state: state() };
     },

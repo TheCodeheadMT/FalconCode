@@ -2,7 +2,7 @@
 
 The milestone games are optional. They unlock as cadets finish lessons, and nothing in a mission depends on them.
 
-Status: **pre-deployment training, the planning table and Phases 1 to 4 are built.** The scenario skins are not.
+Status: **pre-deployment training, the planning table, Phases 1 to 4 and the scenario skins are built.**
 
 ## How planning maps to the game
 
@@ -151,6 +151,20 @@ The Phase 4 report ends with the final debrief: who led each phase, its stars, t
 - The cadet's own aircraft and avatar become the sprites.
 - Keyboard, mouse or both, with remappable keys and a slower-speed option.
 - Each scenario unlocks a matching aircraft, hangar or airfield, and avatar skin.
+
+## Scenario skins
+
+Finishing all four phases of a scenario earns its set. Any star count will do, and the set is kept for good, even after a new plan starts the phases over. Campaigns finished before the skins existed count too. Instructor mode has every set.
+
+| Scenario | Set | Aircraft | Hangar and airfield | Flight suit |
+|---|---|---|---|---|
+| Defend an ally | Harbor | Sea-gray waves over deep blue | A working port with a crane | Blue print, orange bands |
+| Gray zone | Signal | Sharp black and pale gray shapes | A listening post in the snow, with northern lights in dark mode | Gray print, cyan bands |
+| Crisis response | Relief | White with red bands | A relief camp with tents and aid | White and red, pale bands |
+
+- The aircraft design and the hangar look are on the Upgrades page under Air. The suit is on the Avatar page. Each part can be worn on its own.
+- A design fits all four aircraft and shows in the games. Choosing one resets the paint to its colors, and the cadet can then repaint it. It replaces the Aggressor paint pattern while it is on.
+- The rules are in `server/content/rewards.py` (`SKINS`) and the artwork is in `web/js/skins.js`.
 
 ## Doctrine to check with PME staff
 

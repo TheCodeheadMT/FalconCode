@@ -1,15 +1,16 @@
 // The four aircraft. Each one takes the same five upgrades.
 import { B, V, arch, bodyShell, decal, foil, hull, node, pair, sheet, skinOf, smooth, tube } from './shapes.js';
+import { LIVERY } from './skins.js';
 
 /** The colors in use: the cadet's choice, or the factory color where they have not chosen one. */
 export function paintOf(look, camo) {
-  const night = look.aircraft === 'helicopter', f = camo ? (night ? ['#4a5458', '#20272c'] : ['#7f95a6', '#33475a']) : night ? ['#3f484d', '#2a3136'] : ['#8b949c', '#626c75'];
-  return { primary: look.primary || f[0], secondary: look.secondary || f[1], accent: look.accent || '#ffc72c' };
+  const night = look.aircraft === 'helicopter', f = LIVERY[look.livery]?.paint || (camo ? (night ? ['#4a5458', '#20272c'] : ['#7f95a6', '#33475a']) : night ? ['#3f484d', '#2a3136'] : ['#8b949c', '#626c75']);
+  return { primary: look.primary || f[0], secondary: look.secondary || f[1], accent: look.accent || f[2] || '#ffc72c' };
 }
 /** Paint the aircraft. Safe to call on every move of a color picker. */
 export function coat(s) {
-  const camo = s.gear.has('air-paint'), c = paintOf(s.look, camo);
-  const skin = hull(s, 'primary', c.primary, camo ? c.secondary : ''), second = hull(s, 'secondary', c.secondary, '');
+  const camo = s.gear.has('air-paint'), c = paintOf(s.look, camo), design = LIVERY[s.look.livery];
+  const skin = hull(s, 'primary', c.primary, camo || design ? c.secondary : '', design, c.accent), second = hull(s, 'secondary', c.secondary, '');
   const trim = (s.hulls.accent ??= Object.assign(new B.PBRMaterial('hull-accent', s.scene), { metallic: 0.2, roughness: 0.5, backFaceCulling: false, twoSidedLighting: true }));
   trim.albedoColor = B.Color3.FromHexString(c.accent).toLinearSpace();
   return { skin, belly: second, second, trim };

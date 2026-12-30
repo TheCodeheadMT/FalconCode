@@ -1,6 +1,7 @@
 import { h, api, DEMO, modeButton, toast, sound } from './ui.js';
 import { Stage } from './stage.js';
 import { paintOf } from './aircraft.js';
+import { drawEmblem } from './skins.js';
 import { python } from './python.js';
 import * as arcade from './games.js';
 import * as rounds from './rounds.js';
@@ -43,7 +44,7 @@ const missionDone = (k) => blocksOf(k).every((b) => !nextIn(b));
 const nextUp = (k) => { const q = [k, ...Object.keys(X.missions).filter((m) => m !== k)].find((m) => nextOf(m)); return q && { k: q, step: nextOf(q) }; };
 const nextButton = (k) => { const n = nextUp(k); return n && h('a', { class: 'btn primary', href: linkTo(n.step) }, `${n.k === k ? 'Start next' : `Start ${X.missions[n.k].name}`}: ${n.step.title}`); };
 // Everything the avatar endpoint stores, with defaults for a cadet who has not saved a look yet.
-const look = () => ({ helmet: '#e7ebef', stripe: '#ffc72c', skin: '#b98262', visor: 'visor-smoke', suit: 'suit-sage', unit: 'bolt', mission: '', aircraft: 'fighter', satellite: 'recon', primary: '', secondary: '', accent: '', ...S.avatar });
+const look = () => ({ helmet: '#e7ebef', stripe: '#ffc72c', skin: '#b98262', visor: 'visor-smoke', suit: 'suit-sage', unit: 'bolt', mission: '', aircraft: 'fighter', satellite: 'recon', primary: '', secondary: '', accent: '', livery: '', base: '', ...S.avatar });
 const craftOf = (k) => { const c = X.crafts[k]; return c && c.options.find((o) => o.id === look()[c.part]); };
 function craftPicker(k, after) {
   const c = X.crafts[k]; if (!c) return null;
@@ -65,6 +66,16 @@ function paintPicker() {
   const sync = () => { for (const [part, c] of Object.entries(now())) { boxes[part][0].value = c; boxes[part][1].textContent = c; } reset.hidden = !['primary', 'secondary', 'accent'].some((q) => look()[q]); };
   const el = h('div', { class: 'group paint' }, h('h2', {}, 'Paint'), row('primary', 'Primary', 'Top and wings'), row('secondary', 'Secondary', 'Underside, tail and camouflage'), row('accent', 'Accent', 'Tips and markings'), h('div', {}, reset));
   sync(); return el;
+}
+// The campaign skins. Finishing a scenario unlocks its set.
+const scenarioOf = (k) => X.planning.scenarios.find((s) => s.id === k.scenario).title;
+function skinPicker(part, title, standard) {
+  const now = X.skins.find((k) => k.id === look()[part]), locked = X.skins.filter((k) => !S.skins.includes(k.id));
+  const choose = (id) => act(async () => { apply(await api('avatar', { ...look(), [part]: id, ...(part === 'livery' && { primary: '', secondary: '', accent: '' }) })); hangar(); app.querySelector(`[data-part="${part}"] [aria-pressed=true]`)?.focus(); });
+  return h('div', { class: 'group', 'data-part': part }, h('h2', {}, title), h('div', { class: 'badges four' }, [{ id: '', name: 'Standard' }, ...X.skins].map((k) => { const c = h('canvas', { width: 128, height: 128, 'aria-hidden': 'true' }), shut = locked.includes(k); drawEmblem(c.getContext('2d'), 128, k.id);
+    return h('button', { class: 'badge', 'aria-pressed': String(look()[part] === k.id), disabled: shut, onclick: () => choose(k.id) }, c, h('span', {}, k.name), shut && h('small', {}, 'Locked')); })),
+    h('p', { class: 'muted' }, now ? now[part === 'livery' ? 'aircraft' : 'base'] : standard, part === 'livery' && S.skins.length > 0 && ' Choosing a design resets your paint to its colors. You can repaint it below.'),
+    part === 'livery' && locked.length > 0 && h('p', { class: 'muted' }, 'Finish all four phases of a scenario to unlock its skins: ', locked.map((k) => `${scenarioOf(k)} for ${k.name}`).join(', '), '.'));
 }
 let map = null;
 const mapFor = (k) => (map = k === 'cyber' ? accessMap(X.networks, X.home, (n) => stage.levelOf(n), Object.fromEntries(X.shop.map((i) => [i.id, i.name]))) : null);
@@ -336,7 +347,7 @@ function hangar() {
   const redraw = (id) => { hangar(); app.querySelector(`[data-id="${id}"] button`)?.focus(); };
   show(topbar('hangar'), h('main', { class: 'dock' },
     h('div', { class: 'seg', role: 'group', 'aria-label': 'System' }, Object.entries(X.missions).map(([q, v]) => h('button', { 'aria-pressed': String(q === k), onclick: () => { store.set('mission', q); outfit(); hangar(); app.querySelector('.seg [aria-pressed=true]').focus(); } }, v.name))),
-    h('div', { class: 'group' }, h('h1', {}, X.missions[k].system.split(',')[0].replace('The ', '')), !X.crafts[k] && h('p', { class: 'muted' }, 'Point at an upgrade to preview it.')), craftPicker(k, hangar), k === 'air' && paintPicker(),
+    h('div', { class: 'group' }, h('h1', {}, X.missions[k].system.split(',')[0].replace('The ', '')), !X.crafts[k] && h('p', { class: 'muted' }, 'Point at an upgrade to preview it.')), craftPicker(k, hangar), k === 'air' && [skinPicker('livery', 'Aircraft design', 'The standard finish.'), paintPicker(), skinPicker('base', look().aircraft === 'airlifter' ? 'Airfield' : 'Hangar', 'The standard look.')],
     X.crafts[k] && h('div', {}, h('h2', { style: 'font-size:20px' }, 'Upgrades'), h('p', { class: 'muted' }, `Point at one to preview it. Upgrades fit every ${X.crafts[k].part}.`)),
     h('ul', { class: 'items', onmouseleave: () => outfit() }, X.shop.filter((i) => i.group === k).map((i, at, all2) => {
       const n = lessonOf(i), head = at === 0 || lessonOf(all2[at - 1]) !== n;
@@ -356,10 +367,11 @@ function avatar() {
   const badge = (part, value, name, draw, locked) => h('button', { class: 'badge', 'aria-pressed': String(L[part] === value), disabled: !!locked, onclick: () => save(part, value) }, art(draw), h('span', {}, name), locked && h('small', {}, locked));
   const save = (part, value) => act(async () => { apply(await api('avatar', { ...L, [part]: value })); avatar(); app.querySelector(`[data-part="${part}"] [aria-pressed=true]`)?.focus(); });
   const swatch = (title, part, colors) => h('div', { class: 'group', 'data-part': part }, h('h2', {}, title), h('div', { class: 'swatches' }, colors.map(([c, n]) => h('button', { style: `background:${c}`, 'aria-label': n, title: n, 'aria-pressed': String(L[part] === c), onclick: () => save(part, c) }))));
-  const gear = (title, part, free) => h('div', { class: 'group', 'data-part': part }, h('h2', {}, title), h('div', { class: 'row-btns' }, [free, ...X.shop.filter((i) => i.id.startsWith(part + '-'))].map((i) => {
-    const own = i.needs && !i.price ? passed(i.needs) : !i.price || S.owned[i.id] !== undefined, earn = !own && !i.price;
+  const suits = X.skins.map((k) => ({ id: k.suit, name: `${k.name} suit`, price: 0, set: k }));
+  const gear = (title, part, free) => h('div', { class: 'group', 'data-part': part }, h('h2', {}, title), h('div', { class: 'row-btns' }, [free, ...X.shop.filter((i) => i.id.startsWith(part + '-')), ...(part === 'suit' ? suits : [])].map((i) => {
+    const own = i.set ? S.skins.includes(i.set.id) : i.needs && !i.price ? passed(i.needs) : !i.price || S.owned[i.id] !== undefined, earn = !own && !i.price, from = i.set ? `earned in ${scenarioOf(i.set)}` : 'earned in training';
     return h('button', { class: 'btn small', 'aria-pressed': String(L[part] === i.id), style: L[part] === i.id ? 'border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)' : '', disabled: earn || (!own && S.credits < i.price),
-      onclick: () => act(async () => { if (!own) { apply(await api('buy', { item: i.id })); sound.play('buy'); } await save(part, i.id); }) }, own ? i.name : earn ? `${i.name}, earned in training` : `${i.name}, ${i.price}`);
+      onclick: () => act(async () => { if (!own) { apply(await api('buy', { item: i.id })); sound.play('buy'); } await save(part, i.id); }) }, own ? i.name : earn ? `${i.name}, ${from}` : `${i.name}, ${i.price}`);
   })));
   const toggle = (label, note, on, set) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: on, onchange: (e) => set(e.target.checked) }), h('span', {}, label, note && [h('br'), h('small', { class: 'muted' }, note)]));
   show(topbar('avatar'), h('main', { class: 'dock' }, h('div', { class: 'group' }, h('h1', {}, S.callsign), h('p', { class: 'muted' }, teacher() ? 'Instructor' : `Section ${S.section}. ${S.opt_in ? 'On' : 'Not on'} the leaderboard.`)),
