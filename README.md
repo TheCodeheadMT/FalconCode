@@ -6,43 +6,25 @@ Optional milestone games unlock along the way. Pre-deployment training is the fi
 
 ## Try the demo on this computer
 
+    python -m venv .venv
+    .venv/Scripts/python -m pip install -r requirements.txt
     .venv/Scripts/python -m server.demo
 
 On Linux or macOS, use `.venv/bin/python` in place of `.venv/Scripts/python` throughout.
 
 Open http://localhost:8110 for the game, or http://localhost:8110/instructor for the instructor page. Test accounts are listed at the top of `server/demo.py`. All demo cadets are made up. To start over, stop the demo and delete `data/demo.db`.
 
-## Run it on a server
+## Run it for a class
 
-With Docker:
+[docs/deployment.md](docs/deployment.md) covers every way to run FalconCode: mimir, Docker Compose, Python only and the public GitHub Pages demo. It also covers first setup, settings, HTTPS, backups and undoing an update.
 
-    docker compose up -d --build
-    docker compose exec falconcode python -m server.manage add-section M1A M3C
-    docker compose exec falconcode python -m server.manage add-instructor you@school.edu
+**A push to `main` is a deployment.** If the tests pass, it updates mimir and the public demo.
 
-Without Docker (Python 3.10 or newer):
+## Instructor mode
 
-    python -m venv .venv
-    .venv/bin/pip install -r requirements.txt
-    .venv/bin/python -m server.manage add-section M1A M3C
-    .venv/bin/python -m server.manage add-instructor you@school.edu
-    .venv/bin/uvicorn server.app:app --host 0.0.0.0 --port 8000
+Sign in at `/instructor` and choose **Play the game**. Every lesson, program, game and upgrade is open, and any program an instructor skips uses the course answer. Each coding page also has a **Show answer** button. Instructor play stays out of class results and the leaderboard. To see the game as a cadet does, sign in with a cadet account.
 
-`add-instructor` prints that person's access code once. Instructors then enroll cadets from the Roster tab.
-
-Instructor accounts play in instructor mode. Choose **Play the game** on the instructor page. Every lesson, program, game and upgrade is open, and any program they skip uses the course answer. Each coding page also has a **Show answer** button. Their play stays out of class results and the leaderboard. To see the game as a cadet does, sign in with a cadet account.
-
-Before real cadets use it:
-
-- Serve it over HTTPS through a reverse proxy, and set `FALCON_HTTPS=1`. The proxy must pass the original Host header.
-- Use one server process. The database is a single SQLite file, `data/falcon.db`.
-- Back up daily: `python -m server.manage backup data/backup-DATE.db`
-
-## Public demo on GitHub Pages
-
-    .venv/Scripts/python -m server.pages site
-
-This builds a version of the game that needs no server. It has no accounts, instructor page or shared leaderboard, and progress stays in the visitor's browser. `.github/workflows/pages.yml` publishes it after each push to `main`. To turn it on, choose **GitHub Actions** as the source under Settings > Pages.
+## Keep the public demo in step
 
 `web/js/local-api.js` takes the server's place. If you change the scoring or achievement rules in `server/app.py`, change them there too. `tests/test_pages.py` fails if the two differ.
 
