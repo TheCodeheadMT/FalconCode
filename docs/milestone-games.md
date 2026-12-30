@@ -2,7 +2,7 @@
 
 The milestone games are optional. They unlock as cadets finish lessons, and nothing in a mission depends on them.
 
-Status: **pre-deployment training, the planning table and Phase 1 are built.** Phases 2 to 4 and the scenario skins are not.
+Status: **pre-deployment training, the planning table, Phase 1 and Phase 2 are built.** Phases 3 and 4 and the scenario skins are not.
 
 ## How planning maps to the game
 
@@ -61,6 +61,25 @@ The cadet's program reads `intel.txt` and prints each site's name and status. Th
 - One star for finishing, two for missing no more than one site and losing no more than one life, and three for a perfect run.
 - The best result is kept for the current plan. Approving a new plan starts the phases over.
 - `tests/phase-bot.mjs` plays 54 versions: every scenario and enemy response, at risks 0, 3 and 5.
+
+## How Phase 2 works
+
+The cadet's program reads a limit and `threats.txt`, prints the name of each threat at or above the limit, and counts them. Those three strong threats are marked in the game. As in Phase 1, the game uses the real answer if the saved program prints anything unclear.
+
+| Game | Goal | Strong threats | Ends when |
+|---|---|---|---|
+| Clear skies | Shoot down at least 6 of 8 enemy pilots | Take twice as many hits and fire three shots at a time | All pilots are down or gone, or lives run out |
+| Clear signal | Push jamming back to silence at least 6 of 8 jammers, and let friendly messages through | Need two hits | All jammers are silenced, the pass ends, or lives run out |
+| Cut the links | Cross the guard lanes to cut at least 6 of 8 radar links | Have a lock that opens and closes | All links are cut, time runs out, or lives run out |
+
+Phase 1 carries over:
+
+- If Phase 1 isn't done, Phase 2 plays at 1 more risk, up to 5. Going back to finish Phase 1 removes it.
+- If Space led Phase 1 and finished it, every warning lasts longer.
+- If Cyber led Phase 1, the plan already counts 1 less risk here.
+- If Air led Phase 1, the help comes in Phase 3.
+
+Stars, lives and plan rules match Phase 1. `tests/phase2-bot.mjs` plays the same 54 versions.
 
 ## Unlocks
 

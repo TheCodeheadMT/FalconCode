@@ -20,7 +20,7 @@ export function makeApi(X, save) {
   const drafts = X.planning.challenges.map((c) => c.id), plans = X.planning.scenarios.map((s) => s.id);
   X.planning.challenges.forEach((c, at) => { items[c.id] = { c }; optional[c.id] = { n: X.planning.lesson, first: drafts.slice(0, at) }; });
   for (const id of plans) { items[id] = { game: true, plan: true }; optional[id] = { n: X.planning.lesson, first: drafts }; }
-  const phaseOf = {}, phaseGames = X.phases.flatMap((p) => Object.values(p.games).map((g) => g.id)), firsts = Object.values(X.phases[0].games).map((g) => g.id);
+  const phaseOf = {}, phaseGames = X.phases.flatMap((p) => Object.values(p.games).map((g) => g.id)), [firsts, seconds] = X.phases.map((p) => Object.values(p.games).map((g) => g.id));
   for (const p of X.phases) {
     items[p.challenge.id] = { c: p.challenge }; optional[p.challenge.id] = { n: p.lesson, first: drafts };
     for (const [d, g] of Object.entries(p.games)) { items[g.id] = { game: true, level: true }; optional[g.id] = { n: p.lesson, first: [...drafts, p.challenge.id] }; phaseOf[g.id] = [p.n, d]; }
@@ -74,6 +74,8 @@ export function makeApi(X, save) {
       'war-council': plans.every(done),
       'theater-set': firsts.some(done),
       'joint-theater': firsts.every(done),
+      'first-move': seconds.some(done),
+      'joint-initiative': seconds.every(done),
       constellation: games.reduce((t, g) => t + u.progress[g].stars, 0) >= 15,
       'fully-equipped': keys.some((k) => X.shop.every((i) => i.group !== k || i.id in u.owned)),
       campaign: keys.some((k) => built.every((n) => blockDone(k, n))),

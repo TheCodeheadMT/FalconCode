@@ -11,7 +11,7 @@ import pytest
 
 from server.content import rewards as R
 from server.content.campaign import BLOCKS, BUILT, CHALLENGES, ITEMS, MISSIONS, PHASE_GAMES, PHASES, PLANNING, PLANS, TRAINING, TUTORIAL
-from server.content.phases import SITES, intel_file
+from server.content.phases import LIMIT, NAMES, SITES, intel_file, threat_file
 from server.content.planning import DOMAINS, SCENARIOS, outcome
 from server.pages import FLAG, build, demo_content
 from tests.test_server import sign_in, world  # noqa: F401
@@ -90,6 +90,10 @@ def intel():
     return [[s, n, intel_file(s, n)] for s in SITES for n in (0, 1)]
 
 
+def threats():
+    return [[NAMES[d], SITES[s]["guarded"][n], LIMIT, n, threat_file(d, s, n)] for d in NAMES for s in SITES for n in (0, 1)]
+
+
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
 def test_demo_follows_the_server_rules(world, tmp_path):  # noqa: F811
     runs = []
@@ -103,15 +107,16 @@ def test_demo_follows_the_server_rules(world, tmp_path):  # noqa: F811
     content = demo_content()
     content["rules"]["section"] = "M1A"
     data = tmp_path / "runs.json"
-    data.write_text(json.dumps({"content": content, "runs": runs, "outcomes": outcomes(), "intel": intel()}))
+    data.write_text(json.dumps({"content": content, "runs": runs, "outcomes": outcomes(), "intel": intel(), "threats": threats()}))
     r = subprocess.run(["node", str(HERE / "parity.mjs"), str(data)], capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stderr[-3000:]
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
-def test_a_bot_can_win_every_version_of_phase_1():
+@pytest.mark.parametrize("bot", ["phase-bot.mjs", "phase2-bot.mjs"])
+def test_a_bot_can_win_every_version_of_a_phase(bot):
     guarded = [SITES[s["id"]]["guarded"] for s in SCENARIOS]
-    r = subprocess.run(["node", str(HERE / "phase-bot.mjs"), json.dumps(guarded)], capture_output=True, text=True, timeout=120)
+    r = subprocess.run(["node", str(HERE / bot), json.dumps(guarded)], capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
 
 

@@ -263,3 +263,40 @@ def test_a_phase_follows_the_plan_and_keeps_the_best_result(world):
     assert go("space", "air", "cyber")["state"]["plan"]["results"] == []                    # a new plan starts over
     play("space"); go("cyber", "air", "space")
     assert play("cyber").json()["achievements"] == ["joint-theater"]
+
+
+def test_phase_2_follows_phase_1(world):
+    from server.content.campaign import PLANNING
+    c = sign_in(world); tutorial(c)
+    play = lambda n, d, stars=2: c.post("/api/game", json={"item": "phase-%d-%s" % (n, d), "stars": stars})
+    for n in [n for n in BUILT if n <= 19]:
+        for item in BLOCKS["air", n][:-1]: launch(c, item)
+        c.post("/api/game", json={"item": BLOCKS["air", n][-1], "stars": 1})
+        if n == 18: assert launch(c, "phase-2-code").status_code == 409
+    for x in PLANNING["challenges"]: launch(c, x["id"])
+    launch(c, "phase-1-code")
+    c.post("/api/plan", json={"scenario": "plan-gray", "order": ["air", "space", "cyber"], "response": 0, "risks": [1, 2, 3], "stars": 1})
+    assert play(1, "air", 0).status_code == 200 and play(2, "space").status_code == 409     # the program comes first
+    assert launch(c, "phase-2-code").status_code == 200 and play(2, "air").status_code == 409
+    r = play(2, "space").json()                                                             # a failed phase 1 does not block phase 2
+    assert r["state"]["plan"]["results"] == [0, 2] and r["achievements"] == ["first-move"]
+    assert play(1, "air", 3).json()["state"]["plan"]["results"] == [3, 2]
+
+
+def test_instructor_mode_opens_everything(world):
+    from server.content import rewards as R
+    from server.content.campaign import CHALLENGES, ITEMS
+    c = sign_in(world, "i@x.test", "Teach"); me = c.get("/api/me").json()
+    assert set(me["progress"]) == set(ITEMS) and all(p["passed"] and p["skipped"] for p in me["progress"].values()) and me["open"] == list(BUILT)
+    assert me["progress"]["phase-2-code"]["code"] == CHALLENGES["phase-2-code"][2]["solution"]
+    assert '"solution"' in c.get("/api/content").text
+    r = c.post("/api/game", json={"item": "phase-2-space", "stars": 2})                     # no plan, and no program written
+    assert r.status_code == 200 and r.json()["state"]["plan"] is None
+    p = r.json()["state"]["progress"]
+    assert p["phase-2-space"]["stars"] == 2 and "skipped" not in p["phase-2-space"] and p["phase-1-air"]["skipped"]
+    assert launch(c, "cyber-21-1").status_code == 200
+    assert all(c.post("/api/buy", json={"item": i["id"]}).status_code == 200 for i in R.SHOP if i["price"])
+    assert c.get("/api/leaderboard").json()["all"] == [] and c.get("/api/instructor/overview").json()["cadets"] == 0
+    c = sign_in(world)                                                                       # a cadet still has to earn it
+    assert launch(c, "cyber-21-1").status_code == 409 and c.get("/api/me").json()["open"] == [min(BUILT)]
+    assert c.post("/api/game", json={"item": "phase-2-space", "stars": 2}).status_code == 409

@@ -57,7 +57,7 @@ async function draw() {
   try { d = await api('instructor/overview?' + new URLSearchParams({ ...f, lesson: f.lesson || 0 })); }
   catch (e) { return e.status === 401 || e.status === 403 ? login(e.status === 403 ? e.message : '') : app.replaceChildren(h('main', {}, h('p', { class: 'error' }, e.message), h('div', {}, h('button', { class: 'btn', onclick: draw }, 'Try again')))); }
   const t = (k, label) => h('button', { 'aria-pressed': String(tab === k), onclick: () => { tab = k; draw(); } }, label);
-  app.replaceChildren(h('header', { class: 'top' }, h('span', { class: 'brand' }, 'FalconCode'), h('div', { class: 'tabs' }, t('teach', 'What to teach'), t('roster', 'Roster')), modeButton(), h('button', { class: 'btn small', onclick: async () => { await api('logout', {}); login(); } }, 'Sign out')),
+  app.replaceChildren(h('header', { class: 'top' }, h('span', { class: 'brand' }, 'FalconCode'), h('div', { class: 'tabs' }, t('teach', 'What to teach'), t('roster', 'Roster')), h('a', { class: 'btn small', href: '/' }, 'Play the game'), modeButton(), h('button', { class: 'btn small', onclick: async () => { await api('logout', {}); login(); } }, 'Sign out')),
     d.demo && h('p', { class: 'demo' }, 'Demo data. These cadets and their mistakes are made up.') || '', h('main', {}, tab === 'teach' ? teach(d) : roster(d)));
 }
 draw();
