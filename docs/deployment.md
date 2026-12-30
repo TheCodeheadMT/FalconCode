@@ -79,7 +79,7 @@ The last command stops when you close the terminal, so run it as a system servic
 
 This builds a version that needs no server, in the `site` folder. To publish it from GitHub, choose **GitHub Actions** as the source under Settings > Pages.
 
-The demo has no accounts, instructor page or shared leaderboard, and progress stays in the visitor's browser. It doesn't check callsigns, because nobody else sees them. **Explore with everything unlocked** opens instructor mode: every lesson is finished, every upgrade is installed, and all training levels and campaign games are open. The site is public, so it leaves out the course answers and the **Show answer** button. Games use built-in results for any program the visitor hasn't written.
+The demo has no accounts, instructor page or shared leaderboard, and progress stays in the visitor's browser. It doesn't check callsigns, because nobody else sees them. **Explore with everything unlocked** opens instructor mode: every lesson is finished, every upgrade is free but none is installed yet, and all training levels and campaign games are open. The site is public, so it leaves out the course answers and the **Show answer** button. Games use built-in results for any program the visitor hasn't written.
 
 ## First setup
 

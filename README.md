@@ -22,7 +22,7 @@ Open http://localhost:8110 for the game, or http://localhost:8110/instructor for
 
 ## Instructor mode
 
-Sign in at `/instructor` and choose **Play the game**. Every lesson, program, game and upgrade is open, and any program an instructor skips uses the built-in answer. Each coding page also has a **Show answer** button. Instructor play stays out of class results and the leaderboard. To see the game as a cadet does, sign in with a cadet account. In the public demo, **Explore with everything unlocked** opens the same mode without the answers.
+Sign in at `/instructor` and choose **Play the game**. Every lesson, program, game and upgrade is open. No upgrade is installed at the start, and each one is free. Any program an instructor skips uses the built-in answer. Each coding page also has a **Show answer** button. Instructor play stays out of class results and the leaderboard. To see the game as a cadet does, sign in with a cadet account. In the public demo, **Explore with everything unlocked** opens the same mode without the answers.
 
 ## Keep the public demo in step
 

@@ -376,6 +376,7 @@ def test_finishing_a_scenario_earns_its_skins_for_good(world):
     assert wear(livery="signal", base="signal", suit="suit-signal").json()["state"]["avatar"]["base"] == "signal"
     assert wear(livery="relief").status_code == wear(suit="suit-relief").status_code == wear(base="nope").status_code == 409
     c = sign_in(world, "i@x.test", "Teach")
+    assert c.get("/api/me").json()["owned"] == {}         # instructors start with no upgrades
     assert wear(livery="relief", base="harbor", suit="suit-signal").status_code == 200
 
 
