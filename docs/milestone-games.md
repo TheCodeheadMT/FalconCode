@@ -2,7 +2,7 @@
 
 The milestone games are optional. They unlock as cadets finish lessons, and nothing in a mission depends on them.
 
-Status: **pre-deployment training, the planning table, Phase 1 and Phase 2 are built.** Phases 3 and 4 and the scenario skins are not.
+Status: **pre-deployment training, the planning table and Phases 1 to 3 are built.** Phase 4 and the scenario skins are not.
 
 ## How planning maps to the game
 
@@ -31,7 +31,7 @@ After each phase, a short assessment shows what changed and what the next phase 
 | 0. Pre-deployment training | Side-scroller, three levels, OPFOR boss | Same | Same |
 | 1. Set the theater | Airlift: land and drop cargo on target | Place satellites for coverage | Map the enemy network unseen |
 | 2. Seize the initiative | Fighter: clear the skies | Protect satellites from jamming | Shut down air defense links |
-| 3. Decisive operation | Bomber strike or special ops raid | Guide the strike through short satellite passes | Break into the command network |
+| 3. Decisive operation | Bomber strike | Guide the strike through short satellite passes | Break into the command network |
 | 4. Stabilize and hand over | Aid drops and evacuation | Restore communications and navigation | Defend a hospital and power grid |
 
 Air, Space and Cyber each lead one of phases 1 to 3. That gives 6 orders. Each run also draws one of 2 enemy responses, so there are 12 paths per scenario and 36 in total. Phase 4 is led by the domain the scenario needs most. Earlier choices change later games: cyber first weakens enemy radars, space first shows threats sooner, and air first removes jammers.
@@ -46,6 +46,13 @@ A failed phase does not end the campaign. It continues at a disadvantage, and th
 - Leading phase 1 helps later: air adds 1 effect in phase 3, space widens the decision window, and cyber removes 1 risk in phase 2.
 - Training is not required for the planning table. Only Lesson 17 and the two programs are.
 
+## Active scenario and saved plans
+
+- Each scenario keeps one finished plan, with its own phase results. One plan is active, and the phases follow it.
+- The Campaign page names the active scenario at the top and marks it in the list. Every other finished plan has a button to switch to it.
+- Approving a plan makes it active. The plan it replaces is saved if it belongs to another scenario.
+- Approving a new plan for the same scenario replaces the old one and starts its phases over. The planning table says so first.
+
 ## How Phase 1 works
 
 The cadet's program reads `intel.txt` and prints each site's name and status. Those answers label the eight sites in the game. If the saved program prints anything unclear, the game uses the real status, so nobody plays with wrong labels.
@@ -56,10 +63,10 @@ The cadet's program reads `intel.txt` and prints each site's name and status. Th
 | Coverage | Cover at least 6 of 8 sites with satellites | Need two satellites, and fire missiles | All sites are covered, satellites or time run out, or lives run out |
 | Quiet map | Map at least 6 of 8 network nodes and return to the gateway | A turning sensor watches the node | The probe returns, time runs out, or lives run out |
 
-- The cadet plays the game of the domain that leads Phase 1 in the approved plan. To play another, they approve a new plan.
+- The cadet plays the game of the domain that leads Phase 1 in the approved plan. To play another, they approve a new plan or switch to one they finished for another scenario.
 - The scenario, the enemy response and the risk accepted in the plan set the layout and how active the enemy is.
 - One star for finishing, two for missing no more than one site and losing no more than one life, and three for a perfect run.
-- The best result is kept for the current plan. Approving a new plan starts the phases over.
+- The best result is kept with each plan.
 - `tests/phase-bot.mjs` plays 54 versions: every scenario and enemy response, at risks 0, 3 and 5.
 
 ## How Phase 2 works
@@ -80,6 +87,25 @@ Phase 1 carries over:
 - If Air led Phase 1, the help comes in Phase 3.
 
 Stars, lives and plan rules match Phase 1. `tests/phase2-bot.mjs` plays the same 54 versions.
+
+## How Phase 3 works
+
+The cadet's program reads a code word and `messages.txt`, prints the name of each target whose message ends with that word, and counts them. The bug to find is the line break that stays on the last word. Those three targets are on alert in the game. If the saved program prints anything unclear, the game uses the real answer.
+
+| Game | Goal | Targets on alert | Ends when |
+|---|---|---|---|
+| Precision strike | Bomb at least 6 of 8 targets in two passes, and wait for buses to clear | Fire missiles | All targets are hit, both passes are over, bombs run out, or lives run out |
+| Guide the strike | Steer weapons to at least 6 of 8 targets, only while a satellite gives them signal | Have guns on the side that faces the cadet | All targets are hit, time runs out, or lives run out |
+| Break in | Bounce a packet through a firewall and take at least 6 of 8 servers | Need two hits and send traces at the relay | All servers are taken, time runs out, or lives run out |
+
+Earlier phases carry over:
+
+- If Phase 2 isn't done, Phase 3 plays at 1 more risk, up to 5.
+- If Air led Phase 1 and finished it, one target is already done.
+- If Space led Phase 1 and finished it, every warning lasts longer.
+- Hitting a bus, a town or the hospital server rules out the third star.
+
+`tests/phase3-bot.mjs` plays the same 54 versions.
 
 ## Unlocks
 

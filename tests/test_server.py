@@ -283,6 +283,51 @@ def test_phase_2_follows_phase_1(world):
     assert play(1, "air", 3).json()["state"]["plan"]["results"] == [3, 2]
 
 
+def test_phase_3_and_switching_plans(world):
+    from server.content.campaign import PLANNING
+    c = sign_in(world); tutorial(c)
+    play = lambda n, d, stars=2: c.post("/api/game", json={"item": "phase-%d-%s" % (n, d), "stars": stars})
+    approve = lambda s, *order: c.post("/api/plan", json={"scenario": s, "order": order, "response": 0, "risks": [1, 2, 3], "stars": 1}).json()["state"]
+    switch = lambda s: c.post("/api/plan/switch", json={"item": s})
+    for n in [n for n in BUILT if n <= 20]:
+        if n == 20:
+            for x in [*PLANNING["challenges"], {"id": "phase-1-code"}, {"id": "phase-2-code"}]: launch(c, x["id"])
+            assert launch(c, "phase-3-code").status_code == 409
+        for item in BLOCKS["air", n][:-1]: launch(c, item)
+        c.post("/api/game", json={"item": BLOCKS["air", n][-1], "stars": 1})
+    assert switch("plan-gray").status_code == 409                                          # nothing is planned yet
+    assert approve("plan-gray", "air", "space", "cyber")["other_plans"] == [] and launch(c, "phase-3-code").status_code == 200
+    play(1, "air"); play(2, "space", 0)
+    r = play(3, "cyber").json()
+    assert r["state"]["plan"]["results"] == [2, 0, 2] and r["achievements"] == ["decisive"]
+    s = approve("plan-crisis", "cyber", "air", "space")                                     # a second scenario sets the first aside
+    assert s["plan"]["results"] == [] and [p["scenario"] for p in s["other_plans"]] == ["plan-gray"]
+    play(1, "cyber", 3)
+    s = switch("plan-gray").json()["state"]
+    assert s["plan"]["results"] == [2, 0, 2] and s["other_plans"][0]["results"] == [3]      # results stay with their own plan
+    assert play(1, "cyber").status_code == 409 and switch("plan-gray").status_code == 409   # already active
+    s = approve("plan-gray", "space", "air", "cyber")                                       # a new plan for the same scenario starts over
+    assert s["plan"]["results"] == [] and [p["scenario"] for p in s["other_plans"]] == ["plan-crisis"]
+    assert c.get("/api/me").json()["other_plans"] == s["other_plans"]
+
+
+def test_callsigns_must_be_fit_for_class(world):
+    import codecs
+    from server import db
+    from server.callsigns import allowed
+    rude = [codecs.decode(w, "rot13") for w in ("fuvg", "nff", "ovgpu")]
+    for w in rude:
+        assert not any(map(allowed, (w, w.upper(), " ".join(w), "Big-" + w, w.title() + "77", w[0] + "_" + w[1:], w + w[-1] * 3, w.replace("i", "1").replace("s", "5"))))
+    assert not any(map(allowed, ("Viper 69", "Hawk420", "X1488")))
+    fine = ("Maverick", "Cockpit", "Peacock", "Assassin", "Night Watch", "Hellcat", "Grasshopper", "Bass", "Titan", "Dickson", "Raccoon", "Thorny", "Viper 1", "Rook-77", "Ship It", "Class 28")
+    assert [n for n in fine if not allowed(n)] == []
+    c = sign_in(world)
+    form = {"section": c.get("/api/me").json()["section"], "opt_in": True}
+    r = c.post("/api/profile", json={"callsign": rude[0].title(), **form})
+    assert r.status_code == 409 and "isn't allowed" in r.json()["detail"] and rude[0] not in r.text.lower()
+    assert c.post("/api/profile", json={"callsign": "Falcon 9", **form}).status_code == 200
+
+
 def test_instructor_mode_opens_everything(world):
     from server.content import rewards as R
     from server.content.campaign import CHALLENGES, ITEMS

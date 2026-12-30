@@ -11,7 +11,7 @@ import pytest
 
 from server.content import rewards as R
 from server.content.campaign import BLOCKS, BUILT, CHALLENGES, ITEMS, MISSIONS, PHASE_GAMES, PHASES, PLANNING, PLANS, TRAINING, TUTORIAL
-from server.content.phases import LIMIT, NAMES, SITES, intel_file, threat_file
+from server.content.phases import LIMIT, NAMES, SITES, TARGETS, WORDS, intel_file, message_file, threat_file
 from server.content.planning import DOMAINS, SCENARIOS, outcome
 from server.pages import FLAG, build, demo_content
 from tests.test_server import sign_in, world  # noqa: F401
@@ -75,6 +75,8 @@ def moves(rng):
                 yield "game", {"item": item, "stars": stars, "hard": rng.random() < 0.4}
         for _ in range(rng.choice([0, 1, 3])):
             yield rng.choice(["buy", "buy", "equip"]), {"item": rng.choice(R.SHOP)["id"]}
+        if rng.random() < 0.3:
+            yield "plan/switch", {"item": rng.choice(list(PLANS))}
         if rng.random() < 0.2:
             yield "avatar", {**look, "visor": rng.choice(["visor-smoke", "visor-gold"]), "suit": rng.choice(["suit-sage", "suit-field"]), "mission": rng.choice(["", *MISSIONS])}
 
@@ -94,6 +96,10 @@ def threats():
     return [[NAMES[d], SITES[s]["guarded"][n], LIMIT, n, threat_file(d, s, n)] for d in NAMES for s in SITES for n in (0, 1)]
 
 
+def messages():
+    return [[TARGETS[d], SITES[s]["guarded"][n], WORDS, n, message_file(d, s, n)] for d in TARGETS for s in SITES for n in (0, 1)]
+
+
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
 def test_demo_follows_the_server_rules(world, tmp_path):  # noqa: F811
     runs = []
@@ -107,16 +113,16 @@ def test_demo_follows_the_server_rules(world, tmp_path):  # noqa: F811
     content = demo_content()
     content["rules"]["section"] = "M1A"
     data = tmp_path / "runs.json"
-    data.write_text(json.dumps({"content": content, "runs": runs, "outcomes": outcomes(), "intel": intel(), "threats": threats()}))
+    data.write_text(json.dumps({"content": content, "runs": runs, "outcomes": outcomes(), "intel": intel(), "threats": threats(), "messages": messages()}))
     r = subprocess.run(["node", str(HERE / "parity.mjs"), str(data)], capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stderr[-3000:]
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
-@pytest.mark.parametrize("bot", ["phase-bot.mjs", "phase2-bot.mjs"])
-def test_a_bot_can_win_every_version_of_a_phase(bot):
+@pytest.mark.parametrize("bot, only", [("phase-bot.mjs", ""), ("phase2-bot.mjs", ""), *(("phase3-bot.mjs", d) for d in DOMAINS)])
+def test_a_bot_can_win_every_version_of_a_phase(bot, only):
     guarded = [SITES[s["id"]]["guarded"] for s in SCENARIOS]
-    r = subprocess.run(["node", str(HERE / bot), json.dumps(guarded)], capture_output=True, text=True, timeout=120)
+    r = subprocess.run(["node", str(HERE / bot), json.dumps(guarded), only], capture_output=True, text=True, timeout=240)
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
 
 

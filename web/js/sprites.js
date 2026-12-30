@@ -91,12 +91,12 @@ async function machines(s) {
   return out;
 }
 
-async function craft(s, kind = s.look.aircraft) {
+async function craft(s, kind = s.look.aircraft, above = false) {
   const jet = new B.TransformNode('flyby', s.scene); s.wheelsUp = true;
   try { (CRAFT[kind] || CRAFT.fighter)(s, jet, { flames: [] }); } finally { s.wheelsUp = false; }
-  s.fuse(jet); jet.computeWorldMatrix(true);
+  s.fuse(jet); if (above) jet.rotation.z = -Math.PI / 2; jet.computeWorldMatrix(true); jet.getChildMeshes().forEach((m) => m.computeWorldMatrix(true));
   const { min, max } = jet.getHierarchyBoundingVectors(true), size = Math.max(max.z - min.z, max.x - min.x) / 2 + 0.6, y = (min.y + max.y) / 2, tall = (max.y - min.y) / 2 + 1;
-  try { return await snap(s, jet, [-size, size, y - tall, y + tall], 640 / (2 * size), 0.35); } finally { jet.dispose(); }
+  try { return await snap(s, jet, [-size, size, y - tall, y + tall], 640 / (2 * size), above ? 0 : 0.35); } finally { jet.dispose(); }
 }
 
 // One picture for a campaign phase. Returns null when there is no 3D view, and the game draws a simple shape.
@@ -105,6 +105,8 @@ const one = async (s, draw) => { const was = s.casting; s.casting = false; try {
 export const airlifter = (s) => (s.ok && s.worlds?.air ? one(s, () => craft(s, 'airlifter')) : Promise.resolve(null));
 /** A fighter in the cadet's colors. */
 export const fighter = (s) => (s.ok && s.worlds?.air ? one(s, () => craft(s, 'fighter')) : Promise.resolve(null));
+/** A bomber in the cadet's colors, seen from above. */
+export const bomber = (s) => (s.ok && s.worlds?.air ? one(s, () => craft(s, 'bomber', true)) : Promise.resolve(null));
 /** The cadet's own satellite, with the upgrades they installed. The Space view must be on screen. */
 export const satellite = (s) => (s.ok && s.worlds?.space?.sat ? one(s, () => snap(s, { getChildMeshes: () => s.worlds.space.sat.getChildMeshes().filter((m) => !/^(beam|plume)$/.test(m.material?.name)) }, [-6, 6, -3.2, 3.2], 40, 0.9)) : Promise.resolve(null));
 

@@ -1,7 +1,7 @@
 """The campaign phases that follow the planning table. Each one is powered by a program the cadet writes.
 
 A phase has one game for each domain. The cadet plays the one that leads the phase in
-their current plan. The rules of the games are in web/js/phase1.js and phase2.js.
+their current plan. The rules of the games are in web/js/phase1.js, phase2.js and phase3.js.
 """
 from .kit import F, OPENS, READS, T, make, trap, use
 
@@ -114,8 +114,65 @@ THREATS = make(
              absent=["Blue Kite"], label="Limit 5 with another file", tag="loop_filter", traps=[trap(1, "accumulator_reset", "strong went back to 0 on every trip. Set it once, before the loop.")])])
 
 
+MESSAGES = make(
+    "phase-3-code", "Decode the messages", "20.2",
+    story="You intercepted eight enemy messages. Each one names a target and ends with a code word. One of those words means the crew there is on alert and waiting for you.",
+    teach='Every line you read from a file still ends with an invisible line break, "\\n". split(",") leaves it on the last part, so that part is "amber\\n" and not "amber". strip() takes it off.',
+    example='''
+        line = "Ann,pilot\\n"
+        parts = line.split(",")
+        print(parts[1] == "pilot")            # False
+        print(parts[1].strip() == "pilot")    # True''',
+    task=["Read the code word that means a crew is on alert.",
+          "Open messages.txt, read its lines into a list, and close the file.",
+          "Loop over the lines. Each one holds a target and a code word.",
+          "Print the name of every target that is on alert, one on each line.",
+          "After the loop, print how many are on alert."],
+    guided='''
+        word = input("Code word: ")
+
+        source = open("messages.txt", "r")
+        lines = source.readlines()
+        source.close()
+
+        alert = 0
+        for line in lines:
+            parts = line.split(",")
+            if parts[1] == word:
+                print(parts[0])
+                alert += 1
+
+        print("Alert:", alert)
+        ''',
+    light='word = input("Code word: ")\n\n# Read messages.txt, print each target that is on alert, then print how many there are\n',
+    solution='''
+        word = input("Code word: ")
+
+        source = open("messages.txt", "r")
+        lines = source.readlines()
+        source.close()
+
+        alert = 0
+        for line in lines:
+            parts = line.split(",")
+            if parts[1].strip() == word:
+                print(parts[0])
+                alert += 1
+
+        print("Alert:", alert)''',
+    hints=["Run it. The count is 0, even though the code word is in the file.",
+           "Look at lines in Memory. What is at the end of each one?",
+           "After split(), that line break is still on the end of parts[1]. So parts[1] is not equal to the word you typed.",
+           "Compare parts[1].strip() with word."],
+    requires=[READS, OPENS, use("for", "Uses a for loop", "Go through the messages one line at a time with a for loop."), use("split()", "Uses split()", "Break each line into parts with split().")],
+    tests=[T(["amber"], [2], ["Fuel Dock", "Radio Room"], files=F("messages.txt", "Fuel Dock,amber", "Gate House,cedar", "Radio Room,amber", "Repair Shop,delta"),
+             absent=["Gate House", "Repair Shop"], label="Code word amber", tag="line_break"),
+           T(["raven"], [1], ["Tool Store"], files=F("messages.txt", "Motor Pool,cedar", "Tool Store,raven", "Guard Post,delta"),
+             absent=["Motor Pool", "Guard Post"], label="Code word raven in another file", tag="line_break")])
+
+
 def _game(n, domain, title, does, blurb, goals, guard, won):
-    """guard: what a guarded site or a strong threat means in this game. won: what a finished phase gives the campaign."""
+    """guard: what a guarded site, a strong threat or a target on alert means in this game. won: what a finished phase gives the campaign."""
     return {"id": "phase-%d-%s" % (n, domain), "kind": "phase", "title": title, "does": does, "blurb": blurb, "goals": goals, "guard": guard, "won": won}
 
 
@@ -132,6 +189,14 @@ NAMES = {
     "air": ["Adder", "Buzzard", "Cobra", "Dagger", "Fang", "Jackal", "Mako", "Talon"],
     "space": ["Tall Mast", "Red Dish", "Hill Van", "Dock Array", "Quarry Dish", "Roof Mast", "Field Van", "Harbor Dish"],
     "cyber": ["North Radar", "Ridge Radar", "Coast Radar", "Valley Radar", "River Radar", "Harbor Radar", "Summit Radar", "East Radar"],
+}
+
+# The eight targets in each Phase 3 game. The ones on alert are the guarded numbers in SITES. The first two code words mean alert, one for each enemy response.
+WORDS = ["amber", "raven", "cedar", "delta", "ember"]
+TARGETS = {
+    "air": ["Fuel Depot", "Radar Hall", "Rail Yard", "Radio Mast", "Tank Shed", "Rocket Store", "Repair Shop", "Command Post"],
+    "space": ["Launch Pad", "Boat Shed", "Missile Truck", "Drone Hangar", "Signal Tower", "Ammo Bunker", "Power Station", "Control Room"],
+    "cyber": ["Mail Server", "Map Server", "Radio Server", "Login Server", "Orders Server", "Drone Server", "Backup Server", "Main Server"],
 }
 
 PHASES = [{
@@ -168,6 +233,23 @@ PHASES = [{
                        ["Cut at least 6 of the 8 links before the time runs out.", "Every guard packet you touch costs a life.", "The gap between two columns of traffic is safe. Stop there and look.", "Any order works, so start with the lane that looks open."],
                        "These links have a lock that opens and shuts. Wait for it beside the last column.", "The radars can't share what they see, so the enemy fights blind."),
     },
+}, {
+    "n": 3, "lesson": 20, "challenge": MESSAGES, "sites": SITES, "names": TARGETS, "words": WORDS,
+    "does": "Your program decodes the messages and names the targets that are on alert. Those names are marked in the game.",
+    "games": {
+        "air": _game(3, "air", "Precision strike", "Fly a bomber over eight targets.",
+                     "Fly your bomber along the enemy's supply line and hit eight military targets. Bombs land ahead of you, where the cross is.",
+                     ["Hit at least 6 of the 8. You get two passes and 14 bombs.", "Put the cross on the target, then release.", "Buses drive across some targets. Wait until the road is clear.", "Shells fly straight, so change direction. Missiles turn, but slowly."],
+                     "These targets fire missiles at you until you hit them.", "The supply line is cut, and civilians are safe."),
+        "space": _game(3, "space", "Guide the strike", "Steer weapons through short satellite passes.",
+                       "Launch one weapon at a time and steer it to its target. It hears you only while a satellite is overhead. Without a signal, it flies straight.",
+                       ["Hit at least 6 of the 8 targets before the time runs out.", "Steer inside the moving circles. They show where a satellite has signal.", "Stay out of the red defense zones. Each one costs a life.", "Never fly over a town. The weapon shuts itself down there."],
+                       "A wall of guns covers the side that faces you. Curve around it and hit from behind.", "Every strike landed where you aimed it."),
+        "cyber": _game(3, "cyber", "Break in", "Break through the firewall to the command network.",
+                       "Bounce your packet through the firewall and into eight enemy servers. Keep it in play with your relay at the bottom.",
+                       ["Take at least 6 of the 8 servers before the time runs out.", "Where the packet lands on your relay sets its new direction.", "Press boost just as it lands. A boosted packet cuts through firewall blocks.", "Don't hit the green hospital server."],
+                       "These servers need two hits, and they send traces down at your relay. Move out of the way.", "You are inside the command network. The enemy can't send orders."),
+    },
 }]
 
 
@@ -181,3 +263,9 @@ def threat_file(domain, scenario, response):
     """The lines of threats.txt for one run. The same rule is in web/js/phase2.js."""
     strong = SITES[scenario]["guarded"][response]
     return ["%s,%d" % (n, LIMIT + i % 3 if i in strong else 2 + (i * 3 + response) % 5) for i, n in enumerate(NAMES[domain])]
+
+
+def message_file(domain, scenario, response):
+    """The lines of messages.txt for one run. The same rule is in web/js/phase3.js."""
+    alert = SITES[scenario]["guarded"][response]
+    return ["%s,%s" % (n, WORDS[response] if i in alert else WORDS[2 + (i + response) % 3]) for i, n in enumerate(TARGETS[domain])]

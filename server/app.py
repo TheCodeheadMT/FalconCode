@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import db
+from .callsigns import allowed
 from .content import rewards as R
 from .content.campaign import BLOCKS, BUILT, CHALLENGES, GAMES, ITEMS, LEVELS, MISSIONS, OBJECTIVES, OPTIONAL, PHASE_GAMES, PHASE_OF, PHASES, PLANNING, PLANS, TRAINING, TUTORIAL, before
 from .content.misconceptions import MISCONCEPTIONS
@@ -113,8 +114,13 @@ def session_user(con=Depends(get_con), falcon=Cookie(None)):
     return row
 
 
+def registered(user):
+    """A player with a callsign that isn't allowed picks a new one the next time they play. Their progress stays."""
+    return bool(user["registered_at"]) and allowed(user["callsign"])
+
+
 def cadet(user=Depends(session_user)):
-    if not user["registered_at"]:
+    if not registered(user):
         raise HTTPException(403, "Finish registration first.")
     return user
 
@@ -150,7 +156,7 @@ def login(body: Login, request: Request, response: Response, con=Depends(get_con
         con.execute("DELETE FROM login_failures WHERE who=?", (email,))
         token = db.new_session(con, user["id"])
     response.set_cookie("falcon", token, max_age=db.SESSION_DAYS * 86400, httponly=True, samesite="strict", secure=HTTPS)
-    return {"role": user["role"], "registered": bool(user["registered_at"])}
+    return {"role": user["role"], "registered": registered(user)}
 
 
 @app.post("/api/logout")
@@ -176,6 +182,8 @@ def sections(_u=Depends(session_user), con=Depends(get_con)):
 def profile(body: Profile, user=Depends(session_user), con=Depends(get_con)):
     if not con.execute("SELECT 1 FROM sections WHERE name=?", (body.section,)).fetchone():
         raise HTTPException(422, "Choose a section from the list.")
+    if not allowed(body.callsign):
+        raise HTTPException(409, "That callsign isn't allowed. Choose one you would use in front of your class.")
     with Tx(con):
         if con.execute("SELECT 1 FROM users WHERE lower(callsign)=lower(?) AND id<>?", (body.callsign, user["id"])).fetchone():
             raise HTTPException(409, "That callsign is taken. Try another.")
@@ -196,9 +204,18 @@ def hard_done(con, uid):
 
 
 def current_plan(con, uid):
-    """The last operation plan this cadet approved, or None. results holds the best stars for each phase played with it."""
+    """The operation plan in use, or None. results holds the best stars for each phase played with it."""
     r = con.execute("SELECT plan FROM plans WHERE user_id=?", (uid,)).fetchone()
     return {"results": [], **json.loads(r["plan"])} if r else None
+
+
+def use_plan(con, uid, new):
+    """Make this the plan in use. The one it replaces is set aside, so the cadet can come back to it. Each scenario keeps one plan."""
+    old = current_plan(con, uid)
+    if old:
+        con.execute("INSERT OR REPLACE INTO other_plans VALUES(?,?,?)", (uid, old["scenario"], json.dumps(old)))
+    con.execute("DELETE FROM other_plans WHERE user_id=? AND scenario=?", (uid, new["scenario"]))
+    con.execute("INSERT OR REPLACE INTO plans VALUES(?,?,?)", (uid, time.time(), json.dumps(new)))
 
 
 def block_done(prog, key, n):
@@ -237,13 +254,14 @@ def state(con, uid):
     prog, free = progress_of(con, uid), u["role"] == "instructor"
     shown = {k: {"passed": bool(p["passed_at"]), "stars": p["stars"], "hints": p["hints"], "code": p["code"]} for k, p in prog.items()}
     return {
-        "email": u["email"], "role": u["role"], "registered": bool(u["registered_at"]), "callsign": u["callsign"],
+        "email": u["email"], "role": u["role"], "registered": registered(u), "callsign": u["callsign"],
         "section": u["section"], "opt_in": bool(u["opt_in"]), "xp": u["xp"], "credits": 9999 if free else u["credits"],
         "rank": R.level_for(u["xp"]), "avatar": json.loads(u["avatar"]), "demo": DEMO,
         "progress": unlocked(shown) if free else shown,
         "tiers": {k: {n: tier_for(prog, k, n) for n in BUILT} for k in MISSIONS},
         "hard": hard_done(con, uid),
         "plan": current_plan(con, uid),
+        "other_plans": [json.loads(r["plan"]) for r in con.execute("SELECT plan FROM other_plans WHERE user_id=? ORDER BY scenario", (uid,))],
         "open": [n for n in BUILT if free or lesson_open(prog, n)],
         "owned": {r["item"]: bool(r["equipped"]) for r in con.execute("SELECT * FROM owned WHERE user_id=?", (uid,))},
         "earned": [r["achievement"] for r in con.execute("SELECT achievement FROM earned WHERE user_id=? ORDER BY ts", (uid,))],
@@ -353,6 +371,8 @@ def award(con, uid, item=None):
         "joint-theater": all(done(g) for g, (n, _) in PHASE_OF.items() if n == 1),
         "first-move": any(done(g) for g, (n, _) in PHASE_OF.items() if n == 2),
         "joint-initiative": all(done(g) for g, (n, _) in PHASE_OF.items() if n == 2),
+        "decisive": any(done(g) for g, (n, _) in PHASE_OF.items() if n == 3),
+        "joint-decision": all(done(g) for g, (n, _) in PHASE_OF.items() if n == 3),
         "constellation": sum(prog[g]["stars"] for g in GAMES if g in prog) >= 15,
         "fully-equipped": any(owned >= {i["id"] for i in R.SHOP if i["group"] == k} for k in MISSIONS),
         "campaign": any(all(block_done(prog, k, n) for n in BUILT) for k in MISSIONS),
@@ -488,11 +508,22 @@ def plan(body: Plan, user=Depends(cadet), con=Depends(get_con)):
     with Tx(con):
         require_open(con, uid, body.scenario)
         gained = score_stars(con, uid, body.scenario, body.stars)
-        now = time.time()
-        con.execute("INSERT INTO events(user_id,ts,item,kind,passed) VALUES(?,?,?,'game',1)", (uid, now, body.scenario))
-        con.execute("INSERT OR REPLACE INTO plans VALUES(?,?,?)", (uid, now, json.dumps({**body.model_dump(exclude={"stars"}), "results": []})))
+        con.execute("INSERT INTO events(user_id,ts,item,kind,passed) VALUES(?,?,?,'game',1)", (uid, time.time(), body.scenario))
+        use_plan(con, uid, {**body.model_dump(exclude={"stars"}), "results": []})
         fresh = award(con, uid, body.scenario)
     return {"gained": gained, "achievements": fresh, "state": state(con, uid)}
+
+
+@app.post("/api/plan/switch")
+def switch_plan(body: Item, user=Depends(cadet), con=Depends(get_con)):
+    """Go back to a finished plan for another scenario, with the phases already played."""
+    uid = user["id"]
+    with Tx(con):
+        r = con.execute("SELECT plan FROM other_plans WHERE user_id=? AND scenario=?", (uid, body.item)).fetchone()
+        if not r:
+            raise HTTPException(409, "Finish a plan for that scenario first.")
+        use_plan(con, uid, json.loads(r["plan"]))
+    return {"state": state(con, uid)}
 
 
 @app.post("/api/buy")
@@ -567,7 +598,7 @@ def leaderboard(user=Depends(cadet), con=Depends(get_con)):
         "SELECT id, callsign, section, xp, (SELECT count(*) FROM earned e WHERE e.user_id=u.id) badges "
         "FROM users u WHERE opt_in=1 AND registered_at IS NOT NULL AND role='cadet' ORDER BY xp DESC, callsign").fetchall()
     people = [{"callsign": r["callsign"], "section": r["section"], "xp": r["xp"], "badges": r["badges"],
-               "rank": R.level_for(r["xp"]), "me": r["id"] == user["id"]} for r in rows]
+               "rank": R.level_for(r["xp"]), "me": r["id"] == user["id"]} for r in rows if allowed(r["callsign"])]
     standings = [dict(r) for r in con.execute(
         "SELECT section, round(avg(xp)) avg_xp, count(*) cadets FROM users WHERE registered_at IS NOT NULL AND role='cadet' "
         "GROUP BY section HAVING count(*)>=3 ORDER BY avg_xp DESC")]

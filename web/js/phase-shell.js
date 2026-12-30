@@ -37,8 +37,8 @@ export function phaseGame({ pack, domain, setup, tags, art, look, relaxed, done 
     if (world.over && !ended) { ended = true; say(ENDS[world.over]); setTimeout(() => { if (!stopped) done({ stars: world.stars(), why: world.over, done: world.done, need: world.need, goal: world.goal, lost: world.lost, waste: world.waste || 0 }); }, 1500); }
   }
   function react(e) {
-    const text = e.name === 'hurt' ? pack.hurt[e.why] : pack.news[domain][e.name], c = { hurt: '#ff6a5c', good: GOOD, chip: '#ffe1a0', bounce: GOOD, block: '#8fc1ff', waste: '#ff6a5c', boom: '#ffb14d', miss: '#dfe6ee', taken: '#ff6a5c' }[e.name]; if (c) sparks.add(...V.spot(e), c, e.name === 'chip' ? 6 : 20); if (e.name === 'hurt') glow = 1; if (text) { say(text); news = 2.4; }
-    const s = { drop: 'shot', fire: 'shot', chip: 'hit', bounce: 'hit', block: 'tap', waste: 'miss', mail: 'buy', away: 'miss', jam: 'warn', push: 'tap', dash: 'tap', good: 'win', hurt: 'miss', taken: 'miss', boom: 'boom', warn: 'warn', radar: 'warn', land: 'hit', touch: 'hit', enough: 'buy', miss: 'tap' }[e.name]; if (s) sound.play(s);
+    const text = e.name === 'hurt' ? pack.hurt[e.why] : pack.news[domain][e.name], c = { hurt: '#ff6a5c', good: GOOD, chip: '#ffe1a0', bounce: GOOD, block: '#8fc1ff', waste: '#ff6a5c', boom: '#ffb14d', miss: '#dfe6ee', taken: '#ff6a5c', crack: '#ffe1a0' }[e.name]; if (c) sparks.add(...V.spot(e), c, e.name === 'chip' ? 6 : 20); if (e.name === 'hurt') glow = 1; if (text) { say(text); news = 2.4; }
+    const s = { drop: 'shot', fire: 'shot', launch: 'shot', crack: 'hit', tap: 'tap', link: 'tap', again: 'buy', chip: 'hit', bounce: 'hit', block: 'tap', waste: 'miss', mail: 'buy', away: 'miss', jam: 'warn', push: 'tap', dash: 'tap', good: 'win', hurt: 'miss', taken: 'miss', boom: 'boom', warn: 'warn', radar: 'warn', land: 'hit', touch: 'hit', enough: 'buy', miss: 'tap' }[e.name]; if (s) sound.play(s);
   }
   function draw(g, W, hgt, dt) {
     const k = V.size(W, hgt); box = [W, hgt, k]; if (!paused) { advance(dt); clock += dt; }

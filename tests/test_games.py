@@ -161,3 +161,14 @@ def test_the_threat_program_answers_for_the_game():
                 rows = threat_file(domain, scenario, response)
                 got = H.probe(THREATS["solution"], {"inputs": [[str(LIMIT)]], "files": {"threats.txt": "".join(r + "\n" for r in rows)}})
                 assert got[0].split("\n") == [names[i] for i in s["guarded"][response]] + ["Strong: 3"]
+
+
+def test_the_message_program_answers_for_the_game():
+    from server.content.phases import MESSAGES, SITES, TARGETS, WORDS, message_file
+    for domain, names in TARGETS.items():
+        assert len(set(names)) == 8
+        for scenario, s in SITES.items():
+            for response in (0, 1):
+                rows = message_file(domain, scenario, response)
+                got = H.probe(MESSAGES["solution"], {"inputs": [[WORDS[response]]], "files": {"messages.txt": "".join(r + "\n" for r in rows)}})
+                assert got[0].split("\n") == [names[i] for i in s["guarded"][response]] + ["Alert: 3"]
