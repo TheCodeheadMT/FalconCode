@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 from . import db
 from .content import rewards as R
-from .content.campaign import BLOCKS, BUILT, CHALLENGES, GAMES, ITEMS, MISSIONS, OBJECTIVES, TUTORIAL, before
+from .content.campaign import BLOCKS, BUILT, CHALLENGES, GAMES, ITEMS, LEVELS, MISSIONS, OBJECTIVES, TRAINING, TRAINING_PATH, TUTORIAL, before
 from .content.misconceptions import MISCONCEPTIONS
 from .content.crafts import CRAFTS
 from .content.networks import HOME, NETWORKS
@@ -189,6 +189,11 @@ def progress_of(con, uid):
     return {r["item"]: r for r in con.execute("SELECT * FROM progress WHERE user_id=?", (uid,))}
 
 
+def hard_done(con, uid):
+    """Training levels this cadet has finished in hard mode."""
+    return [r["item"] for r in con.execute("SELECT DISTINCT item FROM events WHERE user_id=? AND kind='hard' AND passed=1 ORDER BY item", (uid,))]
+
+
 def block_done(prog, key, n):
     return all(i in prog and prog[i]["passed_at"] for i in BLOCKS[key, n])
 
@@ -216,6 +221,7 @@ def state(con, uid):
         "rank": R.level_for(u["xp"]), "avatar": json.loads(u["avatar"]), "demo": DEMO,
         "progress": {k: {"passed": bool(p["passed_at"]), "stars": p["stars"], "hints": p["hints"], "code": p["code"]} for k, p in prog.items()},
         "tiers": {k: {n: tier_for(prog, k, n) for n in BUILT} for k in MISSIONS},
+        "hard": hard_done(con, uid),
         "open": [n for n in BUILT if lesson_open(prog, n)],
         "owned": {r["item"]: bool(r["equipped"]) for r in con.execute("SELECT * FROM owned WHERE user_id=?", (uid,))},
         "earned": [r["achievement"] for r in con.execute("SELECT achievement FROM earned WHERE user_id=? ORDER BY ts", (uid,))],
@@ -240,6 +246,7 @@ def public_content():
     return {
         "tutorial": [hide(c) for c in TUTORIAL],
         "missions": {k: {**m, "blocks": [{**b, "challenges": [hide(c) for c in b["challenges"]], "game": hide(b["game"])} for b in m["blocks"]]} for k, m in MISSIONS.items()},
+        "training": [{**t, "challenge": hide(t["challenge"])} for t in TRAINING],
         "objectives": OBJECTIVES,
         "coach": {k: {"title": v["title"], "coach": v["coach"]} for k, v in MISCONCEPTIONS.items()},
         "shop": R.SHOP, "networks": NETWORKS, "crafts": CRAFTS, "home": HOME, "achievements": {k: {"name": n, "text": t} for k, (n, t) in R.ACHIEVEMENTS.items()},
@@ -261,12 +268,16 @@ def ensure_row(con, uid, item):
 
 
 def require_open(con, uid, item):
-    """Items open in order: the tutorial first, then each lesson's challenges."""
+    """Items open in order: the tutorial first, then each lesson's challenges. Training also waits for its lesson."""
     prog = progress_of(con, uid)
     done = lambda i: i in prog and prog[i]["passed_at"]
     tut = [c["id"] for c in TUTORIAL]
     if item in tut:
         need, ready = tut[:tut.index(item)], True
+    elif ITEMS[item][0] == "training":
+        path = [i for i, _ in TRAINING_PATH]
+        at = path.index(item)
+        need, ready = tut + path[:at], any(block_done(prog, k, TRAINING_PATH[at][1]) for k in MISSIONS)
     else:
         key, n, _ = ITEMS[item]
         items = BLOCKS[key, n]
@@ -285,7 +296,7 @@ def award(con, uid, item=None):
     row = prog.get(item)
     done = lambda i: i in prog and prog[i]["passed_at"]
     owned = {r["item"] for r in con.execute("SELECT item FROM owned WHERE user_id=?", (uid,))}
-    challenge = item in CHALLENGES and CHALLENGES[item][0] != "tutorial" and row and row["passed_at"]
+    challenge = item in CHALLENGES and CHALLENGES[item][1] and row and row["passed_at"]
     rules = {
         "first-light": all(done(c["id"]) for c in TUTORIAL),
         "clean-launch": challenge and row["fails"] == 0,
@@ -304,6 +315,10 @@ def award(con, uid, item=None):
         "range-officer": any(block_done(prog, k, 19) for k in MISSIONS),
         "codebreaker": any(block_done(prog, k, 20) for k in MISSIONS),
         "data-analyst": any(block_done(prog, k, 21) for k in MISSIONS),
+        "deployment-ready": all(done(g) for g in LEVELS),
+        "untouchable": bool(hard_done(con, uid)),
+        "zero-defects": len(hard_done(con, uid)) == len(LEVELS),
+        "expert": all(g in prog and prog[g]["stars"] == 3 for g in LEVELS),
         "constellation": sum(prog[g]["stars"] for g in GAMES if g in prog) >= 15,
         "fully-equipped": any(owned >= {i["id"] for i in R.SHOP if i["group"] == k} for k in MISSIONS),
         "campaign": any(all(block_done(prog, k, n) for n in BUILT) for k in MISSIONS),
@@ -376,12 +391,13 @@ class Miss(BaseModel):
 class GameResult(BaseModel):
     item: str
     stars: int = Field(ge=0, le=3)
+    hard: bool = False                       # one-hit mode, training levels only
     misses: list[Miss] = Field(default_factory=list, max_length=60)
 
 
 @app.post("/api/game")
 def game(body: GameResult, user=Depends(cadet), con=Depends(get_con)):
-    if body.item not in GAMES:
+    if body.item not in GAMES and body.item not in LEVELS:
         raise HTTPException(404, "Unknown minigame.")
     uid = user["id"]
     with Tx(con):
@@ -391,7 +407,8 @@ def game(body: GameResult, user=Depends(cadet), con=Depends(get_con)):
         gained = {"xp": round(R.XP_GAME_STAR * better * R.TIER_XP[row["tier"]]), "credits": R.CREDITS_GAME_STAR * better}
         con.execute("UPDATE progress SET launches=launches+1, stars=max(stars,?), passed_at=coalesce(passed_at,?) WHERE user_id=? AND item=?",
                     (body.stars, time.time() if body.stars else None, uid, body.item))
-        con.execute("INSERT INTO events(user_id,ts,item,kind,passed) VALUES(?,?,?,'game',?)", (uid, time.time(), body.item, body.stars > 0))
+        con.execute("INSERT INTO events(user_id,ts,item,kind,passed) VALUES(?,?,?,?,?)",
+                    (uid, time.time(), body.item, "hard" if body.hard and body.item in LEVELS else "game", body.stars > 0))
         con.executemany("INSERT INTO events(user_id,ts,item,kind,tag,code) VALUES(?,?,?,'miss',?,?)",
                         [(uid, time.time(), body.item, m.tag, m.text) for m in body.misses if m.tag in MISCONCEPTIONS])
         pay(con, uid, **gained)
@@ -404,6 +421,8 @@ def buy(body: Item, user=Depends(cadet), con=Depends(get_con)):
     item, uid = R.SHOP_BY_ID.get(body.item), user["id"]
     if not item:
         raise HTTPException(404, "Unknown item.")
+    if not item["price"]:
+        raise HTTPException(409, "You earn this one by playing.")
     with Tx(con):
         prog = progress_of(con, uid)
         if con.execute("SELECT 1 FROM owned WHERE user_id=? AND item=?", (uid, item["id"])).fetchone():
@@ -445,16 +464,18 @@ class Avatar(BaseModel):
 
 @app.post("/api/avatar")
 def avatar(body: Avatar, user=Depends(cadet), con=Depends(get_con)):
+    prog = progress_of(con, user["id"])
+    earned = {i["id"] for i in R.SHOP if not i["price"] and i["needs"] in prog and prog[i["needs"]]["passed_at"]}
     for part, free in (("visor", "visor-smoke"), ("suit", "suit-sage")):
         value = getattr(body, part)
-        if value != free and not (value.startswith(part + "-") and con.execute(
+        if value != free and value not in earned and not (value.startswith(part + "-") and con.execute(
                 "SELECT 1 FROM owned WHERE user_id=? AND item=?", (user["id"], value)).fetchone()):
-            raise HTTPException(409, "Buy that item first.")
+            raise HTTPException(409, "Unlock that item first.")
     for c in CRAFTS.values():
         if getattr(body, c["part"]) not in [o["id"] for o in c["options"]]:
             raise HTTPException(422, "Choose one from the list.")
     if body.mission:
-        first = progress_of(con, user["id"]).get(BLOCKS[body.mission, min(BUILT)][0])
+        first = prog.get(BLOCKS[body.mission, min(BUILT)][0])
         if not first or not first["passed_at"]:
             raise HTTPException(409, "Pass that mission's first challenge to earn its patch.")
     con.execute("UPDATE users SET avatar=? WHERE id=?", (body.model_dump_json(), user["id"]))

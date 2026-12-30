@@ -3,7 +3,7 @@ import { airlifter, bomber, fighter, helicopter } from './aircraft.js';
 import * as airfield from './airfield.js';
 import { fit } from './upgrades.js';
 import { B, V, sheet, smooth, tube } from './shapes.js';
-const CRAFT = { fighter, helicopter, bomber, airlifter };
+export const CRAFT = { fighter, helicopter, bomber, airlifter };
 export function build(s) {
   const top = new B.TransformNode('air', s.scene), root = new B.TransformNode('hangar', s.scene), w = { root: top, hall: root }; root.parent = top;
   const floor = B.MeshBuilder.CreateGround('floor', { width: 44, height: 44 }, s.scene), fm = new B.PBRMaterial('floor', s.scene);
@@ -57,29 +57,44 @@ export function dress(s) {
 
 function cloth(s, hex) {
   s.cloths ??= {}; if (s.cloths[hex]) return s.cloths[hex];
-  const m = new B.PBRMaterial('cloth' + hex, s.scene); m.albedoColor = B.Color3.FromHexString(hex).toLinearSpace(); m.metallic = 0; m.roughness = 0.86;
+  const m = new B.PBRMaterial('cloth' + hex, s.scene); m.metallic = 0; m.roughness = 0.86;
   if (!s.weave) { s.weave = s.relief(256, (g) => { g.filter = 'blur(3px)'; g.fillStyle = '#888'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 70; i++) { g.strokeStyle = `rgba(${i % 2 ? 255 : 0},${i % 2 ? 255 : 0},${i % 2 ? 255 : 0},.13)`; g.lineWidth = 4 + Math.random() * 9; g.beginPath(); const y = Math.random() * 256; g.moveTo(-10, y); g.bezierCurveTo(80, y + 30 * Math.random(), 170, y - 40 * Math.random(), 266, y + 10); g.stroke(); } }, 1.6); }
+  if (hex !== 'camo') m.albedoColor = B.Color3.FromHexString(hex).toLinearSpace();
+  else m.albedoTexture = s.painted(256, 256, (g) => { g.fillStyle = '#9a9472'; g.fillRect(0, 0, 256, 256); ['#6b6e4c', '#4d4a35', '#b3a987'].forEach((c, q) => { g.fillStyle = c; for (let i = 0; i < 26; i++) { const x = (i * 97 + q * 53) % 256, y = (i * 61 + q * 119) % 256; g.beginPath(); g.ellipse(x, y, 12 + ((i * 7) % 18), 6 + ((i * 5) % 9), i, 0, 7); g.fill(); } }); });
   m.bumpTexture = s.weave; return (s.cloths[hex] = m);
 }
 
-function pilot(s) {
-  const p = new B.TransformNode('pilot', s.scene), L = s.look, id = s.ident;
-  const [a, b] = { 'suit-sage': ['#6a7560', '#4b5542'], 'suit-midnight': ['#2b4378', '#18284f'], 'suit-aggressor': ['#25282d', '#a3282a'] }[L.suit] || ['#6a7560', '#4b5542'];
-  const suit = cloth(s, a), gsuit = cloth(s, b), vest = cloth(s, '#363c42'), boot = s.mat('#17191c', 0.1, 0.4), skin = s.mat(L.skin, 0, 0.55), strap = s.mat('#22262a', 0.1, 0.6), clip = s.mat('#c4cbd1', 0.9, 0.3);
+const straight = (points) => points;
+/** Put a limb together from points. bend moves the points, so the same limb can run, jump or kneel. */
+function leg(s, p, k, { suit, gsuit, boot }, bend = straight) {
+  const limb = (pts, radii, n, mat) => s.put(tube(s, bend(pts), radii, n), p, mat);
+  limb([[k * 0.085, 0.9, 0], [k * 0.105, 0.72, 0.012], [k * 0.115, 0.5, 0.012], [k * 0.12, 0.3, -0.008], [k * 0.125, 0.13, -0.005]], [0.098, 0.093, 0.068, 0.066, 0.052], 20, suit);
+  limb([[k * 0.1, 0.8, 0.012], [k * 0.109, 0.68, 0.016], [k * 0.113, 0.58, 0.018]], [0.099, 0.096, 0.082], 20, gsuit); limb([[k * 0.117, 0.42, 0], [k * 0.121, 0.3, -0.01], [k * 0.123, 0.2, -0.008]], [0.071, 0.074, 0.062], 20, gsuit);
+  limb([[k * 0.125, 0.23, -0.01], [k * 0.126, 0.1, -0.012], [k * 0.128, 0.05, 0.0]], [0.071, 0.066, 0.058], 18, boot); limb([[k * 0.128, 0.045, -0.06], [k * 0.131, 0.05, 0.04], [k * 0.138, 0.045, 0.13], [k * 0.14, 0.035, 0.19]], [0.045, 0.052, 0.05, 0.03], 18, boot);
+}
+const SUITS = { 'suit-sage': ['#6a7560', '#4b5542'], 'suit-midnight': ['#2b4378', '#18284f'], 'suit-aggressor': ['#25282d', '#a3282a'], 'suit-field': ['camo', '#5d5a42'], opfor: ['#96703f', '#5b3f24'], civilian: ['#4c6f9c', '#77716a'] };
+export const fabrics = (s, L) => { const [a, b] = SUITS[L.suit] || SUITS['suit-sage']; return { suit: cloth(s, a), gsuit: cloth(s, b), vest: cloth(s, '#363c42'), boot: s.mat('#17191c', 0.1, 0.4) }; };
+const pilot = (s) => { const p = torso(s, s.look, s.ident, true); for (const k of [1, -1]) leg(s, p, k, fabrics(s, s.look)); return p; };
+export { leg };
+
+/** Everything above the legs. The training sprites leave the arms off and draw them holding a rifle. */
+export function torso(s, L, id, arms) {
+  const p = new B.TransformNode('pilot', s.scene);
+  const { suit, vest, boot } = fabrics(s, L), skin = s.mat(L.skin, 0, 0.55), strap = s.mat('#22262a', 0.1, 0.6), clip = s.mat('#c4cbd1', 0.9, 0.3);
   const ring = (rows, n = 30) => sheet(s, smooth(rows, 24).map(([y, rx, rz, z]) => Array.from({ length: n + 1 }, (_, i) => { const t = (i / n) * 6.2832, c = Math.cos(t), q = Math.sin(t); return V(rx * Math.sign(c) * Math.abs(c) ** 0.85, y, z + rz * Math.sign(q) * Math.abs(q) ** 0.85); })));
   s.put(ring([[0.84, 0.15, 0.105, 0], [0.93, 0.168, 0.118, 0], [1.05, 0.148, 0.105, 0.005], [1.2, 0.178, 0.122, 0.012], [1.34, 0.196, 0.125, 0.008], [1.42, 0.17, 0.1, -0.005], [1.48, 0.07, 0.066, -0.005]]), p, suit);
   s.put(ring([[1.08, 0.158, 0.118, 0.008], [1.2, 0.187, 0.138, 0.014], [1.33, 0.2, 0.138, 0.01], [1.4, 0.176, 0.112, 0]]), p, vest);
   s.put(ring([[0.985, 0.165, 0.121, 0.002], [1.03, 0.159, 0.116, 0.004]]), p, strap); s.put(s.box(0.05, 0.04, 0.02), p, clip, [0, 1.007, 0.122]);
   for (const k of [1, -1]) {
-    s.put(tube(s, [[k * 0.085, 0.9, 0], [k * 0.105, 0.72, 0.012], [k * 0.115, 0.5, 0.012], [k * 0.12, 0.3, -0.008], [k * 0.125, 0.13, -0.005]], [0.098, 0.093, 0.068, 0.066, 0.052], 20), p, suit);
-    s.put(tube(s, [[k * 0.1, 0.8, 0.012], [k * 0.109, 0.68, 0.016], [k * 0.113, 0.58, 0.018]], [0.099, 0.096, 0.082], 20), p, gsuit); s.put(tube(s, [[k * 0.117, 0.42, 0], [k * 0.121, 0.3, -0.01], [k * 0.123, 0.2, -0.008]], [0.071, 0.074, 0.062], 20), p, gsuit);
-    s.put(tube(s, [[k * 0.125, 0.23, -0.01], [k * 0.126, 0.1, -0.012], [k * 0.128, 0.05, 0.0]], [0.071, 0.066, 0.058], 18), p, boot); s.put(tube(s, [[k * 0.128, 0.045, -0.06], [k * 0.131, 0.05, 0.04], [k * 0.138, 0.045, 0.13], [k * 0.14, 0.035, 0.19]], [0.045, 0.052, 0.05, 0.03], 18), p, boot);
-    s.put(tube(s, [[k * 0.165, 1.39, -0.005], [k * 0.228, 1.33, -0.008], [k * 0.262, 1.18, -0.012], [k * 0.275, 1.07, 0.01], [k * 0.27, 0.94, 0.06], [k * 0.262, 0.86, 0.09]], [0.07, 0.068, 0.056, 0.05, 0.043, 0.036], 20), p, suit);
-    s.put(tube(s, [[k * 0.263, 0.885, 0.083], [k * 0.258, 0.82, 0.108], [k * 0.25, 0.755, 0.125]], [0.042, 0.045, 0.026], 16), p, boot); s.put(tube(s, [[k * 0.245, 0.85, 0.12], [k * 0.225, 0.81, 0.145]], [0.017, 0.013], 10), p, boot);
+    if (arms) {
+      s.put(tube(s, [[k * 0.165, 1.39, -0.005], [k * 0.228, 1.33, -0.008], [k * 0.262, 1.18, -0.012], [k * 0.275, 1.07, 0.01], [k * 0.27, 0.94, 0.06], [k * 0.262, 0.86, 0.09]], [0.07, 0.068, 0.056, 0.05, 0.043, 0.036], 20), p, suit);
+      s.put(tube(s, [[k * 0.263, 0.885, 0.083], [k * 0.258, 0.82, 0.108], [k * 0.25, 0.755, 0.125]], [0.042, 0.045, 0.026], 16), p, boot); s.put(tube(s, [[k * 0.245, 0.85, 0.12], [k * 0.225, 0.81, 0.145]], [0.017, 0.013], 10), p, boot);
+    }
     s.put(tube(s, [[k * 0.075, 1.43, 0.05], [k * 0.085, 1.36, 0.135], [k * 0.078, 1.2, 0.152], [k * 0.07, 1.06, 0.128]], [0.013, 0.013, 0.013, 0.013], 8), p, strap); s.put(s.box(0.045, 0.03, 0.02), p, clip, [k * 0.082, 1.36, 0.147]);
     s.put(s.box(0.075, 0.1, 0.045), p, vest, [k * 0.115, 1.13, 0.128]);
   }
   s.put(tube(s, [[0, 1.44, -0.005], [0, 1.56, 0.005]], [0.058, 0.055]), p, skin); s.put(s.ball(0.2, 28), p, skin, [0, 1.635, 0.022]).scaling.set(0.86, 1.1, 0.98);
+  if (!L.helmet) { s.put(s.ball(0.225, 24), p, s.mat('#2a2019', 0, 0.8), [0, 1.672, -0.012]).scaling.set(0.86, 0.95, 0.98); return p; }
   // Helmet: main shell, ear cups, stripe, visor and rail
   const gloss = s.mat(L.helmet, 0.15, 0.18), accent = s.mat(L.stripe, 0.15, 0.25);
   const cap = (d, mat, pos, sc, cut = 0.62) => { const m = s.put(B.MeshBuilder.CreateSphere('cap', { diameter: d, segments: 40, slice: cut, sideOrientation: B.Mesh.DOUBLESIDE }, s.scene), p, mat, pos); m.scaling.set(...sc); return m; };

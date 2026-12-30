@@ -2,6 +2,8 @@
 
 A Python-learning game for CS110. Cadets write real Python to build a jet, a satellite network and an AI cyber toolkit. It covers the tutorial and Lessons 11 to 14 (intro, conditionals, functions and while loops) and 17 to 21 (lists, files, for loops and working with data) in all three missions. A lesson opens once a cadet finishes the one before it in any mission.
 
+Optional milestone games unlock along the way. Pre-deployment training is the first: a three-level side-scroller, powered by the cadet's own programs. The full plan is in [docs/milestone-games.md](docs/milestone-games.md).
+
 ## Try the demo on this computer
 
     .venv/Scripts/python -m server.demo
@@ -67,6 +69,11 @@ This builds a version of the game that needs no server. It has no accounts, inst
 | `web/js/upgrades-data.js` | 3D models for the Lesson 17 to 21 upgrades |
 | `web/js/games.js` | The Lesson 11 minigames: Scramble, Burn window and Packet sort |
 | `web/js/rounds.js` | The Lesson 12 to 14 minigames, played in rounds |
+| `server/content/training.py` | Pre-deployment training: the three code tasks and level descriptions |
+| `web/js/training.js` | Training pages, and the link between a cadet's programs and the levels |
+| `web/js/platformer.js`, `training-levels.js` | Side-scroller rules and level maps |
+| `web/js/platformer-view.js`, `scenery.js`, `controls.js` | Side-scroller drawing, backgrounds and key settings |
+| `web/js/sprites.js` | Turns the 3D avatar and aircraft into sprites |
 | `web/js/data-games.js` | The Lesson 17 to 21 minigames: Trace, Logbook, Lights, Decoder and Analyst |
 
 ## Tests

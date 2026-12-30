@@ -183,3 +183,31 @@ def test_aircraft_colors_are_saved_and_checked(world):
     assert c.post("/api/avatar", json=base).json()["state"]["avatar"]["primary"] == ""      # back to factory colors
     for bad in ("red", "#12345", "url(x)", "#1122334"):
         assert c.post("/api/avatar", json={**base, "primary": bad}).status_code == 422
+
+def test_training_opens_with_its_lesson_and_rewards_graduates(world):
+    from server.content.campaign import MISSIONS, TRAINING
+    c = sign_in(world); tutorial(c)
+    play = lambda item, stars=3: c.post("/api/game", json={"item": item, "stars": stars})
+    look = {"helmet": "#e7ebef", "stripe": "#ffc72c", "skin": "#b98262", "visor": "visor-smoke", "suit": "suit-field"}
+    for n in (11, 12, 13, 14):
+        assert all(launch(c, t["challenge"]["id"]).status_code == 409 for t in TRAINING if t["lesson"] >= n)
+        for item in BLOCKS["space", n][:-1]: launch(c, item)
+        play(BLOCKS["space", n][-1])
+        for t in TRAINING:
+            if t["lesson"] == n:
+                assert play(t["game"]["id"]).status_code == 409           # the code comes first
+                assert launch(c, t["challenge"]["id"]).json()["gained"]["xp"] == 50
+                assert c.post("/api/avatar", json=look).status_code == 409
+                r = play(t["game"]["id"]).json()
+                assert r["gained"] == {"xp": 75, "credits": 75}
+    assert {"deployment-ready", "expert"} <= set(r["achievements"])
+    assert c.post("/api/buy", json={"item": "suit-field"}).status_code == 409
+    assert c.post("/api/avatar", json=look).json()["state"]["avatar"]["suit"] == "suit-field"
+    assert "suit-field" not in r["state"]["owned"]
+    hard = lambda item, stars: c.post("/api/game", json={"item": item, "stars": stars, "hard": True}).json()
+    levels = [t["game"]["id"] for t in TRAINING]
+    assert hard(levels[0], 0)["state"]["hard"] == [] and hard("space-11-game", 3)["state"]["hard"] == []
+    assert hard(levels[0], 1)["achievements"] == ["untouchable"]
+    assert hard(levels[1], 2)["achievements"] == []
+    r = hard(levels[2], 3)
+    assert r["achievements"] == ["zero-defects"] and r["state"]["hard"] == levels and r["gained"]["xp"] == 0

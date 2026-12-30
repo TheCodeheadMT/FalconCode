@@ -1,7 +1,7 @@
 """Every challenge must be solvable, unsolved at the start, and coach well."""
 import importlib.util, json, pathlib
 import pytest
-from server.content.campaign import BLOCKS, BUILT, CHALLENGES, GAMES, MISSIONS, OBJECTIVES, TUTORIAL
+from server.content.campaign import BLOCKS, BUILT, CHALLENGES, GAMES, LEVELS, MISSIONS, OBJECTIVES, TUTORIAL
 from server.content.misconceptions import MISCONCEPTIONS
 from server.content.rewards import SHOP, level_for
 
@@ -74,6 +74,11 @@ def test_content_is_complete(ch):
     ("cyber-14-1", BY["cyber-14-1"]["starter"]["guided"], "off_by_one"),
     ("cyber-14-2", BY["cyber-14-2"]["starter"]["guided"], "off_by_one"),
     ("cyber-14-3", BY["cyber-14-3"]["starter"]["guided"], "loop_filter"),
+    ("train-1-code", BY["train-1-code"]["starter"]["guided"], "logical_operator"),
+    ("train-1-code", BY["train-1-code"]["solution"].replace("<=", "<"), "boundary"),
+    ("train-2-code", BY["train-2-code"]["starter"]["guided"], "print_vs_return"),
+    ("train-3-code", BY["train-3-code"]["starter"]["guided"], "infinite_loop"),
+    ("train-3-code", BY["train-3-code"]["solution"].replace("< 100", "<= 100"), "off_by_one"),
 ] + [(k, BY[k]["starter"]["guided"], v) for k, v in {
     "air-17-1": "index_base", "air-17-2": "append_result", "air-17-3": "list_length", "air-17-4": "row_col",
     "space-17-1": "index_base", "space-17-2": "list_method", "space-17-3": "list_method", "space-17-4": "table_index",
@@ -110,7 +115,7 @@ def test_every_cyber_upgrade_opens_one_network():
     assert all(-90 <= a <= 90 and -180 <= b <= 180 for n in NETWORKS for a, b in n["nodes"])
 
 def test_shop_gates_exist_and_levels_rise():
-    known = set(BY) | set(GAMES)
+    known = set(BY) | set(GAMES) | set(LEVELS)
     assert all(i["needs"] is None or i["needs"] in known for i in SHOP)
     assert level_for(0)["level"] == 1 and level_for(100)["level"] == 2 and level_for(249)["level"] == 2 and level_for(250)["level"] == 3
 

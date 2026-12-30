@@ -9,7 +9,7 @@ import subprocess
 import pytest
 
 from server.content import rewards as R
-from server.content.campaign import BLOCKS, BUILT, CHALLENGES, ITEMS, MISSIONS, TUTORIAL
+from server.content.campaign import BLOCKS, BUILT, CHALLENGES, ITEMS, MISSIONS, TRAINING, TUTORIAL
 from server.pages import FLAG, build, demo_content
 from tests.test_server import sign_in, world  # noqa: F401
 
@@ -43,6 +43,7 @@ def moves(rng):
     for n in BUILT:
         for k in rng.sample(list(MISSIONS), rng.choice([1, 2, 3])):
             path += BLOCKS[k, n]
+        path += [i for t in TRAINING if t["lesson"] == n for i in (t["challenge"]["id"], t["game"]["id"])]
     look = {"helmet": "#e7ebef", "stripe": "#ffc72c", "skin": "#b98262", "visor": "visor-smoke", "suit": "suit-sage", "unit": "bolt", "mission": "",
             "aircraft": "fighter", "satellite": "recon", "primary": "", "secondary": "", "accent": ""}
     for item in path:
@@ -57,11 +58,11 @@ def moves(rng):
             yield "attempt", {"item": item, "kind": "launch", "passed": True, "code": "x"}
         else:
             for stars in rng.choice([[3], [1, 3], [0, 2, 1], [1]]):
-                yield "game", {"item": item, "stars": stars}
+                yield "game", {"item": item, "stars": stars, "hard": rng.random() < 0.4}
         for _ in range(rng.choice([0, 1, 3])):
             yield rng.choice(["buy", "buy", "equip"]), {"item": rng.choice(R.SHOP)["id"]}
         if rng.random() < 0.2:
-            yield "avatar", {**look, "visor": rng.choice(["visor-smoke", "visor-gold"]), "mission": rng.choice(["", *MISSIONS])}
+            yield "avatar", {**look, "visor": rng.choice(["visor-smoke", "visor-gold"]), "suit": rng.choice(["suit-sage", "suit-field"]), "mission": rng.choice(["", *MISSIONS])}
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
@@ -80,3 +81,15 @@ def test_demo_follows_the_server_rules(world, tmp_path):  # noqa: F811
     data.write_text(json.dumps({"content": content, "runs": runs}))
     r = subprocess.run(["node", str(HERE / "parity.mjs"), str(data)], capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stderr[-3000:]
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
+def test_a_bot_can_finish_every_training_level():
+    r = subprocess.run(["node", str(HERE / "bot.mjs")], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
+
+
+def test_the_levels_use_the_numbers_the_lessons_teach():
+    from server.content.training import RANGE, ROUND_SPEED
+    js = (HERE.parent / "web/js/platformer.js").read_text(encoding="utf-8")
+    assert "METER = 10," in js and "REACH = %d, ROUND = %d;" % (RANGE * 10, ROUND_SPEED * 10) in js

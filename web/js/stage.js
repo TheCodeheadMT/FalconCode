@@ -63,7 +63,7 @@ export class Stage {
     let last = 0;
     engine.runRenderLoop(() => {
       const now = performance.now();
-      if (this.slow && now - last < 32) return;
+      if (this.asleep || (this.slow && now - last < 32)) return;     // asleep: a full-screen 2D game covers the view
       const dt = Math.min(0.05, (now - (last || now)) / 1000);
       last = now;
       this.time += calm ? dt * 0.15 : dt;

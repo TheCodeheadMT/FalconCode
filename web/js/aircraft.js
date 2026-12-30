@@ -33,6 +33,7 @@ function flame(s, w, parent, [x, y, z], r, len, big, rings = true) {
 }
 // Wheels touch the floor at y = -1.62.
 function gear(s, j, m, legs) {
+  if (s.wheelsUp) return;
   for (const [x, z, r, top = -0.27, twin] of legs) {
     const k = Math.sign(x), wheels = !k ? [0.11, -0.11] : twin ? [0.16, -0.16] : [0.13 * k], h = top + 1.42;
     s.put(s.cyl(h, 0.12), j, m.white, [x, top - h / 2, z]); s.put(s.cyl(0.5, 0.07), j, m.metal, [x, -1.3, z]); s.put(s.cyl(0.95, 0.05), j, m.white, [x, -0.78, z + 0.32], [0.62, 0, 0]);

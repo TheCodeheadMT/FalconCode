@@ -4,6 +4,7 @@ To add a lesson, write a module like lesson12.py and add it to BUILT.
 """
 from . import lesson11, lesson12, lesson13, lesson14, lesson17, lesson18, lesson19, lesson20, lesson21
 from .lesson11 import TUTORIAL
+from .training import TRAINING
 
 BUILT = {11: lesson11, 12: lesson12, 13: lesson13, 14: lesson14,
          17: lesson17, 18: lesson18, 19: lesson19, 20: lesson20, 21: lesson21}
@@ -32,7 +33,11 @@ for _k, _m in MISSIONS.items():
         CHALLENGES.update({c["id"]: (_k, _b["n"], c) for c in _b["challenges"]})
         GAMES[_b["game"]["id"]] = (_k, _b["n"], _b["game"])
         BLOCKS[_k, _b["n"]] = [c["id"] for c in _b["challenges"]] + [_b["game"]["id"]]
-ITEMS = {**CHALLENGES, **GAMES}
+# Pre-deployment training is optional and belongs to no lesson, so its lesson number is None.
+CHALLENGES.update({t["challenge"]["id"]: ("training", None, t["challenge"]) for t in TRAINING})
+LEVELS = {t["game"]["id"]: ("training", None, t["game"]) for t in TRAINING}
+TRAINING_PATH = [(i, t["lesson"]) for t in TRAINING for i in (t["challenge"]["id"], t["game"]["id"])]   # id, lesson that opens it
+ITEMS = {**CHALLENGES, **GAMES, **LEVELS}
 
 
 def before(n):

@@ -57,10 +57,10 @@ export const sound = {
   play(name) {
     if (!this.on) return;
     audio ??= new AudioContext();
-    const notes = { win: [523, 659, 784, 1047], buy: [392, 587], hit: [880, 1320], miss: [196, 147], tap: [440] }[name] || [440];
+    const notes = { win: [523, 659, 784, 1047], buy: [392, 587], hit: [880, 1320], miss: [196, 147], tap: [440], shot: [300, 170], boom: [110, 70], clang: [1200, 900], warn: [330, 330] }[name] || [440];
     notes.forEach((f, i) => {
       const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * 0.08;
-      o.type = name === 'miss' ? 'sawtooth' : 'triangle'; o.frequency.value = f;
+      o.type = ['miss', 'boom'].includes(name) ? 'sawtooth' : 'triangle'; o.frequency.value = f;
       g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
       o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.24);
     });
