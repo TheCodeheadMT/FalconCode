@@ -39,7 +39,7 @@ export function makeApi(X, save) {
     role: 'cadet', registered: true, callsign: u.callsign, section: u.section, opt_in: u.opt_in, xp: u.xp, credits: u.credits, rank: rank(u.xp), avatar: u.avatar, demo: true,
     progress: Object.fromEntries(Object.entries(u.progress).map(([k, p]) => [k, { passed: p.passed, stars: p.stars, hints: p.hints, code: p.code }])),
     tiers: Object.fromEntries(keys.map((k) => [k, Object.fromEntries(built.map((n) => [n, tier(k, n)]))])),
-    plan: u.plan ? { results: [], ...u.plan } : null, hard: [...levels, ...phaseGames].filter((g) => u.progress[g]?.hard), open: built.filter(lessonOpen), owned: u.owned, earned: u.earned,
+    plan: u.plan ? { results: [], ...u.plan } : null, hard: [...levels, ...phaseGames].filter((g) => u.progress[g]?.hard).sort(), open: built.filter(lessonOpen), owned: u.owned, earned: u.earned,
   });
   function row(id) {
     const { k, n } = items[id];
