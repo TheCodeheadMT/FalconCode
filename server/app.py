@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 from . import db
 from .content import rewards as R
-from .content.campaign import BLOCKS, BUILT, CHALLENGES, GAMES, ITEMS, LEVELS, MISSIONS, OBJECTIVES, OPTIONAL, PLANNING, PLANS, TRAINING, TUTORIAL, before
+from .content.campaign import BLOCKS, BUILT, CHALLENGES, GAMES, ITEMS, LEVELS, MISSIONS, OBJECTIVES, OPTIONAL, PHASE_GAMES, PHASE_OF, PHASES, PLANNING, PLANS, TRAINING, TUTORIAL, before
 from .content.misconceptions import MISCONCEPTIONS
 from .content.crafts import CRAFTS
 from .content.networks import HOME, NETWORKS
@@ -191,14 +191,14 @@ def progress_of(con, uid):
 
 
 def hard_done(con, uid):
-    """Training levels this cadet has finished in hard mode."""
+    """Training levels and campaign phases this cadet has finished in hard mode."""
     return [r["item"] for r in con.execute("SELECT DISTINCT item FROM events WHERE user_id=? AND kind='hard' AND passed=1 ORDER BY item", (uid,))]
 
 
 def current_plan(con, uid):
-    """The last operation plan this cadet approved, or None."""
+    """The last operation plan this cadet approved, or None. results holds the best stars for each phase played with it."""
     r = con.execute("SELECT plan FROM plans WHERE user_id=?", (uid,)).fetchone()
-    return json.loads(r["plan"]) if r else None
+    return {"results": [], **json.loads(r["plan"])} if r else None
 
 
 def block_done(prog, key, n):
@@ -256,6 +256,7 @@ def public_content():
         "missions": {k: {**m, "blocks": [{**b, "challenges": [hide(c) for c in b["challenges"]], "game": hide(b["game"])} for b in m["blocks"]]} for k, m in MISSIONS.items()},
         "training": [{**t, "challenge": hide(t["challenge"])} for t in TRAINING],
         "planning": {**PLANNING, "challenges": [hide(c) for c in PLANNING["challenges"]]},
+        "phases": [{**p, "challenge": hide(p["challenge"])} for p in PHASES],
         "objectives": OBJECTIVES,
         "coach": {k: {"title": v["title"], "coach": v["coach"]} for k, v in MISCONCEPTIONS.items()},
         "shop": R.SHOP, "networks": NETWORKS, "crafts": CRAFTS, "home": HOME, "achievements": {k: {"name": n, "text": t} for k, (n, t) in R.ACHIEVEMENTS.items()},
@@ -304,6 +305,7 @@ def award(con, uid, item=None):
     row = prog.get(item)
     done = lambda i: i in prog and prog[i]["passed_at"]
     owned = {r["item"] for r in con.execute("SELECT item FROM owned WHERE user_id=?", (uid,))}
+    hard = [g for g in hard_done(con, uid) if g in LEVELS]
     challenge = item in CHALLENGES and CHALLENGES[item][1] and row and row["passed_at"]
     rules = {
         "first-light": all(done(c["id"]) for c in TUTORIAL),
@@ -324,12 +326,14 @@ def award(con, uid, item=None):
         "codebreaker": any(block_done(prog, k, 20) for k in MISSIONS),
         "data-analyst": any(block_done(prog, k, 21) for k in MISSIONS),
         "deployment-ready": all(done(g) for g in LEVELS),
-        "untouchable": bool(hard_done(con, uid)),
-        "zero-defects": len(hard_done(con, uid)) == len(LEVELS),
+        "untouchable": bool(hard),
+        "zero-defects": len(hard) == len(LEVELS),
         "expert": all(g in prog and prog[g]["stars"] == 3 for g in LEVELS),
         "planner": any(done(p) for p in PLANS),
         "strategist": any(p in prog and prog[p]["stars"] == 3 for p in PLANS),
         "war-council": all(done(p) for p in PLANS),
+        "theater-set": any(done(g) for g, (n, _) in PHASE_OF.items() if n == 1),
+        "joint-theater": all(done(g) for g, (n, _) in PHASE_OF.items() if n == 1),
         "constellation": sum(prog[g]["stars"] for g in GAMES if g in prog) >= 15,
         "fully-equipped": any(owned >= {i["id"] for i in R.SHOP if i["group"] == k} for k in MISSIONS),
         "campaign": any(all(block_done(prog, k, n) for n in BUILT) for k in MISSIONS),
@@ -402,7 +406,7 @@ class Miss(BaseModel):
 class GameResult(BaseModel):
     item: str
     stars: int = Field(ge=0, le=3)
-    hard: bool = False                       # one-hit mode, training levels only
+    hard: bool = False                       # one-life mode, training levels and campaign phases only
     misses: list[Miss] = Field(default_factory=list, max_length=60)
 
 
@@ -417,16 +421,27 @@ def score_stars(con, uid, item, stars):
     return gained
 
 
+def save_phase(con, uid, n, domain, stars):
+    """Record a phase result in the current plan. Even a failed phase counts, and the next one can start."""
+    p = current_plan(con, uid)
+    if not p or p["order"][n - 1] != domain or len(p["results"]) < n - 1:
+        raise HTTPException(409, "Another part of your plan comes first.")
+    p["results"][n - 1:n] = [max([stars, *p["results"][n - 1:n]])]
+    con.execute("UPDATE plans SET plan=? WHERE user_id=?", (json.dumps(p), uid))
+
+
 @app.post("/api/game")
 def game(body: GameResult, user=Depends(cadet), con=Depends(get_con)):
-    if body.item not in GAMES and body.item not in LEVELS:
+    if body.item not in GAMES and body.item not in LEVELS and body.item not in PHASE_GAMES:
         raise HTTPException(404, "Unknown minigame.")
     uid = user["id"]
     with Tx(con):
         require_open(con, uid, body.item)
+        if body.item in PHASE_OF:
+            save_phase(con, uid, *PHASE_OF[body.item], body.stars)
         gained = score_stars(con, uid, body.item, body.stars)
         con.execute("INSERT INTO events(user_id,ts,item,kind,passed) VALUES(?,?,?,?,?)",
-                    (uid, time.time(), body.item, "hard" if body.hard and body.item in LEVELS else "game", body.stars > 0))
+                    (uid, time.time(), body.item, "hard" if body.hard and (body.item in LEVELS or body.item in PHASE_GAMES) else "game", body.stars > 0))
         con.executemany("INSERT INTO events(user_id,ts,item,kind,tag,code) VALUES(?,?,?,'miss',?,?)",
                         [(uid, time.time(), body.item, m.tag, m.text) for m in body.misses if m.tag in MISCONCEPTIONS])
         fresh = award(con, uid, body.item)
@@ -454,7 +469,7 @@ def plan(body: Plan, user=Depends(cadet), con=Depends(get_con)):
         gained = score_stars(con, uid, body.scenario, body.stars)
         now = time.time()
         con.execute("INSERT INTO events(user_id,ts,item,kind,passed) VALUES(?,?,?,'game',1)", (uid, now, body.scenario))
-        con.execute("INSERT OR REPLACE INTO plans VALUES(?,?,?)", (uid, now, json.dumps(body.model_dump(exclude={"stars"}))))
+        con.execute("INSERT OR REPLACE INTO plans VALUES(?,?,?)", (uid, now, json.dumps({**body.model_dump(exclude={"stars"}), "results": []})))
         fresh = award(con, uid, body.scenario)
     return {"gained": gained, "achievements": fresh, "state": state(con, uid)}
 

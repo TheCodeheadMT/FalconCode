@@ -4,7 +4,7 @@ export const TINT = { air: '#8fc1ff', space: '#ffd35c', cyber: '#6fe3b4' };
 const FOE = '#ff8f7f', RATIO = 0.625, SPAN = [-0.4, 1.4, -0.5, 1.5];       // the part of the world that has terrain
 const smooth = (t) => t * t * (3 - 2 * t);
 
-function noise(seed) {
+export function noise(seed) {
   const at = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1274126177); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967295; };
   return (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = smooth(x - i), v = smooth(y - j), a = at(i, j), b = at(i + 1, j), c = at(i, j + 1), d = at(i + 1, j + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
 }

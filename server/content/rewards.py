@@ -117,6 +117,8 @@ ACHIEVEMENTS = {
     "planner": ("Planner", "Finish a plan at the planning table."),
     "strategist": ("Strategist", "Earn three stars for a plan."),
     "war-council": ("War council", "Finish a plan for all three scenarios."),
+    "theater-set": ("Theater set", "Finish Phase 1 of a campaign."),
+    "joint-theater": ("Joint theater", "Finish Phase 1 with Air, Space and Cyber in the lead."),
     "expert": ("Expert qualification", "Earn three stars in every training level."),
     "constellation": ("Constellation", "Earn 15 minigame stars."),
     "fully-equipped": ("Fully equipped", "Own every upgrade in one mission."),

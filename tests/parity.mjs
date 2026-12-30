@@ -2,9 +2,10 @@
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { makeApi } from '../web/js/local-api.js';
+import { intelFile } from '../web/js/phase1.js';
 import { outcome } from '../web/js/planner.js';
 
-const { content, runs, outcomes } = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+const { content, runs, outcomes, intel } = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 let steps = 0;
 for (const { start, calls } of runs) {
   let saved = null;
@@ -29,4 +30,5 @@ for (const [id, order, slips, effects, risks] of outcomes) {
   const got = outcome(content.planning.scenarios.find((s) => s.id === id), order, slips);
   if (!isDeepStrictEqual(got, { effects, risks })) throw new Error(`Plan numbers differ: ${id} ${order} ${JSON.stringify(got)}`);
 }
+for (const [id, response, lines] of intel) if (!isDeepStrictEqual(intelFile(content.phases[0].sites[id], response), lines)) throw new Error(`Intel files differ: ${id} ${response}`);
 console.log(`${steps} steps match`);

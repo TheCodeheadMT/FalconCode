@@ -2,7 +2,7 @@
 
 A Python-learning game for CS110. Cadets write real Python to build a jet, a satellite network and an AI cyber toolkit. It covers the tutorial and Lessons 11 to 14 (intro, conditionals, functions and while loops) and 17 to 21 (lists, files, for loops and working with data) in all three missions. A lesson opens once a cadet finishes the one before it in any mission.
 
-Optional milestone games unlock along the way. Pre-deployment training is the first: a three-level side-scroller, powered by the cadet's own programs. After Lesson 17, the planning table lets cadets plan a joint operation in one of three fictional scenarios and test it in a wargame. The full plan is in [docs/milestone-games.md](docs/milestone-games.md).
+Optional milestone games unlock along the way. Pre-deployment training is the first: a three-level side-scroller, powered by the cadet's own programs. After Lesson 17, the planning table lets cadets plan a joint operation in one of three fictional scenarios and test it in a wargame. After Lesson 18, they play Phase 1 of that plan as an airlift, satellite or network game. The full plan is in [docs/milestone-games.md](docs/milestone-games.md).
 
 ## Try the demo on this computer
 
@@ -76,6 +76,9 @@ This builds a version of the game that needs no server. It has no accounts, inst
 | `web/js/sprites.js` | Turns the 3D avatar and aircraft into sprites |
 | `server/content/planning.py` | Planning table: two code tasks, three scenarios and their numbers |
 | `web/js/planning.js`, `planner.js`, `plan-map.js` | Planning table screens, rules and map |
+| `server/content/phases.py` | Campaign phases: code task, sites and game descriptions |
+| `web/js/phase.js` | Phase start and report pages, and the link to the cadet's program |
+| `web/js/phase1.js`, `phase1-view.js` | Phase 1 rules and drawing for Airlift, Coverage and Quiet map |
 | `web/js/data-games.js` | The Lesson 17 to 21 minigames: Trace, Logbook, Lights, Decoder and Analyst |
 
 ## Tests

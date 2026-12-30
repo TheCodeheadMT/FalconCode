@@ -32,12 +32,13 @@ const DETAIL = {
 };
 
 export class Scenery {
-  constructor(look) {
+  /** open: hills only, for a view from the air. */
+  constructor(look, open = false) {
     const P = (this.P = LOOKS[look]), k = Math.min(2, Math.max(1, devicePixelRatio)); this.look = look;
     const layer = (draw) => canvas(W, VIEW_H, k, draw), r = rng(77);
     this.layers = [
       [0.06, layer((g) => { ridge(g, P.far, 330, 95, 11, 9); if (look === 'morning') { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); for (let x = 0; x <= W; x += 14) g.lineTo(x, 262 + (x % 28 ? 12 : 0)); g.lineTo(W, 0); g.lineTo(0, 0); g.fill(); g.restore(); } })],
-      [0.16, layer((g) => ridge(g, P.mid, 385, 48, 29, 6))], [0.34, layer((g) => DETAIL[look](g, P, r))],
+      [0.16, layer((g) => ridge(g, P.mid, 385, 48, 29, 6))], [0.34, layer((g) => (open ? ridge(g, P.near, 445, 34, 91, 5) : DETAIL[look](g, P, r)))],
     ];
     this.stars = look === 'night' ? Array.from({ length: 90 }, () => [r(), r() * 0.6, 0.6 + r() * 1.3]) : [];
     const speck = canvas(160, 160, 1, (g) => { for (let i = 0; i < 90; i++) { g.fillStyle = i % 2 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.08)'; g.beginPath(); g.ellipse(r() * 160, r() * 160, 1 + r() * 5, 1 + r() * 3, r() * 3, 0, 7); g.fill(); } });

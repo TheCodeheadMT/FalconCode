@@ -8,6 +8,7 @@ import * as dataGames from './data-games.js';
 import { operators } from './operators.js';
 import { trainingPage, trainingLevel } from './training.js';
 import { planningPage, planningTable } from './planning.js';
+import { phaseLevel } from './phase.js';
 import { accessMap } from './accessmap.js';
 import { MISSION_PATCHES, UNITS, drawMission, drawUnit, fontReady } from './patches.js';
 
@@ -172,10 +173,10 @@ function makeEditor(value, onRun) {
 const paper = (name, body, says) => h('div', { class: 'paper' }, h('p', {}, h('code', {}, name), ` ${says}:`), h('pre', {}, clip(body.replace(/\n$/, '')) || '(empty)'));
 
 function code(id) {
-  const drill = X.training.find((t) => t.challenge.id === id), draft = X.planning.challenges.some((c) => c.id === id), tut = X.tutorial.find((c) => c.id === id), { k, b } = tut || drill || draft ? { k: 'air' } : locate(id), back = drill ? '#/training' : draft ? '#/campaign' : '#/';
-  if ((drill && !drillOpen(drill)) || (draft && !planOpen())) return go(back);
+  const drill = X.training.find((t) => t.challenge.id === id), phase = X.phases.find((p) => p.challenge.id === id), draft = phase || X.planning.challenges.some((c) => c.id === id), tut = X.tutorial.find((c) => c.id === id), { k, b } = tut || drill || draft ? { k: 'air' } : locate(id), back = drill ? '#/training' : draft ? '#/campaign' : '#/';
+  if ((drill && !drillOpen(drill)) || (draft && !(phase ? phaseOpen(phase) : planOpen()))) return go(back);
   if (!k || (b && !isOpen(b))) return go('#/');
-  const list = tut ? X.tutorial : drill ? [drill.challenge] : draft ? X.planning.challenges : b.challenges, ch = list.find((c) => c.id === id), at = list.indexOf(ch);
+  const list = tut ? X.tutorial : drill ? [drill.challenge] : phase ? [phase.challenge] : draft ? X.planning.challenges : b.challenges, ch = list.find((c) => c.id === id), at = list.indexOf(ch);
   if (at > 0 && !passed(id) && !passed(list[at - 1].id)) return go(back);
   if (!ch) return go('#/');
   if (b) { store.set('mission', k); viewing[k] = b.n; }
@@ -234,7 +235,7 @@ function code(id) {
   const given = tier === 1 ? 'The editor already holds some code. It is unfinished or has a mistake in it, so fix it and complete it.' : tier === 2 ? 'The editor holds a short start. You write the rest.' : 'The editor is empty. You write the whole program.';
   drawHints(); memory(); idle();
   show(topbar(tut ? '' : drill ? 'training' : draft ? 'campaign' : 'home'), h('main', { class: 'work' },
-    h('section', { class: 'brief' }, h('p', { class: 'muted' }, tut ? `Tutorial, step ${at + 1} of ${list.length}` : drill ? `Pre-deployment training, level ${drill.n}` : draft ? `Planning table, program ${at + 1} of ${list.length}` : `${X.missions[k].op}, Lesson ${b.n}, challenge ${at + 1} of ${list.length}`), h('h1', {}, ch.title),
+    h('section', { class: 'brief' }, h('p', { class: 'muted' }, tut ? `Tutorial, step ${at + 1} of ${list.length}` : drill ? `Pre-deployment training, level ${drill.n}` : phase ? `Campaign, program for phase ${phase.n}` : draft ? `Planning table, program ${at + 1} of ${list.length}` : `${X.missions[k].op}, Lesson ${b.n}, challenge ${at + 1} of ${list.length}`), h('h1', {}, ch.title),
       h('section', { class: 'task' }, h('h2', {}, 'Your task'), h('ol', {}, ch.task.map((t) => h('li', {}, t))),
         ch.formula && h('p', {}, h('b', {}, 'Formula: '), ch.formula),
         files && Object.entries(files).map(([name, body]) => paper(name, body, 'holds')),
@@ -259,7 +260,7 @@ function code(id) {
 function debrief(ch, res, again) {
   const won = !again && Object.keys(X.missions).find((q) => blocksOf(q)[0].challenges[0].id === ch.id), opened = res.state.open.find((n) => !S.open.includes(n));
   S = res.state;
-  const tut = ch.id.startsWith('tut'), drill = X.training.find((t) => t.challenge.id === ch.id || t.game.id === ch.id), draft = X.planning.challenges.some((c) => c.id === ch.id), { k, b } = tut || drill || draft ? { k: 'air' } : locate(ch.id), list = tut ? X.tutorial : draft ? X.planning.challenges : drill ? X.training.flatMap((t) => [t.challenge, t.game]) : stepsOf(b);
+  const tut = ch.id.startsWith('tut'), drill = X.training.find((t) => t.challenge.id === ch.id || t.game.id === ch.id), phase = X.phases.find((p) => p.challenge.id === ch.id), draft = phase || X.planning.challenges.some((c) => c.id === ch.id), { k, b } = tut || drill || draft ? { k: 'air' } : locate(ch.id), list = tut ? X.tutorial : phase ? [ch] : draft ? X.planning.challenges : drill ? X.training.flatMap((t) => [t.challenge, t.game]) : stepsOf(b);
   if (b && !nextIn(b)) delete viewing[k];
   const after = list[list.findIndex((c) => c.id === ch.id) + 1], next = drill ? (after && (drill.game === after || drillOpen(X.training.find((t) => t.challenge === after))) ? after : null) : after || (tut || draft ? null : nextOf(k));
   leave?.(); leave = null; stage.place(null); stage.show(k, false, 0); stage.celebrate(); sound.play('win');
@@ -273,7 +274,7 @@ function debrief(ch, res, again) {
     won && h('p', {}, `You earned the ${X.missions[won].name} mission patch. Wear it from the Avatar screen.`),
     opened && h('p', {}, `Lesson ${opened} is now open in all three missions.`),
     last && h('p', {}, 'Every mission is open. Start with the one you like, and switch whenever you want.'),
-    h('div', { class: 'row-btns' }, h('a', { class: 'btn primary', href: next ? linkTo(next) : drill ? '#/training' : draft ? '#/campaign' : '#/' }, last ? 'Choose a mission' : next ? `Next: ${drill && next.kind ? 'play ' : ''}${next.title}` : drill ? 'Back to training' : draft ? 'Choose a scenario' : 'Back to missions'),
+    h('div', { class: 'row-btns' }, h('a', { class: 'btn primary', href: next ? linkTo(next) : drill ? '#/training' : draft ? '#/campaign' : '#/' }, last ? 'Choose a mission' : next ? `Next: ${drill && next.kind ? 'play ' : ''}${next.title}` : drill ? 'Back to training' : phase ? 'Back to campaign' : draft ? 'Choose a scenario' : 'Back to missions'),
       unlocked && S.credits >= unlocked.price && h('a', { class: 'btn', href: '#/hangar' }, 'Install it now'), ch.kind && h('button', { class: 'btn', onclick: () => play(ch.id) }, 'Play again')))));
   app.querySelector('.btn.primary').focus(); apply(res);
 }
@@ -282,13 +283,16 @@ function debrief(ch, res, again) {
 // A training level opens after its lesson is finished in any mission, and after the level before it.
 const lessonDone = (n) => Object.keys(X.missions).some((k) => !nextIn(blocksOf(k).find((b) => b.n === n)));
 const planOpen = () => lessonDone(X.planning.lesson);
+const phaseOpen = (p) => lessonDone(p.lesson) && X.planning.challenges.every((c) => passed(c.id));
 const drillOpen = (t) => lessonDone(t.lesson) && X.training.slice(0, t.n - 1).every((q) => passed(q.game.id));
-const kit = () => ({ S, X, api, show, topbar, theme, stage, store, passed, drillOpen, planOpen, act, look, outfit, dockShift, debrief, apply, go, finish: (f) => { leave = f; } });
+const kit = () => ({ S, X, api, show, topbar, theme, stage, store, passed, drillOpen, planOpen, phaseOpen, act, look, outfit, dockShift, debrief, apply, go, finish: (f) => { leave = f; } });
 
 // ---------- minigames ----------
 function play(id) {
   const drill = X.training.find((t) => t.game.id === id); if (drill) return drillOpen(drill) && passed(drill.challenge.id) ? trainingLevel(kit(), drill) : go('#/training');
   const table = X.planning.scenarios.find((s) => s.id === id); if (table) return planOpen() && X.planning.challenges.every((c) => passed(c.id)) ? planningTable(kit(), table) : go('#/campaign');
+  // A phase game opens when its domain leads that phase in the cadet's current plan.
+  const part = X.phases.find((p) => Object.values(p.games).some((q) => q.id === id)); if (part) { const d = Object.keys(part.games).find((q) => part.games[q].id === id); return phaseOpen(part) && passed(part.challenge.id) && S.plan?.order[part.n - 1] === d && S.plan.results.length >= part.n - 1 ? phaseLevel(kit(), part, d) : go('#/campaign'); }
   const { k, b } = locate(id), g = b?.game;
   if (!k || !isOpen(b) || (!passed(id) && nextIn(b).id !== id)) return go('#/');
   const coding = ['burn', 'autopilot', 'lights', 'analyst'].includes(g.kind), timed = g.kind === 'scramble' || g.kind === 'sort';

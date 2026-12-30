@@ -10,7 +10,8 @@ from itertools import permutations
 import pytest
 
 from server.content import rewards as R
-from server.content.campaign import BLOCKS, BUILT, CHALLENGES, ITEMS, MISSIONS, PLANNING, PLANS, TRAINING, TUTORIAL
+from server.content.campaign import BLOCKS, BUILT, CHALLENGES, ITEMS, MISSIONS, PHASE_GAMES, PHASES, PLANNING, PLANS, TRAINING, TUTORIAL
+from server.content.phases import SITES, intel_file
 from server.content.planning import DOMAINS, SCENARIOS, outcome
 from server.pages import FLAG, build, demo_content
 from tests.test_server import sign_in, world  # noqa: F401
@@ -48,6 +49,9 @@ def moves(rng):
         path += [i for t in TRAINING if t["lesson"] == n for i in (t["challenge"]["id"], t["game"]["id"])]
         if n >= PLANNING["lesson"]:
             path += ([c["id"] for c in PLANNING["challenges"]] if n == PLANNING["lesson"] else []) + rng.sample(list(PLANS), rng.choice([1, 2]))
+        for p in PHASES:
+            if n == p["lesson"]:
+                path += [p["challenge"]["id"], *PHASE_GAMES, *PLANS, *PHASE_GAMES]
     look = {"helmet": "#e7ebef", "stripe": "#ffc72c", "skin": "#b98262", "visor": "visor-smoke", "suit": "suit-sage", "unit": "bolt", "mission": "",
             "aircraft": "fighter", "satellite": "recon", "primary": "", "secondary": "", "accent": ""}
     for item in path:
@@ -81,6 +85,11 @@ def outcomes():
     return [[s["id"], o, x, *outcome(s, o, x)] for s in SCENARIOS for o in permutations(DOMAINS) for x in slips]
 
 
+def intel():
+    """The intel files the server's rule writes, to compare with the browser's."""
+    return [[s, n, intel_file(s, n)] for s in SITES for n in (0, 1)]
+
+
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
 def test_demo_follows_the_server_rules(world, tmp_path):  # noqa: F811
     runs = []
@@ -94,9 +103,16 @@ def test_demo_follows_the_server_rules(world, tmp_path):  # noqa: F811
     content = demo_content()
     content["rules"]["section"] = "M1A"
     data = tmp_path / "runs.json"
-    data.write_text(json.dumps({"content": content, "runs": runs, "outcomes": outcomes()}))
+    data.write_text(json.dumps({"content": content, "runs": runs, "outcomes": outcomes(), "intel": intel()}))
     r = subprocess.run(["node", str(HERE / "parity.mjs"), str(data)], capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stderr[-3000:]
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
+def test_a_bot_can_win_every_version_of_phase_1():
+    guarded = [SITES[s["id"]]["guarded"] for s in SCENARIOS]
+    r = subprocess.run(["node", str(HERE / "phase-bot.mjs"), json.dumps(guarded)], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")

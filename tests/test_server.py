@@ -229,7 +229,7 @@ def test_planning_opens_after_lesson_17_and_keeps_the_last_plan(world):
     assert launch(c, codes[1]).json()["state"]["plan"] is None
     r = go().json()
     assert r["gained"] == {"xp": 50, "credits": 50} and r["achievements"] == ["planner"]
-    assert r["state"]["plan"] == {"scenario": "plan-gray", "order": ["cyber", "space", "air"], "response": 1, "risks": [1, 2, 3]}
+    assert r["state"]["plan"] == {"scenario": "plan-gray", "order": ["cyber", "space", "air"], "response": 1, "risks": [1, 2, 3], "results": []}
     assert go(stars=3).json()["achievements"] == ["strategist"]
     for bad in (dict(order=("air", "air", "space")), dict(order=("air", "space")), dict(risks=(1, 2, 9)), dict(stars=0), dict(stars=4), dict(response=2)):
         assert go(**bad).status_code == 422, bad
@@ -237,3 +237,29 @@ def test_planning_opens_after_lesson_17_and_keeps_the_last_plan(world):
     assert c.post("/api/game", json={"item": "plan-gray", "stars": 3}).status_code == 404
     for s in PLANS: r = go(s=s).json()
     assert "war-council" in r["achievements"] and r["state"]["plan"]["scenario"] == list(PLANS)[-1]
+
+
+def test_a_phase_follows_the_plan_and_keeps_the_best_result(world):
+    from server.content.campaign import PLANNING
+    c = sign_in(world); tutorial(c)
+    code = "phase-1-code"
+    play = lambda d, stars=2, hard=False: c.post("/api/game", json={"item": "phase-1-" + d, "stars": stars, "hard": hard})
+    go = lambda *order: c.post("/api/plan", json={"scenario": "plan-gray", "order": order, "response": 0, "risks": [1, 2, 3], "stars": 1}).json()
+    for n in [n for n in BUILT if n <= 18]:
+        assert launch(c, code).status_code == 409
+        for item in BLOCKS["air", n][:-1]: launch(c, item)
+        c.post("/api/game", json={"item": BLOCKS["air", n][-1], "stars": 1})
+    assert launch(c, code).status_code == 409                             # the planning programs come first
+    for x in PLANNING["challenges"]: launch(c, x["id"])
+    assert play("air").status_code == 409
+    assert launch(c, code).status_code == 200 and play("air").status_code == 409          # no plan yet
+    go("air", "space", "cyber")
+    assert play("space").status_code == 409
+    r = play("air", 0).json()
+    assert r["state"]["plan"]["results"] == [0] and r["gained"]["xp"] == 0 and not r["achievements"]     # a failed phase still counts
+    r = play("air", 3, True).json()
+    assert r["state"]["plan"]["results"] == [3] and r["achievements"] == ["theater-set"] and r["state"]["hard"] == ["phase-1-air"]
+    assert play("air", 1).json()["state"]["plan"]["results"] == [3]
+    assert go("space", "air", "cyber")["state"]["plan"]["results"] == []                    # a new plan starts over
+    play("space"); go("cyber", "air", "space")
+    assert play("cyber").json()["achievements"] == ["joint-theater"]
