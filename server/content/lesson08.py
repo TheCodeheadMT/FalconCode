@@ -1,19 +1,19 @@
-"""Lesson 19: writing for loops."""
+"""Lesson 8: writing for loops."""
 from .kit import READS, T, make, trap, use
 
 TITLE = "For loops"
 OBJECTIVES = {
-    "19.1": "Generate a sequence with range()",
-    "19.2": "Loop over a list directly",
-    "19.3": "Build a total, count, minimum or maximum in a for loop",
-    "19.4": "Build rows and columns with nested loops",
+    "8.1": "Generate a sequence with range()",
+    "8.2": "Loop over a list directly",
+    "8.3": "Build a total, count, minimum or maximum in a for loop",
+    "8.4": "Build rows and columns with nested loops",
 }
 _for = use("for", "Uses a for loop", "Repeat the work with a for loop.")
 _range = use("range()", "Uses range()", "Generate the numbers with range().")
 _nested = use("nested for", "Uses a loop inside a loop", "Put one for loop inside another.", "nested_ranges")
 
 AIR = [
-    make("air-19-1", "Distance markers", "19.1",
+    make("air-8-1", "Distance markers", "8.1",
          story="Paint a marker every 500 feet along the runway, from the start all the way to the end.",
          teach="A for loop runs once for each value in a sequence. range(start, stop, step) makes that sequence. It begins at start, counts by step, and ends before it reaches stop. To include the last value, write stop + 1.",
          example="""
@@ -44,7 +44,7 @@ AIR = [
              for marker in range(0, length + 1, 500):
                  print(marker)
          """),
-    make("air-19-2", "Low tanks", "19.2",
+    make("air-8-2", "Low tanks", "8.2",
          story="Five tanks are on the flight line. The fuel crew only needs to hear about the low ones.",
          teach="for item in my_list gives you each value in turn, with no index to manage. Put an if inside the loop to act on only some of the values.",
          example="""
@@ -81,7 +81,7 @@ AIR = [
                  if tank < limit:
                      print(tank)
          """),
-    make("air-19-3", "Route total", "19.3",
+    make("air-8-3", "Route total", "8.3",
          story="A mission has several legs. The planner wants the full distance, and the longest leg.",
          teach="Totals work the same way in a for loop as in a while loop. Set the total before the loop, update it inside, and print it after. When you only need to repeat a number of times, use range(count).",
          example="""
@@ -130,7 +130,7 @@ AIR = [
              print("Total:", total)
              print("Longest:", longest)
          """),
-    make("air-19-4", "Parking plan", "19.4",
+    make("air-8-4", "Parking plan", "8.4",
          story="Draw the parking ramp from above. Every spot is a letter P, in neat rows and columns.",
          teach="A loop inside a loop builds rows and columns. The outer loop picks the row. The inner loop runs all its columns for that row. print(x, end=\" \") stays on the same line, and an empty print() ends the line.",
          example="""
@@ -174,7 +174,7 @@ AIR = [
 ]
 
 SPACE = [
-    make("space-19-1", "Step down", "19.1",
+    make("space-8-1", "Step down", "8.1",
          story="The satellite lowers its orbit 20 kilometers at a time until it reaches 400. Print every altitude on the way.",
          teach="range() can count down. Give it a negative step, and a stop value just below the last number you want.",
          example="""
@@ -205,7 +205,7 @@ SPACE = [
              for altitude in range(start, 399, -20):
                  print(altitude)
          """),
-    make("space-19-2", "Roll call", "19.2",
+    make("space-8-2", "Roll call", "8.2",
          story="Ground control calls every satellite by name, once a day. One has just joined the network.",
          teach="In for item in my_list, the name after for is a new variable. It holds one value from the list each time around. Use that variable inside the loop, not the whole list.",
          example="""
@@ -244,7 +244,7 @@ SPACE = [
                  print("CALLING", name)
              print("DONE")
          """),
-    make("space-19-3", "Coldest panel", "19.3",
+    make("space-8-3", "Coldest panel", "8.3",
          story="Each solar panel reports a temperature. Find the coldest one, and the average of them all.",
          teach="To find a minimum, start with the first value in the list and replace it whenever a lower one turns up. If you start at 0, no positive number can ever beat it.",
          example="""
@@ -299,7 +299,7 @@ SPACE = [
              print("Lowest:", lowest)
              print("Average:", total / len(temps))
          """),
-    make("space-19-4", "Solar wall", "19.4",
+    make("space-8-4", "Solar wall", "8.4",
          story="The solar wall is a grid of panels. The repair drone needs a map with every panel's number on it.",
          teach="The inner loop runs completely for every trip of the outer loop. With 3 rows and 5 columns, the inside runs 15 times. The outer range counts rows, and the inner range counts columns.",
          example="""
@@ -344,7 +344,7 @@ SPACE = [
 ]
 
 CYBER = [
-    make("cyber-19-1", "Every fifth port", "19.1",
+    make("cyber-8-1", "Every fifth port", "8.1",
          story="Checking every port is slow. A sample is quicker, so check the first port, then skip ahead by a fixed gap.",
          teach="range(stop) counts from 0. range(start, stop) begins where you say. range(start, stop, step) also skips ahead by step. The stop value itself is never included.",
          example="""
@@ -381,7 +381,7 @@ CYBER = [
              for port in range(first, last + 1, gap):
                  print(port)
          """),
-    make("cyber-19-2", "Skip one", "19.2",
+    make("cyber-8-2", "Skip one", "8.2",
          story="Four ports are open on the practice server. One is approved, so the scan should leave it alone.",
          teach="In for item in my_list, item is already the value. You don't need my_list[item]. An index is only useful when you loop over range(len(my_list)).",
          example="""
@@ -418,7 +418,7 @@ CYBER = [
                  if port != approved:
                      print(port)
          """),
-    make("cyber-19-3", "Count the failures", "19.3",
+    make("cyber-8-3", "Count the failures", "8.3",
          story="The login log is a list of results. Work out how many failed, and what share of the total that is.",
          teach="To count matches, start a counter at 0 before the loop. Inside the loop, add 1 to it with += when a value matches.",
          example="""
@@ -469,7 +469,7 @@ CYBER = [
              print("Failed:", count)
              print("Percent:", count / len(results) * 100)
          """),
-    make("cyber-19-4", "How many tries?", "19.4",
+    make("cyber-8-4", "How many tries?", "8.4",
          story="A lock has two dials. Work out how long it would take to try every setting, and you'll see why longer passwords are safer.",
          teach="A line in the inner loop runs once for every pair of row and column. A line in the outer loop runs only once per row. Where you put a line decides how often it runs.",
          example="""
@@ -547,7 +547,7 @@ def _lights(what, first, step, down, grid):
 
 _BLURB = "Write a for loop that turns on the marked lights in the right order. Each round needs a different range()."
 GAMES = {
-    "air": {"id": "air-19-game", "kind": "lights", "title": "Runway lights", "theme": "air", "blurb": _BLURB, "rounds": _lights("lights", 8, (2, 11, 3), (9, 1, 2), (1, 2, 3, 4))},
-    "space": {"id": "space-19-game", "kind": "lights", "title": "Solar array", "theme": "space", "blurb": _BLURB, "rounds": _lights("panels", 10, (1, 9, 2), (11, 2, 3), (0, 1, 4, 3))},
-    "cyber": {"id": "cyber-19-game", "kind": "lights", "title": "Port board", "theme": "cyber", "blurb": _BLURB, "rounds": _lights("ports", 7, (3, 11, 4), (10, 0, 2), (2, 0, 2, 6))},
+    "air": {"id": "air-8-game", "kind": "lights", "title": "Runway lights", "theme": "air", "blurb": _BLURB, "rounds": _lights("lights", 8, (2, 11, 3), (9, 1, 2), (1, 2, 3, 4))},
+    "space": {"id": "space-8-game", "kind": "lights", "title": "Solar array", "theme": "space", "blurb": _BLURB, "rounds": _lights("panels", 10, (1, 9, 2), (11, 2, 3), (0, 1, 4, 3))},
+    "cyber": {"id": "cyber-8-game", "kind": "lights", "title": "Port board", "theme": "cyber", "blurb": _BLURB, "rounds": _lights("ports", 7, (3, 11, 4), (10, 0, 2), (2, 0, 2, 6))},
 }

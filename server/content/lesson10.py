@@ -1,18 +1,18 @@
-"""Lesson 21: programs that combine data, files, lists and loops."""
+"""Lesson 10: programs that combine data, files, lists and loops."""
 from .kit import F, OPENS, READS, T, call, make, said, use
 
 TITLE = "Data programs"
 OBJECTIVES = {
-    "21.1": "Build a 1D or 2D list from a file",
-    "21.2": "Loop over a list to answer a question about the data",
-    "21.3": "Write a function that takes a list and returns a result",
+    "10.1": "Build a 1D or 2D list from a file",
+    "10.2": "Loop over a list to answer a question about the data",
+    "10.3": "Write a function that takes a list and returns a result",
 }
 _for = use("for", "Uses a for loop", "Go through the data with a for loop.")
 _append = use("append()", "Uses append()", "Build the list one value at a time with append().")
 _HOURS = "callsign,aircraft,hours"
 
 AIR = [
-    make("air-21-1", "Load the altitudes", "21.1",
+    make("air-10-1", "Load the altitudes", "10.1",
          story="Every later question about the flight needs the altitudes in memory. Load them once, and the rest is easy.",
          teach="To build a list from a file, start with an empty list before the loop. Inside the loop, convert each line and append it. After the loop, the list holds every value, ready to use.",
          example="""
@@ -60,7 +60,7 @@ AIR = [
              print("Count:", len(altitudes))
              print("Highest:", max(altitudes))
          """),
-    make("air-21-2", "Squadron table", "21.1",
+    make("air-10-2", "Squadron table", "10.1",
          story="The squadron file has three columns, but the schedule only needs two of them: who, and how many hours.",
          teach="When the fields on a line belong together, keep them together. Append a small list for each line, and you get a 2D list. Add only the fields you need, and convert each one as you add it.",
          example="""
@@ -109,7 +109,7 @@ AIR = [
 
              print(pilots)
          """),
-    make("air-21-3", "Find the pilot", "21.2",
+    make("air-10-3", "Find the pilot", "10.2",
          story="The scheduler types a callsign. Show that pilot's hours, or say that nobody has that name.",
          teach="You can't say \"not found\" until you have checked every row. Remember what you found in a variable, and decide what to print after the loop.",
          example="""
@@ -168,7 +168,7 @@ AIR = [
              else:
                  print("Hours:", hours)
          """),
-    make("air-21-4", "Average, any time", "21.3",
+    make("air-10-4", "Average, any time", "10.3",
          story="Fuel, hours, altitude: everyone wants an average of something. Write it once as a function, and reuse it.",
          teach="A list can be a parameter, just like a number can. The function loops over the list it receives and returns one result. return ends the function right away, so it belongs after the loop.",
          example="""
@@ -233,7 +233,7 @@ AIR = [
 ]
 
 SPACE = [
-    make("space-21-1", "Signal list", "21.1",
+    make("space-10-1", "Signal list", "10.1",
          story="The receiver saves one signal reading on each line, under a header. Turn the file into a list of numbers.",
          teach="Decide what each value should be as you add it to the list. If you append text, every later step has to deal with text. Convert it once, on the way in.",
          example="""
@@ -280,7 +280,7 @@ SPACE = [
              print("Readings:", len(signal))
              print("Average:", sum(signal) / len(signal))
          """),
-    make("space-21-2", "Pass table", "21.1",
+    make("space-10-2", "Pass table", "10.1",
          story="Each pass has a station and a signal strength. They belong together, so keep each pair on a row of its own.",
          teach="Two append() calls add two separate values, and the list comes out flat. To keep fields together, append one list that holds both.",
          example="""
@@ -330,7 +330,7 @@ SPACE = [
 
              print(passes)
          """),
-    make("space-21-3", "Strong stations", "21.2",
+    make("space-10-3", "Strong stations", "10.2",
          story="Big downloads should go only to stations with a strong signal. Collect every station that qualifies.",
          teach="To collect all the matches, start with an empty list and append each one that passes the test. A plain variable can hold only the last match.",
          example="""
@@ -389,7 +389,7 @@ SPACE = [
              print(strong)
              print("Count:", len(strong))
          """),
-    make("space-21-4", "Count above a limit", "21.3",
+    make("space-10-4", "Count above a limit", "10.3",
          story="Mission control checks temperatures, voltages and signals against a limit. One function can do all three.",
          teach="Inside a function, use the parameter and not a variable from outside. That way the function works on any list you pass in, not just the one your program happens to have.",
          example="""
@@ -456,7 +456,7 @@ SPACE = [
 ]
 
 CYBER = [
-    make("cyber-21-1", "Event table", "21.1",
+    make("cyber-10-1", "Event table", "10.1",
          story="The AI analyst thinks in tables. Give it the event file as a 2D list, without the header.",
          teach="Three choices turn a file into a table: which lines to skip, which fields to keep, and what type each one should be. Make them all in the loop that builds the list.",
          example="""
@@ -506,7 +506,7 @@ CYBER = [
 
              print(events)
          """),
-    make("cyber-21-2", "Top talker", "21.2",
+    make("cyber-10-2", "Top talker", "10.2",
          story="One machine is sending far more than the rest. Find out which, and how much.",
          teach="Each time around a loop over a 2D list, the variable holds one whole row. Pick the field you want to compare with an index, such as row[1].",
          example="""
@@ -569,7 +569,7 @@ CYBER = [
              print("Machine:", talker)
              print("Megabytes:", most)
          """),
-    make("cyber-21-3", "One user's total", "21.3",
+    make("cyber-10-3", "One user's total", "10.3",
          story="The same user shows up in the log again and again. Write a function that adds up everything one of them did.",
          teach="A function can take a 2D list and a value to look for. It loops over the rows, tests one field and adds up another. return hands the total back, so the rest of the program can use it.",
          example="""
@@ -625,7 +625,7 @@ CYBER = [
 
              print("Total:", total_for(events, user))
          """),
-    make("cyber-21-4", "Threat report", "21.3",
+    make("cyber-10-4", "Threat report", "10.3",
          story="This is the whole job in one program: read the data, find the suspects with a function, and save the report.",
          teach="Bigger programs are small steps in a row. Load the file into a list, pass the list to a function, then write what comes back. Get each step working before you start the next one.",
          example="""
@@ -729,13 +729,13 @@ def _analyst(fields, one, two, things, value, limit):
 
 _BLURB = "Two tables of data and one question. Write a function that answers it correctly for both."
 GAMES = {
-    "air": {"id": "air-21-game", "kind": "analyst", "title": "Debrief", "theme": "air", "blurb": _BLURB, "rounds": _analyst(
+    "air": {"id": "air-10-game", "kind": "analyst", "title": "Debrief", "theme": "air", "blurb": _BLURB, "rounds": _analyst(
         ["callsign", "base", "hours"], [["Viper", "north", 310], ["Rook", "east", 125], ["Nova", "north", 840], ["Atlas", "east", 500]],
         [["Jinx", "east", 95], ["Comet", "north", 620], ["Havoc", "north", 410], ["Echo", "east", 770], ["Frost", "north", 60]], "pilots", "hours", 400)},
-    "space": {"id": "space-21-game", "kind": "analyst", "title": "Signal analysis", "theme": "space", "blurb": _BLURB, "rounds": _analyst(
+    "space": {"id": "space-10-game", "kind": "analyst", "title": "Signal analysis", "theme": "space", "blurb": _BLURB, "rounds": _analyst(
         ["station", "band", "signal"], [["Alaska", "X", 60], ["Guam", "S", 42], ["Norway", "X", 75], ["Hawaii", "S", 88]],
         [["Chile", "S", 91], ["Kenya", "X", 55], ["Japan", "S", 73], ["Spain", "X", 38], ["Peru", "X", 64]], "stations", "signal", 60)},
-    "cyber": {"id": "cyber-21-game", "kind": "analyst", "title": "Threat hunt", "theme": "cyber", "blurb": _BLURB, "rounds": _analyst(
+    "cyber": {"id": "cyber-10-game", "kind": "analyst", "title": "Threat hunt", "theme": "cyber", "blurb": _BLURB, "rounds": _analyst(
         ["user", "action", "count"], [["ana", "login", 14], ["ben", "upload", 52], ["cam", "login", 27], ["dee", "upload", 9]],
         [["eli", "upload", 31], ["fay", "login", 44], ["gus", "login", 8], ["hal", "upload", 63], ["ivy", "login", 20]], "rows", "count", 25)},
 }

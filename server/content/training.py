@@ -12,7 +12,7 @@ _word = lambda team, armed, meters, word, **k: T(
     [team, armed, meters], text=[word], absent=[w for w in ("HOLD", "ENGAGE", "TRACK") if w != word], **k)
 
 FRIEND_OR_FOE = make(
-    "train-1-code", "Friend or foe", "12.2",
+    "train-1-code", "Friend or foe", "3.2",
     story="Your visor can label every person on the range, but it needs a rule. Instructors wear blue, role players are unarmed, and the opposing force (OPFOR) wears red.",
     teach="or is True when at least one side is True. Python checks if, then each elif, then else, and runs only the first branch that fits.",
     example='''
@@ -60,7 +60,7 @@ FRIEND_OR_FOE = make(
            _word("red", "yes", 45, "ENGAGE", label="Exactly 45 meters", tag="boundary")])
 
 LEAD = make(
-    "train-2-code", "Lead the target", "13.4",
+    "train-2-code", "Lead the target", "4.4",
     story="Drones patrol the village. By the time a training round arrives, the drone has moved. Your sight needs to know how far ahead to aim.",
     teach="A function can read a global constant like ROUND_SPEED. Use return to hand the answer back, so the sight can use it.",
     example='''
@@ -101,7 +101,7 @@ LEAD = make(
            T(check="ns.get('ROUND_SPEED') == 90", why="Keep ROUND_SPEED = 90 outside the function.", label="ROUND_SPEED stays global")])
 
 SHIELD = make(
-    "train-3-code", "Shield timer", "14.2",
+    "train-3-code", "Shield timer", "5.2",
     story="The OPFOR commander's vehicle hides behind an energy shield. Your team's jammer knocks the shield out when it reaches 100% charge. You want to know when.",
     teach="A while loop repeats as long as its condition is True. Something inside the loop has to change, or it never stops.",
     example='''
@@ -144,13 +144,13 @@ def _level(n, title, blurb, goals):
 
 
 TRAINING = [
-    {"n": 1, "lesson": 12, "title": "Confidence course", "challenge": FRIEND_OR_FOE, "does": "Your rule labels everyone on the range: HOLD, ENGAGE or TRACK.",
+    {"n": 1, "lesson": 3, "title": "Confidence course", "challenge": FRIEND_OR_FOE, "does": "Your rule labels everyone on the range: HOLD, ENGAGE or TRACK.",
      "game": _level(1, "Confidence course", "Learn to move, take cover and tag OPFOR on the morning range.",
                     ["Reach the flag at the far end.", "Tag OPFOR only when your visor says ENGAGE.", "Never tag instructors or role players."])},
-    {"n": 2, "lesson": 13, "title": "Village lane", "challenge": LEAD, "does": "Your function moves the aim marker ahead of each drone.",
+    {"n": 2, "lesson": 4, "title": "Village lane", "challenge": LEAD, "does": "Your function moves the aim marker ahead of each drone.",
      "game": _level(2, "Village lane", "Cross the rooftops at dusk while drones and grenadiers try to stop you.",
                     ["Reach the flag at the far end.", "Aim at the marker ahead of a drone, not at the drone.", "Move away from grenade markers."])},
-    {"n": 3, "lesson": 14, "title": "Night assault", "challenge": SHIELD, "does": "Your loop counts down to the moment the boss's shield drops.",
+    {"n": 3, "lesson": 5, "title": "Night assault", "challenge": SHIELD, "does": "Your loop counts down to the moment the boss's shield drops.",
      "game": _level(3, "Night assault", "Fight across the airbase and take down the OPFOR commander's vehicle.",
                     ["Fight through to the OPFOR vehicle.", "Dodge until your timer hits zero and its shield drops.", "Hit the glowing dish on top. Do it three times."])},
 ]

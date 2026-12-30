@@ -50,7 +50,7 @@ def test_relay(r):
         assert not any(H.chain(e, r).get("value") == r["goal"] for e in reach)
 
 def test_relay_names_mistakes():
-    r = next(p.values[0] for p in rounds("relay") if p.id == "air-13-game-3")
+    r = next(p.values[0] for p in rounds("relay") if p.id == "air-4-game-3")
     assert H.chain("show(10)", r)["tag"] == "print_vs_return"
     assert H.chain("add_five(show(10))", r)["tag"] == "missing_return"
     assert H.chain("double(add_five(10))", r)["tag"] == "nested_calls"

@@ -6,7 +6,7 @@ their current plan. The rules of the games are in web/js/phase1.js to phase4.js.
 from .kit import F, OPENS, READS, T, call, make, trap, use
 
 INTEL = make(
-    "phase-1-code", "Read the intel file", "18.4",
+    "phase-1-code", "Read the intel file", "7.4",
     story="Scouts wrote one line for each site your forces need. Before anyone moves, your team has to know which sites are clear and which are guarded.",
     teach='readlines() gives you a list with one string for each line, so an index picks one report. split(",") cuts that line at each comma. Site names can hold spaces, so cutting at spaces breaks them apart.',
     example='''
@@ -53,7 +53,7 @@ INTEL = make(
 
 
 THREATS = make(
-    "phase-2-code", "Rank the threats", "19.3",
+    "phase-2-code", "Rank the threats", "8.3",
     story="Your sensors wrote one line for each enemy system, with a threat level from 1 to 9. Your team can only act first if it knows which ones are strong.",
     teach="A file's lines come back as a list, so a for loop can visit each one. Set a counter to 0 once, before the loop. A counter that is set inside the loop starts over on every trip.",
     example='''
@@ -115,7 +115,7 @@ THREATS = make(
 
 
 MESSAGES = make(
-    "phase-3-code", "Decode the messages", "20.2",
+    "phase-3-code", "Decode the messages", "9.2",
     story="You intercepted eight enemy messages. Each one names a target and ends with a code word. One of those words means the crew there is on alert and waiting for you.",
     teach='Every line you read from a file still ends with an invisible line break, "\\n". split(",") leaves it on the last part, so that part is "amber\\n" and not "amber". strip() takes it off.',
     example='''
@@ -172,7 +172,7 @@ MESSAGES = make(
 
 
 REPORTS = make(
-    "phase-4-code", "Find who needs help first", "21.3",
+    "phase-4-code", "Find who needs help first", "10.3",
     story="The fighting is over. Reports from eight places show how many people are waiting for help and how many have been helped. Some places are far behind, and they can't wait.",
     teach="return ends a function right away, even in the middle of a loop. To look at every row, collect the answers in a list and return it once, after the loop.",
     example='''
@@ -290,7 +290,7 @@ PLACES = {
 }
 
 PHASES = [{
-    "n": 1, "lesson": 18, "challenge": INTEL, "sites": SITES,
+    "n": 1, "lesson": 7, "challenge": INTEL, "sites": SITES,
     "does": "Your program reads the intel file and tells you which sites are clear and which are guarded.",
     "games": {
         "air": _game(1, "air", "Airlift", "Fly supplies to the clear sites, then land.",
@@ -307,7 +307,7 @@ PHASES = [{
                        "A turning sensor watches each of these nodes.", "You know how the enemy network fits together, and they don't know you were there."),
     },
 }, {
-    "n": 2, "lesson": 19, "challenge": THREATS, "sites": SITES, "names": NAMES, "limit": LIMIT,
+    "n": 2, "lesson": 8, "challenge": THREATS, "sites": SITES, "names": NAMES, "limit": LIMIT,
     "does": "Your program reads the threat file and names the strong threats. Those names are marked in the game.",
     "games": {
         "air": _game(2, "air", "Clear skies", "Win control of the air.",
@@ -324,7 +324,7 @@ PHASES = [{
                        "These links have a lock that opens and shuts. Wait for it beside the last column.", "The radars can't share what they see, so the enemy fights blind."),
     },
 }, {
-    "n": 3, "lesson": 20, "challenge": MESSAGES, "sites": SITES, "names": TARGETS, "words": WORDS,
+    "n": 3, "lesson": 9, "challenge": MESSAGES, "sites": SITES, "names": TARGETS, "words": WORDS,
     "does": "Your program decodes the messages and names the targets that are on alert. Those names are marked in the game.",
     "games": {
         "air": _game(3, "air", "Precision strike", "Fly a bomber over eight targets.",
@@ -341,7 +341,7 @@ PHASES = [{
                        "These servers need two hits, and they send traces down at your relay. Move out of the way.", "You are inside the command network. The enemy can't send orders."),
     },
 }, {
-    "n": 4, "lesson": 21, "challenge": REPORTS, "sites": SITES, "names": PLACES, "limit": BEHIND,
+    "n": 4, "lesson": 10, "challenge": REPORTS, "sites": SITES, "names": PLACES, "limit": BEHIND,
     "does": "Your program reads the reports and names the places that need help first. Those names are marked in the game.",
     "games": {
         "air": _game(4, "air", "Airlift to safety", "Bring people home by helicopter.",

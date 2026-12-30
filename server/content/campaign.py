@@ -1,15 +1,16 @@
 """Puts the lessons together into three missions.
 
-To add a lesson, write a module like lesson12.py and add it to BUILT.
+To add a lesson, write a module like lesson03.py and add it to BUILT.
 """
-from . import lesson11, lesson12, lesson13, lesson14, lesson17, lesson18, lesson19, lesson20, lesson21
-from .lesson11 import TUTORIAL
+from . import lesson01, lesson02, lesson03, lesson04, lesson05, lesson06, lesson07, lesson08, lesson09, lesson10
+from .lesson01 import TUTORIAL
 from .phases import PHASES
 from .planning import PLANNING, SCENARIOS
 from .training import TRAINING
 
-BUILT = {11: lesson11, 12: lesson12, 13: lesson13, 14: lesson14,
-         17: lesson17, 18: lesson18, 19: lesson19, 20: lesson20, 21: lesson21}
+# Lesson 1 is the tutorial. It belongs to no mission. The rest open one after another in all three.
+FIRST = {"n": 1, "title": lesson01.TITLE}
+BUILT = {2: lesson02, 3: lesson03, 4: lesson04, 5: lesson05, 6: lesson06, 7: lesson07, 8: lesson08, 9: lesson09, 10: lesson10}
 
 OBJECTIVES = {k: v for m in BUILT.values() for k, v in m.OBJECTIVES.items()}
 

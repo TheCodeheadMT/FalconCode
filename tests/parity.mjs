@@ -7,6 +7,7 @@ import { threatFile } from '../web/js/phase2.js';
 import { messageFile } from '../web/js/phase3.js';
 import { reportFile } from '../web/js/phase4.js';
 import { outcome } from '../web/js/planner.js';
+import { moveDrafts, renumber } from '../web/js/renumber.js';
 
 const { content, runs, outcomes, intel, threats, messages, reports } = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 let steps = 0;
@@ -36,6 +37,11 @@ open('plan', { scenario: 'plan-gray', order: ['air', 'space', 'cyber'], response
 delete kept.teacher; if (makeApi(content, { read: () => structuredClone(kept), write: () => {} })('me').role !== 'instructor') throw new Error('An older unlocked game stayed locked');
 { let mine; const api = makeApi(content, { read: () => null, write: (u) => { mine = structuredClone(u); } }); api('demo/start', { finished: false }); api('attempt', { item: content.tutorial[0].id, kind: 'launch', passed: true, code: 'x' }); delete mine.teacher;
   if (makeApi(content, { read: () => mine, write: () => {} })('me').role !== 'cadet') throw new Error('A new game became an instructor game'); }
+// Progress and drafts saved under the old lesson numbers move to the new ones.
+{ const old = structuredClone(kept); old.teacher = false; old.progress = { 'tut-1': old.progress['tut-1'], 'air-11-1': { ...old.progress['air-2-1'], stars: 0 }, 'cyber-21-game': { ...old.progress['cyber-10-game'], stars: 2 } };
+  const now = makeApi(content, { read: () => old, write: () => {} })('me').progress; if (Object.keys(now).join() !== 'tut-1,air-2-1,cyber-10-game' || now['cyber-10-game'].stars !== 2) throw new Error('Old progress was lost: ' + Object.keys(now));
+  if (renumber('air-10-1') !== 'air-10-1' || renumber('draft:V-1:space-12-3') !== 'draft:V-1:space-3-3' || renumber('phase-1-code') !== 'phase-1-code') throw new Error('Wrong new id');
+  const box = new (class { getItem(k) { return this[k] ?? null; } setItem(k, v) { this[k] = v; } removeItem(k) { delete this[k]; } })(); box['draft:V:air-11-2'] = 'x = 1'; moveDrafts(box); if (Object.keys(box).join() !== 'draft:V:air-2-2') throw new Error('A draft was lost'); }
 if (full.open.length !== content.missions.air.blocks.length || full.earned.length < 15) throw new Error('The unlocked demo is not fully unlocked');
 for (const [id, order, slips, effects, risks] of outcomes) {
   const got = outcome(content.planning.scenarios.find((s) => s.id === id), order, slips);

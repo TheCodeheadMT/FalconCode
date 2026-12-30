@@ -1,4 +1,4 @@
-// Minigames played in rounds: Sentry (Lesson 12), Relay (Lesson 13) and Autopilot (Lesson 14).
+// Minigames played in rounds: Sentry (Lesson 3), Relay (Lesson 4) and Autopilot (Lesson 5).
 // The rounds themselves live in server/content, next to the lessons they belong to.
 import { h, sound } from './ui.js';
 import { python } from './python.js';

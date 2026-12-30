@@ -2,6 +2,7 @@ import { h, api, DEMO, modeButton, toast, sound } from './ui.js';
 import { Stage } from './stage.js';
 import { paintOf } from './aircraft.js';
 import { drawEmblem } from './skins.js';
+import { moveDrafts } from './renumber.js';
 import { python } from './python.js';
 import * as arcade from './games.js';
 import * as rounds from './rounds.js';
@@ -19,6 +20,7 @@ const app = document.getElementById('app');
 const stage = new Stage(document.getElementById('view'));
 stage.daylight(window.falconTheme.mode === 'light'); addEventListener('themechange', (e) => stage.daylight(e.detail === 'light'));
 let S = null, X = null, leave = null;
+moveDrafts(localStorage);
 const store = { get: (k) => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v) };
 const passed = (id) => !!S.progress[id]?.passed;
 // Instructors have everything open. Skipped marks what they haven't finished themselves.
@@ -26,7 +28,7 @@ const teacher = () => S?.role === 'instructor';
 const skipped = (id) => !!S.progress[id]?.skipped;
 const mission = () => (X?.missions[store.get('mission')] ? store.get('mission') : 'air');
 const blocksOf = (k) => X.missions[k].blocks;
-const stepsOf = (b) => [...b.challenges, b.game];
+const stepsOf = (b) => [...b.challenges, b.game].filter(Boolean);       // Lesson 1 has no minigame
 const nextIn = (b) => stepsOf(b).find((c) => !passed(c.id));
 const isOpen = (b) => S.open.includes(b.n);
 // The first unfinished step in a mission's open lessons.
@@ -34,7 +36,7 @@ const nextOf = (k) => blocksOf(k).filter(isOpen).map(nextIn).find(Boolean);
 // Find the mission and lesson that hold a challenge or minigame.
 const locate = (id) => { for (const k of Object.keys(X.missions)) for (const b of blocksOf(k)) if (stepsOf(b).some((s) => s.id === id)) return { k, b }; return {}; };
 const viewing = {};                                    // the lesson picked on the Missions screen, per mission
-const blockFor = (k) => blocksOf(k).find((b) => b.n === viewing[k] && isOpen(b)) || blocksOf(k).find((b) => isOpen(b) && nextIn(b)) || blocksOf(k).at(teacher() ? 0 : -1);
+const blockFor = (k) => (viewing[k] === X.first.n ? X.first : null) || blocksOf(k).find((b) => b.n === viewing[k] && isOpen(b)) || blocksOf(k).find((b) => isOpen(b) && nextIn(b)) || blocksOf(k).at(teacher() ? 0 : -1);
 const linkTo = (s) => (s.kind ? '#/game/' : '#/code/') + s.id;
 const go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
 const theme = (m) => { document.body.dataset.mission = m; };
@@ -149,23 +151,23 @@ async function profile(first) {
 
 // ---------- missions ----------
 function home() {
-  const k = mission(), m = X.missions[k], b = blockFor(k), next = nextIn(b), steps = stepsOf(b), tier = S.tiers[k][b.n], shut = blocksOf(k).find((x) => !isOpen(x));
+  const k = mission(), m = X.missions[k], b = blockFor(k), next = nextIn(b), steps = stepsOf(b), tier = S.tiers[k][b.n], shut = blocksOf(k).find((x) => !isOpen(x)), first = b === X.first;
   theme(k); stage.place(null); stage.show(k, false, dockShift());
-  const help = { 1: 'Guided: each challenge starts with partly written code.', 2: 'Second time through this lesson: less starter code, 25% more XP.', 3: 'Third time through this lesson: a blank file, 50% more XP.' }[tier];
+  const help = { 1: 'Guided: each challenge starts with partly written code.', 2: 'Second time through this lesson: less starter code, 25% more XP.', 3: 'Third time through this lesson: a blank file, 50% more XP.' }[tier] || 'The tutorial. You do it once, and it counts for every mission.';
   const parts = X.shop.filter((i) => i.group === k), have = parts.filter((i) => S.owned[i.id] !== undefined).length;
   show(topbar('home'), h('main', { class: 'dock' },
     h('div', { class: 'seg', role: 'group', 'aria-label': 'Mission' }, Object.entries(X.missions).map(([q, v]) => h('button', { 'aria-pressed': String(q === k), onclick: () => { store.set('mission', q); home(); app.querySelector('.seg [aria-pressed=true]').focus(); } }, v.name))),
     h('div', { class: 'group' }, h('h1', {}, m.op), h('p', {}, m.pitch)),
-    h('div', { class: 'group' }, h('div', { class: 'track', role: 'group', 'aria-label': 'Lesson' }, blocksOf(k).map((x) => { const got = stepsOf(x).filter((s) => passed(s.id) && !skipped(s.id)).length, of = stepsOf(x).length;
-        return h('button', { 'data-n': x.n, 'aria-pressed': String(x === b), disabled: !isOpen(x), 'aria-label': `Lesson ${x.n}, ${x.title}, ${got} of ${of} done`, onclick: () => { viewing[k] = x.n; home(); app.querySelector('.track [aria-pressed=true]').focus(); } }, h('b', {}, x.n), h('i', {}, h('u', { style: `width:${(100 * got) / of}%` }))); })),
-      h('h2', { style: 'font-size:24px' }, `Lesson ${b.n}: ${b.title}`), h('p', { class: 'muted' }, help), shut && !next && h('p', { class: 'muted' }, `Lesson ${shut.n} is locked.`)),
+    h('div', { class: 'group' }, h('div', { class: 'track', role: 'group', 'aria-label': 'Lesson' }, [X.first, ...blocksOf(k)].map((x) => { const got = stepsOf(x).filter((s) => passed(s.id) && !skipped(s.id)).length, of = stepsOf(x).length;
+        return h('button', { 'data-n': x.n, 'aria-pressed': String(x === b), disabled: x !== X.first && !isOpen(x), 'aria-label': `Lesson ${x.n}, ${x.title}, ${got} of ${of} done`, onclick: () => { viewing[k] = x.n; home(); app.querySelector('.track [aria-pressed=true]').focus(); } }, h('b', {}, x.n), h('i', {}, h('u', { style: `width:${(100 * got) / of}%` }))); })),
+      h('h2', { style: 'font-size:24px' }, `Lesson ${b.n}: ${b.title}`), h('p', { class: 'muted' }, help), shut && !next && !first && h('p', { class: 'muted' }, `Lesson ${shut.n} is locked.`)),
     h('ol', { class: 'steps' }, steps.map((s, i) => {
       const ok = passed(s.id), open = ok || s === next, stars = S.progress[s.id]?.stars;
       const inner = [h('span', { class: 'n' }, i + 1), h('span', {}, s.kind ? `Minigame: ${s.title}` : s.title),
         s.kind && ok && !skipped(s.id) ? h('span', { class: 'stars', 'aria-label': `${stars} of 3 stars` }, '★'.repeat(stars) + '☆'.repeat(3 - stars)) : h('small', {}, skipped(s.id) ? 'Open' : ok ? 'Done' : open ? 'Next' : 'Locked')];
       return h('li', { class: skipped(s.id) ? '' : ok ? 'done' : open ? 'now' : '' }, open ? h('a', { href: linkTo(s) }, inner) : h('span', { class: 'row' }, inner));
     })),
-    !next && h('p', {}, teacher() ? 'Instructor mode: every lesson, program and game is open. ' + (DEMO ? 'You can play any game without writing its program.' : 'Skipped programs use the course answer.') : missionDone(k) ? 'You finished every lesson in this mission.' : 'Lesson complete.'),
+    !next && h('p', {}, teacher() ? 'Instructor mode: every lesson, program and game is open. ' + (DEMO ? 'You can play any game without writing its program.' : 'Skipped programs use the built-in answer.') : missionDone(k) && !first ? 'You finished every lesson in this mission.' : 'Lesson complete.'),
     (next ? h('a', { class: 'btn primary', href: linkTo(next) }, `Start next: ${next.title}`) : nextButton(k)) || (teacher() ? h('a', { class: 'btn primary', href: '#/campaign' }, 'Open the campaign') : h('a', { class: 'btn primary', href: '#/hangar' }, 'Spend your credits')),
     craftOf(k) && h('p', {}, `${X.crafts[k].title}: ${craftOf(k).name}. `, h('a', { href: '#/hangar', style: 'color:inherit' }, 'Change')),
     h('p', { class: 'muted' }, `${have} of ${parts.length} upgrades installed. Switch missions any time. `, shut ? `Lesson ${shut.n} opens when you finish Lesson ${blocksOf(k)[blocksOf(k).indexOf(shut) - 1].n} in any mission.` : 'Every lesson is open.')), mapFor(k));
@@ -250,7 +252,7 @@ function code(id) {
   const given = tier === 1 ? 'The editor already holds some code. It is unfinished or has a mistake in it, so fix it and complete it.' : tier === 2 ? 'The editor holds a short start. You write the rest.' : 'The editor is empty. You write the whole program.';
   drawHints(); memory(); idle();
   show(topbar(tut ? '' : drill ? 'training' : draft ? 'campaign' : 'home'), h('main', { class: 'work' },
-    h('section', { class: 'brief' }, h('p', { class: 'muted' }, tut ? `Tutorial, step ${at + 1} of ${list.length}` : drill ? `Pre-deployment training, level ${drill.n}` : phase ? `Campaign, program for phase ${phase.n}` : draft ? `Planning table, program ${at + 1} of ${list.length}` : `${X.missions[k].op}, Lesson ${b.n}, challenge ${at + 1} of ${list.length}`), h('h1', {}, ch.title),
+    h('section', { class: 'brief' }, h('p', { class: 'muted' }, tut ? `Lesson ${X.first.n}, step ${at + 1} of ${list.length}` : drill ? `Pre-deployment training, level ${drill.n}` : phase ? `Campaign, program for phase ${phase.n}` : draft ? `Planning table, program ${at + 1} of ${list.length}` : `${X.missions[k].op}, Lesson ${b.n}, challenge ${at + 1} of ${list.length}`), h('h1', {}, ch.title),
       h('section', { class: 'task' }, h('h2', {}, 'Your task'), h('ol', {}, ch.task.map((t) => h('li', {}, t))),
         ch.formula && h('p', {}, h('b', {}, 'Formula: '), ch.formula),
         files && Object.entries(files).map(([name, body]) => paper(name, body, 'holds')),

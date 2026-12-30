@@ -1,17 +1,17 @@
-"""Lesson 12: writing conditional programs."""
+"""Lesson 3: writing conditional programs."""
 from .kit import C, READS, T, said, use
 
 TITLE = "Conditional programs"
 OBJECTIVES = {
-    "12.1": "Create Boolean expressions with relational and logical operators",
-    "12.2": "Build structures with if, elif and else",
-    "12.3": "Solve problems with conditional logic",
+    "3.1": "Create Boolean expressions with relational and logical operators",
+    "3.2": "Build structures with if, elif and else",
+    "3.3": "Solve problems with conditional logic",
 }
 _if = use("if", "Uses if", "Let the program decide with an if statement.")
 _elif = use("elif", "Uses elif", "Join the choices with elif, so only one of them can run.", "separate_ifs")
 
 AIR = [
-    {"id": "air-12-1", "title": "Crosswind limit", "objective": "12.1",
+    {"id": "air-3-1", "title": "Crosswind limit", "objective": "3.1",
      "story": "A crosswind is building across the runway. The tower wants a tool that makes the launch call the same way every time.",
      "teach": "An if statement runs its indented lines only when the condition is True. The lines under else run when it is False. <= means less than or equal to.",
      "example": 'age = int(input("Age: "))\nif age >= 16:\n    print("Can drive")\nelse:\n    print("Too young")',
@@ -28,7 +28,7 @@ AIR = [
                T([31], text=["HOLD"], absent=["LAUNCH"], label="31 knots")],
      "requires": [READS, _if],
      "solution": 'w = int(input())\nif w <= 25:\n    print("LAUNCH")\nelse:\n    print("HOLD")'},
-    {"id": "air-12-2", "title": "Altitude bands", "objective": "12.2",
+    {"id": "air-3-2", "title": "Altitude bands", "objective": "3.2",
      "story": "Air traffic control sorts aircraft into three altitude bands. Each aircraft belongs to exactly one.",
      "teach": "elif means else if. Python checks the conditions from top to bottom and runs only the first one that is True.",
      "example": 'temp = 15\nif temp < 0:\n    print("Freezing")\nelif temp < 20:\n    print("Cool")\nelse:\n    print("Warm")',
@@ -45,7 +45,7 @@ AIR = [
                T([25000], text=["HIGH"], absent=["LOW", "MEDIUM"], label="Exactly 25,000 ft", traps=[said("medium", "boundary", "25000 belongs to HIGH. Use < so it isn't counted as MEDIUM.")])],
      "requires": [READS, _elif],
      "solution": 'a = int(input())\nif a < 10000:\n    print("LOW")\nelif a < 25000:\n    print("MEDIUM")\nelse:\n    print("HIGH")'},
-    {"id": "air-12-3", "title": "Safe release", "objective": "12.1",
+    {"id": "air-3-3", "title": "Safe release", "objective": "3.1",
      "story": "The range officer clears a practice release only when two things are true at once. One out of two isn't good enough.",
      "teach": "and is True only when both sides are True. or is True when at least one side is. Write a full comparison on each side.",
      "example": 'age = 20\nticket = 1\nif age >= 18 and ticket == 1:\n    print("Come in")',
@@ -63,7 +63,7 @@ AIR = [
                T([5000, 599], text=["CLEARED"], absent=["ABORT"], label="Right at the limits", traps=[said("abort", "boundary", "At least 5000 includes 5000. Use >=.")])],
      "requires": [READS, _if],
      "solution": 'a = int(input())\ns = int(input())\nif a >= 5000 and s < 600:\n    print("CLEARED")\nelse:\n    print("ABORT")'},
-    {"id": "air-12-4", "title": "Fuel decision", "objective": "12.3",
+    {"id": "air-3-4", "title": "Fuel decision", "objective": "3.3",
      "story": "Halfway through the mission, the crew asks the question that matters most: do we have the fuel to finish?",
      "teach": "Work out the value first and store it in a variable. Then the conditions stay short and easy to read.",
      "example": 'price = 12 * 3\nif price > 30:\n    print("Over budget:", price)\nelse:\n    print("Fine:", price)',
@@ -86,7 +86,7 @@ AIR = [
 ]
 
 SPACE = [
-    {"id": "space-12-1", "title": "Battery watch", "objective": "12.1",
+    {"id": "space-3-1", "title": "Battery watch", "objective": "3.1",
      "story": "The satellite must look after its own battery between ground passes. Teach it when to stop working and recharge.",
      "teach": "An if statement runs its indented lines only when the condition is True. The lines under else run when it is False.",
      "example": 'score = int(input("Score: "))\nif score < 60:\n    print("Try again")\nelse:\n    print("Passed")',
@@ -103,7 +103,7 @@ SPACE = [
                T([88], text=["OPERATE"], absent=["CHARGE"], label="88%")],
      "requires": [READS, _if],
      "solution": 'b = int(input())\nif b < 30:\n    print("CHARGE")\nelse:\n    print("OPERATE")'},
-    {"id": "space-12-2", "title": "Name that orbit", "objective": "12.2",
+    {"id": "space-3-2", "title": "Name that orbit", "objective": "3.2",
      "story": "The tracking screen lists hundreds of satellites by altitude. Label each one with its orbit type.",
      "teach": "elif means else if. Python checks from top to bottom and runs only the first condition that is True. == asks whether two values are equal.",
      "example": 'light = "amber"\nif light == "green":\n    print("Go")\nelif light == "amber":\n    print("Slow")\nelse:\n    print("Stop")',
@@ -119,7 +119,7 @@ SPACE = [
                T([35786], text=["GEO"], absent=["LEO", "MEO", "HEO"], label="35,786 km", traps=[said("meo", "boundary", "35786 is GEO. Use < 35786 for MEO, so it isn't included.")]), T([40000], text=["HEO"], absent=["LEO", "MEO", "GEO"], label="40,000 km")],
      "requires": [READS, _elif],
      "solution": 'a = int(input())\nif a < 2000:\n    print("LEO")\nelif a < 35786:\n    print("MEO")\nelif a == 35786:\n    print("GEO")\nelse:\n    print("HEO")'},
-    {"id": "space-12-3", "title": "Debris alert", "objective": "12.1",
+    {"id": "space-3-3", "title": "Debris alert", "objective": "3.1",
      "story": "A piece of old rocket is drifting nearby. If it is close, or if it is coming in fast, the satellite has to move.",
      "teach": "or is True when at least one side is True. and is True only when both sides are. Write a full comparison on each side.",
      "example": 'day = "Sunday"\nsnow = 0\nif day == "Sunday" or snow > 10:\n    print("Stay home")',
@@ -137,7 +137,7 @@ SPACE = [
                T([5, 10], text=["STEADY"], absent=["MANEUVER"], label="Right at the limits", traps=[said("maneuver", "boundary", "Under 5 leaves out 5, and over 10 leaves out 10. Use < and >.")])],
      "requires": [READS, _if],
      "solution": 'd = int(input())\ns = int(input())\nif d < 5 or s > 10:\n    print("MANEUVER")\nelse:\n    print("STEADY")'},
-    {"id": "space-12-4", "title": "Downlink choice", "objective": "12.3",
+    {"id": "space-3-4", "title": "Downlink choice", "objective": "3.3",
      "story": "The satellite can send data by laser or by radio. Lasers are faster, but they can't get through clouds.",
      "teach": "You can put an if inside another if. The inner one is checked only when the outer condition is True. Indent it one more level.",
      "example": 'awake = "yes"\nhungry = "no"\nif awake == "yes":\n    if hungry == "yes":\n        print("Eat")\n    else:\n        print("Study")\nelse:\n    print("Sleep")',
@@ -156,7 +156,7 @@ SPACE = [
 ]
 
 CYBER = [
-    {"id": "cyber-12-1", "title": "Lock the door", "objective": "12.1",
+    {"id": "cyber-3-1", "title": "Lock the door", "objective": "3.1",
      "story": "Someone keeps guessing passwords on a training-range account. Lock it before they get lucky.",
      "teach": "An if statement runs its indented lines only when the condition is True. The lines under else run when it is False. >= means greater than or equal to.",
      "example": 'bags = int(input("Bags: "))\nif bags > 2:\n    print("Pay extra")\nelse:\n    print("No charge")',
@@ -173,7 +173,7 @@ CYBER = [
                T([1], text=["OPEN"], absent=["LOCKED"], label="1 failed login")],
      "requires": [READS, _if],
      "solution": 'f = int(input())\nif f >= 5:\n    print("LOCKED")\nelse:\n    print("OPEN")'},
-    {"id": "cyber-12-2", "title": "Alert level", "objective": "12.2",
+    {"id": "cyber-3-2", "title": "Alert level", "objective": "3.2",
      "story": "Your AI analyst gives every event a threat score. People need one clear word, not a number.",
      "teach": "elif means else if. Python checks the conditions from top to bottom and runs only the first one that is True, so their order matters.",
      "example": 'stars = 4\nif stars >= 5:\n    print("Superb")\nelif stars >= 3:\n    print("Good")\nelse:\n    print("Poor")',
@@ -190,7 +190,7 @@ CYBER = [
                T([80], text=["CRITICAL"], absent=["WARNING", "NORMAL"], label="Exactly 80", traps=[said("warning", "boundary", "80 is CRITICAL. Use >= 80.")]), T([20], text=["NORMAL"], absent=["CRITICAL", "WARNING"], label="Score 20")],
      "requires": [READS, _elif],
      "solution": 's = int(input())\nif s >= 80:\n    print("CRITICAL")\nelif s >= 50:\n    print("WARNING")\nelse:\n    print("NORMAL")'},
-    {"id": "cyber-12-3", "title": "Who gets in", "objective": "12.1",
+    {"id": "cyber-3-3", "title": "Who gets in", "objective": "3.1",
      "story": "Only two roles may open the range console. Right now the door opens for everyone, and nobody can see why.",
      "teach": "or joins two complete comparisons. Python doesn't guess the missing half, so name the variable on both sides.",
      "example": 'color = "blue"\nif color == "red" or color == "blue":\n    print("In stock")',
@@ -207,7 +207,7 @@ CYBER = [
                T(["owner"], text=["GRANTED"], absent=["DENIED"], label="owner")],
      "requires": [READS, _if],
      "solution": 'r = input()\nif r == "admin" or r == "owner":\n    print("GRANTED")\nelse:\n    print("DENIED")'},
-    {"id": "cyber-12-4", "title": "Triage", "objective": "12.3",
+    {"id": "cyber-3-4", "title": "Triage", "objective": "3.3",
      "story": "Two warning signs matter most: many failed logins, and a lot of data leaving the network. Seeing both together is the worst news.",
      "teach": "Check the strictest case first. Once it is ruled out, the next check can be simpler.",
      "example": 'rain = "yes"\nwind = "yes"\nif rain == "yes" and wind == "yes":\n    print("Stay in")\nelif rain == "yes" or wind == "yes":\n    print("Take a coat")\nelse:\n    print("Go out")',
@@ -236,19 +236,19 @@ def _round(rule, answer, names, *rows):
 
 _BLURB = "Write one True or False rule. Every contact on the screen is tested against it, so make sure it flags the right ones and leaves the rest alone."
 GAMES = {
-    "air": {"id": "air-12-game", "kind": "sentry", "title": "Sentry", "theme": "air", "blurb": _BLURB, "rounds": [
+    "air": {"id": "air-3-game", "kind": "sentry", "title": "Sentry", "theme": "air", "blurb": _BLURB, "rounds": [
         _round("Flag every contact faster than 500.", "speed > 500", ("speed",), (320,), (500,), (501,), (640,), (480,), (900,), (499,)),
         _round("Flag every contact at 10000 feet or lower.", "altitude <= 10000", ("altitude",), (4000,), (10000,), (10001,), (23000,), (9999,), (31000,), (800,)),
         _round("Flag every contact that is below 8000 feet and faster than 400.", "altitude < 8000 and speed > 400", ("altitude", "speed"), (5000, 520), (5000, 300), (20000, 520), (8000, 450), (7900, 401), (7900, 400), (30000, 200)),
         _round('Flag every contact whose code is "none", or that is closer than 20 miles.', 'code == "none" or miles < 20', ("code", "miles"), ("none", 80), ("A21", 15), ("A21", 20), ("B07", 60), ("none", 5), ("C33", 19), ("C33", 44)),
         _round("Flag speeds from 300 to 600, including both ends.", "speed >= 300 and speed <= 600", ("speed",), (299,), (300,), (450,), (600,), (601,), (120,), (880,))]},
-    "space": {"id": "space-12-game", "kind": "sentry", "title": "Debris watch", "theme": "space", "blurb": _BLURB, "rounds": [
+    "space": {"id": "space-3-game", "kind": "sentry", "title": "Debris watch", "theme": "space", "blurb": _BLURB, "rounds": [
         _round("Flag every object closer than 25 kilometers.", "distance < 25", ("distance",), (12,), (25,), (24,), (60,), (3,), (26,), (140,)),
         _round("Flag every object that weighs 100 kilograms or more.", "mass >= 100", ("mass",), (4,), (100,), (99,), (450,), (101,), (12,), (900,)),
         _round("Flag every object that is closer than 50 kilometers and heavier than 10 kilograms.", "distance < 50 and mass > 10", ("distance", "mass"), (20, 80), (20, 10), (50, 80), (49, 11), (200, 400), (5, 2), (30, 30)),
         _round('Flag every object whose status is "lost", or whose speed is over 12.', 'status == "lost" or speed > 12', ("status", "speed"), ("lost", 4), ("active", 13), ("active", 12), ("parked", 1), ("lost", 15), ("parked", 14), ("active", 7)),
         _round("Flag altitudes from 400 to 600, including both ends.", "altitude >= 400 and altitude <= 600", ("altitude",), (399,), (400,), (550,), (600,), (601,), (1200,), (180,))]},
-    "cyber": {"id": "cyber-12-game", "kind": "sentry", "title": "Gatekeeper", "theme": "cyber", "blurb": _BLURB, "rounds": [
+    "cyber": {"id": "cyber-3-game", "kind": "sentry", "title": "Gatekeeper", "theme": "cyber", "blurb": _BLURB, "rounds": [
         _round("Flag every packet larger than 1500 bytes.", "size > 1500", ("size",), (64,), (1500,), (1501,), (900,), (4000,), (1499,), (2200,)),
         _round("Flag every packet that is not for port 443.", "port != 443", ("port",), (443,), (80,), (443,), (22,), (444,), (443,), (8080,)),
         _round("Flag every login with more than 3 tries and an hour before 6.", "tries > 3 and hour < 6", ("tries", "hour"), (9, 2), (9, 14), (3, 2), (4, 5), (4, 6), (1, 23), (7, 0)),

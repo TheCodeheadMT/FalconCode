@@ -34,48 +34,48 @@ def test_content_is_complete(ch):
             assert tr["tag"] in MISCONCEPTIONS
 
 @pytest.mark.parametrize("cid,code,tag", [
-    ("air-11-1", 'a=input()\nb=input()\nprint(a*b)', "type_conversion"),
-    ("air-11-1", 'print(7200)', "hard_coded"),
-    ("air-11-1", 'a=int(input())\nb=int(input())\nPrint(a*b)', "capitalization"),
-    ("air-11-1", 'a=int(input())\nb=int(input())\nprint("t, a*b)', "quotes"),
-    ("air-11-1", 'a=int(input())\nb=int(input())\nc=int(input())', "too_many_inputs"),
-    ("air-11-1", 'a=int(input())\nb=int(input())\nc=a*b', "no_output"),
-    ("air-11-2", 'a=int(input())\nb=int(input())\nc=int(input())\nprint((a+b+c)/3)', "int_of_decimal"),
-    ("air-11-2", BY["air-11-2"]["starter"]["guided"], "precedence"),
-    ("air-11-3", 't=int(input())\nprint(t/60,t%60)', "floor_vs_true_division"),
-    ("air-11-4", 'e=float(input())\nn=float(input())\nprint(math.sqrt(e**2+n**2))', "missing_import"),
-    ("air-11-4", 'e=float(input())\nn=float(input())\nprint(e**2+n**2)', "missing_function"),
-    ("space-11-2", 'd=float(input())\ns=float(input())\nprint(100-d+s)', "compound"),
-    ("cyber-11-2", BY["cyber-11-2"]["starter"]["guided"], "floor_vs_true_division"),
-    ("cyber-11-3", BY["cyber-11-3"]["starter"]["guided"], "modulo"),
-    ("cyber-11-4", BY["cyber-11-4"]["starter"]["guided"], "hard_coded"),
-    ("air-12-1", 'w=int(input())\nif w<=25\n    print("LAUNCH")', "missing_colon"),
-    ("air-12-1", 'w=int(input())\nif w<=25:\nprint("LAUNCH")', "missing_block"),
-    ("air-12-1", 'w=int(input())\nif w<25:\n    print("LAUNCH")\nelse:\n    print("HOLD")', "boundary"),
-    ("air-12-2", BY["air-12-2"]["starter"]["guided"], "separate_ifs"),
-    ("air-12-3", BY["air-12-3"]["starter"]["guided"], "logical_operator"),
-    ("air-12-4", BY["air-12-4"]["starter"]["guided"], "branch_order"),
-    ("space-12-4", BY["space-12-4"]["starter"]["guided"], "assign_vs_equal"),
-    ("cyber-12-2", BY["cyber-12-2"]["starter"]["guided"], "branch_order"),
-    ("cyber-12-3", BY["cyber-12-3"]["starter"]["guided"], "logic_shortcut"),
-    ("cyber-12-4", BY["cyber-12-4"]["starter"]["guided"], "branch_order"),
-    ("air-13-1", 'def preflight():\n    print("Flaps set")\n    print("Canopy locked")', "not_called"),
-    ("air-13-2", BY["air-13-2"]["starter"]["guided"], "print_vs_return"),
-    ("air-13-3", BY["air-13-3"]["starter"]["guided"], "arguments"),
-    ("space-13-1", BY["space-13-1"]["starter"]["guided"], "missing_block"),
-    ("space-13-2", BY["space-13-2"]["starter"]["guided"], "missing_return"),
-    ("space-13-3", BY["space-13-3"]["starter"]["guided"], "local_scope"),
-    ("cyber-13-1", BY["cyber-13-1"]["starter"]["guided"], "arguments"),
-    ("air-14-1", BY["air-14-1"]["starter"]["guided"], "infinite_loop"),
-    ("air-14-1", 'n=int(input())\nwhile n>=0:\n    print(n)\n    n-=1\nprint("LIFTOFF")', "off_by_one"),
-    ("air-14-2", BY["air-14-2"]["starter"]["guided"], "accumulator_reset"),
-    ("air-14-3", BY["air-14-3"]["starter"]["guided"], "sentinel_counted"),
-    ("air-14-4", BY["air-14-4"]["starter"]["guided"], "loop_filter"),
-    ("space-14-1", BY["space-14-1"]["starter"]["guided"], "off_by_one"),
-    ("space-14-4", BY["space-14-4"]["starter"]["guided"], "sentinel_counted"),
-    ("cyber-14-1", BY["cyber-14-1"]["starter"]["guided"], "off_by_one"),
-    ("cyber-14-2", BY["cyber-14-2"]["starter"]["guided"], "off_by_one"),
-    ("cyber-14-3", BY["cyber-14-3"]["starter"]["guided"], "loop_filter"),
+    ("air-2-1", 'a=input()\nb=input()\nprint(a*b)', "type_conversion"),
+    ("air-2-1", 'print(7200)', "hard_coded"),
+    ("air-2-1", 'a=int(input())\nb=int(input())\nPrint(a*b)', "capitalization"),
+    ("air-2-1", 'a=int(input())\nb=int(input())\nprint("t, a*b)', "quotes"),
+    ("air-2-1", 'a=int(input())\nb=int(input())\nc=int(input())', "too_many_inputs"),
+    ("air-2-1", 'a=int(input())\nb=int(input())\nc=a*b', "no_output"),
+    ("air-2-2", 'a=int(input())\nb=int(input())\nc=int(input())\nprint((a+b+c)/3)', "int_of_decimal"),
+    ("air-2-2", BY["air-2-2"]["starter"]["guided"], "precedence"),
+    ("air-2-3", 't=int(input())\nprint(t/60,t%60)', "floor_vs_true_division"),
+    ("air-2-4", 'e=float(input())\nn=float(input())\nprint(math.sqrt(e**2+n**2))', "missing_import"),
+    ("air-2-4", 'e=float(input())\nn=float(input())\nprint(e**2+n**2)', "missing_function"),
+    ("space-2-2", 'd=float(input())\ns=float(input())\nprint(100-d+s)', "compound"),
+    ("cyber-2-2", BY["cyber-2-2"]["starter"]["guided"], "floor_vs_true_division"),
+    ("cyber-2-3", BY["cyber-2-3"]["starter"]["guided"], "modulo"),
+    ("cyber-2-4", BY["cyber-2-4"]["starter"]["guided"], "hard_coded"),
+    ("air-3-1", 'w=int(input())\nif w<=25\n    print("LAUNCH")', "missing_colon"),
+    ("air-3-1", 'w=int(input())\nif w<=25:\nprint("LAUNCH")', "missing_block"),
+    ("air-3-1", 'w=int(input())\nif w<25:\n    print("LAUNCH")\nelse:\n    print("HOLD")', "boundary"),
+    ("air-3-2", BY["air-3-2"]["starter"]["guided"], "separate_ifs"),
+    ("air-3-3", BY["air-3-3"]["starter"]["guided"], "logical_operator"),
+    ("air-3-4", BY["air-3-4"]["starter"]["guided"], "branch_order"),
+    ("space-3-4", BY["space-3-4"]["starter"]["guided"], "assign_vs_equal"),
+    ("cyber-3-2", BY["cyber-3-2"]["starter"]["guided"], "branch_order"),
+    ("cyber-3-3", BY["cyber-3-3"]["starter"]["guided"], "logic_shortcut"),
+    ("cyber-3-4", BY["cyber-3-4"]["starter"]["guided"], "branch_order"),
+    ("air-4-1", 'def preflight():\n    print("Flaps set")\n    print("Canopy locked")', "not_called"),
+    ("air-4-2", BY["air-4-2"]["starter"]["guided"], "print_vs_return"),
+    ("air-4-3", BY["air-4-3"]["starter"]["guided"], "arguments"),
+    ("space-4-1", BY["space-4-1"]["starter"]["guided"], "missing_block"),
+    ("space-4-2", BY["space-4-2"]["starter"]["guided"], "missing_return"),
+    ("space-4-3", BY["space-4-3"]["starter"]["guided"], "local_scope"),
+    ("cyber-4-1", BY["cyber-4-1"]["starter"]["guided"], "arguments"),
+    ("air-5-1", BY["air-5-1"]["starter"]["guided"], "infinite_loop"),
+    ("air-5-1", 'n=int(input())\nwhile n>=0:\n    print(n)\n    n-=1\nprint("LIFTOFF")', "off_by_one"),
+    ("air-5-2", BY["air-5-2"]["starter"]["guided"], "accumulator_reset"),
+    ("air-5-3", BY["air-5-3"]["starter"]["guided"], "sentinel_counted"),
+    ("air-5-4", BY["air-5-4"]["starter"]["guided"], "loop_filter"),
+    ("space-5-1", BY["space-5-1"]["starter"]["guided"], "off_by_one"),
+    ("space-5-4", BY["space-5-4"]["starter"]["guided"], "sentinel_counted"),
+    ("cyber-5-1", BY["cyber-5-1"]["starter"]["guided"], "off_by_one"),
+    ("cyber-5-2", BY["cyber-5-2"]["starter"]["guided"], "off_by_one"),
+    ("cyber-5-3", BY["cyber-5-3"]["starter"]["guided"], "loop_filter"),
     ("train-1-code", BY["train-1-code"]["starter"]["guided"], "logical_operator"),
     ("train-1-code", BY["train-1-code"]["solution"].replace("<=", "<"), "boundary"),
     ("train-2-code", BY["train-2-code"]["starter"]["guided"], "print_vs_return"),
@@ -85,26 +85,26 @@ def test_content_is_complete(ch):
     ("plan-2-code", BY["plan-2-code"]["solution"].replace("return total", "print(total").replace("- worst", "- worst)"), "print_vs_return"),
     ("train-3-code", BY["train-3-code"]["solution"].replace("< 100", "<= 100"), "off_by_one"),
 ] + [(k, BY[k]["starter"]["guided"], v) for k, v in {
-    "air-17-1": "index_base", "air-17-2": "append_result", "air-17-3": "list_length", "air-17-4": "row_col",
-    "space-17-1": "index_base", "space-17-2": "list_method", "space-17-3": "list_method", "space-17-4": "table_index",
-    "cyber-17-1": "not_a_list", "cyber-17-2": "list_method", "cyber-17-3": "type_conversion", "cyber-17-4": "row_col",
-    "air-18-1": "read_vs_readlines", "air-18-2": "file_mode", "air-18-3": "write_str", "air-18-4": "split_field",
-    "space-18-1": "read_vs_readlines", "space-18-2": "file_mode", "space-18-3": "newline", "space-18-4": "split_field",
-    "cyber-18-1": "too_many_inputs", "cyber-18-2": "file_closed", "cyber-18-3": "file_mode", "cyber-18-4": "type_conversion",
-    "air-19-1": "off_by_one", "air-19-2": "loop_filter", "air-19-3": "accumulator_reset", "air-19-4": "nested_break",
-    "space-19-1": "range_step", "space-19-2": "loop_item", "space-19-3": "bad_start", "space-19-4": "nested_ranges",
-    "cyber-19-1": "range_args", "cyber-19-2": "item_vs_index", "cyber-19-3": "compound", "cyber-19-4": "nested_count",
-    "air-20-1": "line_break", "air-20-2": "type_conversion", "air-20-3": "open_in_loop", "air-20-4": "loop_characters",
-    "space-20-1": "header_row", "space-20-2": "newline", "space-20-3": "split_field", "space-20-4": "file_mode",
-    "cyber-20-1": "split_field", "cyber-20-2": "type_conversion", "cyber-20-3": "line_break", "cyber-20-4": "related_field",
-    "air-21-1": "accumulator_reset", "air-21-2": "build_rows", "air-21-3": "search_else", "air-21-4": "early_return",
-    "space-21-1": "type_conversion", "space-21-2": "build_rows", "space-21-3": "collect", "space-21-4": "uses_global",
-    "cyber-21-1": "header_row", "cyber-21-2": "row_col", "cyber-21-3": "print_vs_return", "cyber-21-4": "early_return",
+    "air-6-1": "index_base", "air-6-2": "append_result", "air-6-3": "list_length", "air-6-4": "row_col",
+    "space-6-1": "index_base", "space-6-2": "list_method", "space-6-3": "list_method", "space-6-4": "table_index",
+    "cyber-6-1": "not_a_list", "cyber-6-2": "list_method", "cyber-6-3": "type_conversion", "cyber-6-4": "row_col",
+    "air-7-1": "read_vs_readlines", "air-7-2": "file_mode", "air-7-3": "write_str", "air-7-4": "split_field",
+    "space-7-1": "read_vs_readlines", "space-7-2": "file_mode", "space-7-3": "newline", "space-7-4": "split_field",
+    "cyber-7-1": "too_many_inputs", "cyber-7-2": "file_closed", "cyber-7-3": "file_mode", "cyber-7-4": "type_conversion",
+    "air-8-1": "off_by_one", "air-8-2": "loop_filter", "air-8-3": "accumulator_reset", "air-8-4": "nested_break",
+    "space-8-1": "range_step", "space-8-2": "loop_item", "space-8-3": "bad_start", "space-8-4": "nested_ranges",
+    "cyber-8-1": "range_args", "cyber-8-2": "item_vs_index", "cyber-8-3": "compound", "cyber-8-4": "nested_count",
+    "air-9-1": "line_break", "air-9-2": "type_conversion", "air-9-3": "open_in_loop", "air-9-4": "loop_characters",
+    "space-9-1": "header_row", "space-9-2": "newline", "space-9-3": "split_field", "space-9-4": "file_mode",
+    "cyber-9-1": "split_field", "cyber-9-2": "type_conversion", "cyber-9-3": "line_break", "cyber-9-4": "related_field",
+    "air-10-1": "accumulator_reset", "air-10-2": "build_rows", "air-10-3": "search_else", "air-10-4": "early_return",
+    "space-10-1": "type_conversion", "space-10-2": "build_rows", "space-10-3": "collect", "space-10-4": "uses_global",
+    "cyber-10-1": "header_row", "cyber-10-2": "row_col", "cyber-10-3": "print_vs_return", "cyber-10-4": "early_return",
 }.items()] + [
-    ("air-18-2", 'e = input()\nb = open("logbook.txt", "a")\nb.write(e + "\\n")', "not_closed"),
-    ("air-18-1", 'f = open("sortie.txt")', "file_name"),
-    ("air-18-2", "e = input()", "not_written"),
-    ("cyber-17-3", 'n = int(input())\na = ["login", "upload", "scan", "reset"]\nprint(a[n], a[4])', "index_range"),
+    ("air-7-2", 'e = input()\nb = open("logbook.txt", "a")\nb.write(e + "\\n")', "not_closed"),
+    ("air-7-1", 'f = open("sortie.txt")', "file_name"),
+    ("air-7-2", "e = input()", "not_written"),
+    ("cyber-6-3", 'n = int(input())\na = ["login", "upload", "scan", "reset"]\nprint(a[n], a[4])', "index_range"),
 ])
 def test_common_mistakes_are_named(cid, code, tag):
     assert H.grade(code, BY[cid])["tag"] == tag
@@ -131,9 +131,9 @@ def test_hints_lead_to_a_working_answer(ch):
     assert len(nudges) >= 3 and all(isinstance(x, str) for x in nudges) and isinstance(ch["task"], list)
     code = last["code"]
     n = CHALLENGES[ch["id"]][1]
-    if n and n > 14:                     # these lessons show the whole program
+    if n and n > 5:                     # these lessons show the whole program
         assert code + "\n" == ch["solution"]
-    elif n and n > 11:                     # later lessons: the block goes under the lines that read input
+    elif n and n > 2:                     # later lessons: the block goes under the lines that read input
         top = []
         for x in ch["starter"]["guided"].splitlines():
             if x.strip() and "input(" not in x: break
@@ -155,9 +155,9 @@ def test_each_lesson_covers_all_its_objectives_in_every_mission():
     for (k, n), ids_ in BLOCKS.items():
         have = {BY[i]["objective"] for i in ids_[:-1]}
         assert have <= set(BUILT[n].OBJECTIVES) and len(ids_) == 5
-        assert k == "air" or n == 11 or len(have) >= 2
+        assert k == "air" or n == 2 or len(have) >= 2
     for n, m in BUILT.items():
-        assert {BY[i]["objective"] for (_, q), v in BLOCKS.items() if q == n for i in v[:-1]} | {"11.1", "11.2"} >= set(m.OBJECTIVES)
+        assert {BY[i]["objective"] for (_, q), v in BLOCKS.items() if q == n for i in v[:-1]} | {c["objective"] for c in TUTORIAL} >= set(m.OBJECTIVES)
 
 def test_a_silent_endless_loop_stops_and_shows_its_line():
     r = H.run_once("n = 1\nwhile n > 0:\n    n = 1")
