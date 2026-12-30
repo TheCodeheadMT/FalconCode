@@ -19,13 +19,15 @@ export function rebind(id, code) {
   all[id] = [code]; localStorage.setItem(KEY, JSON.stringify(all));
 }
 
-export function keySettings() {
-  const note = h('p', { class: 'muted', role: 'status' }), list = h('ul', { class: 'keys' }), box = h('details', { class: 'keybox' }, h('summary', {}, 'Controls'), h('p', {}, 'Aim and fire with the mouse, or use only the keyboard: aim with the direction keys. To change a key, press its button, then press the new key.'), list, note);
+/** names and intro: a game that uses only some of the actions can give its own names for them. */
+export function keySettings(names, intro = 'Aim and fire with the mouse, or use only the keyboard: aim with the direction keys.') {
+  const acts = ACTIONS.filter(([id]) => !names || names[id]).map(([id, name]) => [id, names?.[id] || name]);
+  const note = h('p', { class: 'muted', role: 'status' }), list = h('ul', { class: 'keys' }), box = h('details', { class: 'keybox' }, h('summary', {}, 'Controls'), h('p', {}, `${intro} To change a key, press its button, then press the new key.`), list, note);
   let wait = null;
   const cancel = () => { if (wait) removeEventListener('keydown', wait, true); wait = null; };
   const draw = (focus) => {
     const now = bindings();
-    list.replaceChildren(...ACTIONS.map(([id, name]) => h('li', {}, h('span', {}, name), h('button', { class: 'btn small', 'data-key': id, 'aria-label': `${name}: ${now[id].map(keyName).join(' or ')}. Change`, onclick: (e) => {
+    list.replaceChildren(...acts.map(([id, name]) => h('li', {}, h('span', {}, name), h('button', { class: 'btn small', 'data-key': id, 'aria-label': `${name}: ${now[id].map(keyName).join(' or ')}. Change`, onclick: (e) => {
       cancel(); draw(); const b = list.querySelector(`[data-key=${id}]`); b.textContent = 'Press a key'; b.focus(); note.textContent = `Press the new key for ${name.toLowerCase()}.`;
       wait = (ev) => { ev.preventDefault(); ev.stopPropagation(); cancel(); if (ev.code && ev.code !== 'Tab') { rebind(id, ev.code); note.textContent = `${name} is now ${keyName(ev.code)}.`; } else note.textContent = 'Nothing changed.'; draw(id); };
       addEventListener('keydown', wait, true);

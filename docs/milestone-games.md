@@ -2,7 +2,7 @@
 
 The milestone games are optional. They unlock as cadets finish lessons, and nothing in a mission depends on them.
 
-Status: **pre-deployment training is built.** The planning table, phases 1 to 4 and the three scenarios are not.
+Status: **pre-deployment training, the planning table and Phase 1 are built.** Phases 2 to 4 and the scenario skins are not.
 
 ## How planning maps to the game
 
@@ -38,6 +38,30 @@ Air, Space and Cyber each lead one of phases 1 to 3. That gives 6 orders. Each r
 
 A failed phase does not end the campaign. It continues at a disadvantage, and the cadet can replay the phase.
 
+## How a plan gets its numbers
+
+- Each domain has an effect and a starting risk for each phase, and these differ by scenario. No phase order is best in all three.
+- The enemy response is drawn when planning starts. One report in the intel file points to it.
+- In the wargame, a stopped move adds no risk, bad timing adds 1 and a missed move adds 2. The worse of the two responses counts.
+- Leading phase 1 helps later: air adds 1 effect in phase 3, space widens the decision window, and cyber removes 1 risk in phase 2.
+- Training is not required for the planning table. Only Lesson 17 and the two programs are.
+
+## How Phase 1 works
+
+The cadet's program reads `intel.txt` and prints each site's name and status. Those answers label the eight sites in the game. If the saved program prints anything unclear, the game uses the real status, so nobody plays with wrong labels.
+
+| Game | Goal | Guarded sites | Ends when |
+|---|---|---|---|
+| Airlift | Parachute supplies to at least 3 of 5 clear sites, then land | Guns fire nearby, and the enemy keeps crates dropped there | The aircraft lands, or lives run out |
+| Coverage | Cover at least 6 of 8 sites with satellites | Need two satellites, and fire missiles | All sites are covered, satellites or time run out, or lives run out |
+| Quiet map | Map at least 6 of 8 network nodes and return to the gateway | A turning sensor watches the node | The probe returns, time runs out, or lives run out |
+
+- The cadet plays the game of the domain that leads Phase 1 in the approved plan. To play another, they approve a new plan.
+- The scenario, the enemy response and the risk accepted in the plan set the layout and how active the enemy is.
+- One star for finishing, two for missing no more than one site and losing no more than one life, and three for a perfect run.
+- The best result is kept for the current plan. Approving a new plan starts the phases over.
+- `tests/phase-bot.mjs` plays 54 versions: every scenario and enemy response, at risks 0, 3 and 5.
+
 ## Unlocks
 
 | Finish lesson | Unlocks | Code the cadet writes |
@@ -45,7 +69,7 @@ A failed phase does not end the campaign. It continues at a disadvantage, and th
 | 12 | Training level 1 | Friend-or-foe rule |
 | 13 | Training level 2 | Function that leads a moving target |
 | 14 | Training level 3 and boss | Loop that times the boss's shield |
-| 17 | Planning table | List of available forces |
+| 17 | Planning table | List of available forces, and a function that scores a plan |
 | 18 | Phase 1 | Read the intel file |
 | 19 | Phase 2 | Loop through threats |
 | 20 | Phase 3 | Decode intercepted messages |

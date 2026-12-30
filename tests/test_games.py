@@ -131,3 +131,22 @@ def test_training_programs_answer_for_the_game():
     assert ask(1, {"fn": "lead", "args": [[45, 14], [30, 12]]}) == [7, 4]
     assert ask(2, {"inputs": [[40, 12], [10, 15]]}) == ["Shield down in 5", "Shield down in 6"]
     assert H.probe("def lead(a, b):\n    return 'x'", {"fn": "lead", "args": [[1, 2]]}) == [None]
+
+
+def test_planning_programs_answer_for_the_game():
+    from server.content.planning import FORCES, SCENARIOS, SCORE
+    ask = lambda c, q: json.loads(H.play_json(c["solution"], json.dumps({"game": "probe", "round": q})))
+    for text, s in zip(ask(FORCES, {"inputs": [[s["arriving"], s["delayed"]] for s in SCENARIOS]}), SCENARIOS):
+        assert s["arriving"] in text and s["delayed"] not in text and text.endswith("3")
+    assert ask(SCORE, {"fn": "score", "args": [[[4, 3, 5], [2, 1, 3]], [[3, 3, 3], [1, 1, 5]]]}) == [9, 4]
+
+
+def test_the_intel_program_answers_for_the_game():
+    from server.content.phases import INTEL, SITES, intel_file
+    for scenario, s in SITES.items():
+        assert len(s["names"]) == 8 == len(set(s["names"])) and all(" " in n and len(n) <= 14 for n in s["names"])
+        for response in (0, 1):
+            assert len(set(s["guarded"][response])) == 3
+            rows = intel_file(scenario, response)
+            got = H.probe(INTEL["solution"], {"inputs": [[str(i)] for i in range(8)], "files": {"intel.txt": "".join(r + "\n" for r in rows)}})
+            assert got == [" ".join(r.split(",")[:2]) for r in rows]

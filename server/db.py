@@ -32,6 +32,7 @@ CREATE INDEX IF NOT EXISTS events_ts ON events(ts);
 CREATE INDEX IF NOT EXISTS events_hard ON events(user_id, item) WHERE kind='hard';
 CREATE TABLE IF NOT EXISTS owned(user_id INTEGER NOT NULL REFERENCES users(id), item TEXT NOT NULL, equipped INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(user_id, item));
 CREATE TABLE IF NOT EXISTS earned(user_id INTEGER NOT NULL REFERENCES users(id), achievement TEXT NOT NULL, ts REAL NOT NULL, PRIMARY KEY(user_id, achievement));
+CREATE TABLE IF NOT EXISTS plans(user_id INTEGER PRIMARY KEY REFERENCES users(id), ts REAL NOT NULL, plan TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS login_failures(who TEXT NOT NULL, ts REAL NOT NULL);
 CREATE INDEX IF NOT EXISTS failures_who ON login_failures(who, ts);
 """

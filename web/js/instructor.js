@@ -2,7 +2,7 @@ import { h, api, modeButton, toast } from './ui.js';
 const app = document.getElementById('app');
 const f = { section: '', lesson: '', mission: '', days: '0' };
 let tab = 'teach';
-const NAMES = { air: 'Air', space: 'Space', cyber: 'Cyber', tutorial: 'Tutorial', training: 'Training' };
+const NAMES = { air: 'Air', space: 'Space', cyber: 'Cyber', tutorial: 'Tutorial', training: 'Training', planning: 'Planning table', campaign: 'Campaign phases' };
 const n = (v, one, many = one + 's') => `${v} ${v === 1 ? one : many}`;
 const td = (v, num) => h('td', { class: num && 'num' }, v), th = (v, num) => h('th', { scope: 'col', class: num && 'num' }, v);
 const table = (heads, rows) => h('div', { class: 'scroll' }, h('table', { class: 'table' }, h('tr', {}, heads), rows));
