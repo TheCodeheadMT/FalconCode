@@ -13,9 +13,13 @@ export function makeApi(X, save) {
     for (const c of b.challenges) items[c.id] = { k, n: b.n, c };
     items[b.game.id] = { k, n: b.n, game: true };
   }
-  // Pre-deployment training: optional, in order, each step opened by its lesson.
-  const train = X.training.flatMap((t) => [[t.challenge.id, t.lesson], [t.game.id, t.lesson]]), levels = X.training.map((t) => t.game.id);
+  // Optional items: the lesson that opens each one, and what to finish first.
+  const optional = {}, train = X.training.flatMap((t) => [[t.challenge.id, t.lesson], [t.game.id, t.lesson]]), levels = X.training.map((t) => t.game.id);
+  train.forEach(([id, n], at) => { optional[id] = { n, first: train.slice(0, at).map(([i]) => i) }; });
   for (const t of X.training) { items[t.challenge.id] = { c: t.challenge }; items[t.game.id] = { game: true, level: true }; }
+  const drafts = X.planning.challenges.map((c) => c.id), plans = X.planning.scenarios.map((s) => s.id);
+  X.planning.challenges.forEach((c, at) => { items[c.id] = { c }; optional[c.id] = { n: X.planning.lesson, first: drafts.slice(0, at) }; });
+  for (const id of plans) { items[id] = { game: true, plan: true }; optional[id] = { n: X.planning.lesson, first: drafts }; }
   let u = save.read();
   const done = (i) => !!u.progress[i]?.passed, blockDone = (k, n) => blocks[k + n].every(done);
   const tier = (k, n) => { const seen = blocks[k + n].find((i) => u.progress[i]); return seen ? u.progress[seen].tier : Math.min(3, 1 + keys.filter((q) => q !== k && blockDone(q, n)).length); };
@@ -30,20 +34,20 @@ export function makeApi(X, save) {
     role: 'cadet', registered: true, callsign: u.callsign, section: u.section, opt_in: u.opt_in, xp: u.xp, credits: u.credits, rank: rank(u.xp), avatar: u.avatar, demo: true,
     progress: Object.fromEntries(Object.entries(u.progress).map(([k, p]) => [k, { passed: p.passed, stars: p.stars, hints: p.hints, code: p.code }])),
     tiers: Object.fromEntries(keys.map((k) => [k, Object.fromEntries(built.map((n) => [n, tier(k, n)]))])),
-    hard: levels.filter((g) => u.progress[g]?.hard), open: built.filter(lessonOpen), owned: u.owned, earned: u.earned,
+    plan: u.plan ?? null, hard: levels.filter((g) => u.progress[g]?.hard), open: built.filter(lessonOpen), owned: u.owned, earned: u.earned,
   });
   function row(id) {
     const { k, n } = items[id];
     return (u.progress[id] ??= { tier: n ? tier(k, n) : 1, passed: false, launches: 0, fails: 0, errors: 0, hints: 0, stars: 0, code: null });
   }
   function requireOpen(id) {
-    const at = train.findIndex(([i]) => i === id);
-    if (at >= 0) { if (!keys.some((k) => blockDone(k, train[at][1])) || ![...tut, ...train.slice(0, at).map(([i]) => i)].every(done)) fail(409, 'Finish the earlier step first.'); return; }
+    const o = optional[id];
+    if (o) { if (!keys.some((k) => blockDone(k, o.n)) || ![...tut, ...o.first].every(done)) fail(409, 'Finish the earlier step first.'); return; }
     const { k, n } = items[id], path = n ? [...tut, ...blocks[k + n].slice(0, blocks[k + n].indexOf(id))] : tut.slice(0, tut.indexOf(id));
     if ((n && !lessonOpen(n)) || !path.every(done)) fail(409, 'Finish the earlier step first.');
   }
   function award(id) {
-    const p = u.progress[id], it = items[id], challenge = it && !it.game, games = Object.keys(items).filter((i) => items[i].game && !items[i].level && u.progress[i]);
+    const p = u.progress[id], it = items[id], challenge = it && !it.game, games = Object.keys(items).filter((i) => items[i].game && !optional[i] && u.progress[i]);
     const all = keys.flatMap((k) => built.map((n) => [k, n]));
     const rules = {
       'first-light': tut.every(done),
@@ -60,6 +64,9 @@ export function makeApi(X, save) {
       untouchable: levels.some((g) => u.progress[g]?.hard),
       'zero-defects': levels.every((g) => u.progress[g]?.hard),
       expert: levels.every((g) => u.progress[g]?.stars === 3),
+      planner: plans.some(done),
+      strategist: plans.some((p) => u.progress[p]?.stars === 3),
+      'war-council': plans.every(done),
       constellation: games.reduce((t, g) => t + u.progress[g].stars, 0) >= 15,
       'fully-equipped': keys.some((k) => X.shop.every((i) => i.group !== k || i.id in u.owned)),
       campaign: keys.some((k) => built.every((n) => blockDone(k, n))),
@@ -70,6 +77,12 @@ export function makeApi(X, save) {
   }
   const pay = (g) => { u.xp += g.xp; u.credits += g.credits; };
   const isChallenge = (id) => items[id] && !items[id].game;
+
+  // Save a result, and pay for any stars above the best so far.
+  function scoreStars(item, stars) {
+    const p = row(item), better = Math.max(0, stars - p.stars), gained = { xp: round(R.xp_game_star * better * R.tier_xp[p.tier]), credits: R.credits_game_star * better };
+    p.launches += 1; p.stars = Math.max(p.stars, stars); p.passed ||= stars > 0; pay(gained); return gained;
+  }
 
   const calls = {
     me: state,
@@ -113,11 +126,17 @@ export function makeApi(X, save) {
       return state();
     },
     game: ({ item, stars, hard }) => {
-      if (!items[item]?.game) fail(404, 'Unknown minigame.');
+      if (!items[item]?.game || items[item].plan) fail(404, 'Unknown minigame.');
       requireOpen(item);
-      const p = row(item), better = Math.max(0, stars - p.stars), gained = { xp: round(R.xp_game_star * better * R.tier_xp[p.tier]), credits: R.credits_game_star * better };
-      p.launches += 1; p.stars = Math.max(p.stars, stars); p.passed ||= stars > 0; pay(gained); if (hard && items[item].level && stars > 0) p.hard = true;
+      const gained = scoreStars(item, stars); if (hard && items[item].level && stars > 0) u.progress[item].hard = true;
       return { gained, achievements: award(item), state: state() };
+    },
+    plan: ({ scenario, order, response, risks, stars }) => {
+      if (!plans.includes(scenario)) fail(404, 'Unknown scenario.');
+      if (new Set(order).size < 3) fail(422, 'Each domain leads one phase.');
+      requireOpen(scenario);
+      const gained = scoreStars(scenario, stars); u.plan = { scenario, order, response, risks };
+      return { gained, achievements: award(scenario), state: state() };
     },
     buy: ({ item }) => {
       const i = X.shop.find((s) => s.id === item);

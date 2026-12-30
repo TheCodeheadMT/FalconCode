@@ -5,11 +5,13 @@ import random
 import re
 import shutil
 import subprocess
+from itertools import permutations
 
 import pytest
 
 from server.content import rewards as R
-from server.content.campaign import BLOCKS, BUILT, CHALLENGES, ITEMS, MISSIONS, TRAINING, TUTORIAL
+from server.content.campaign import BLOCKS, BUILT, CHALLENGES, ITEMS, MISSIONS, PLANNING, PLANS, TRAINING, TUTORIAL
+from server.content.planning import DOMAINS, SCENARIOS, outcome
 from server.pages import FLAG, build, demo_content
 from tests.test_server import sign_in, world  # noqa: F401
 
@@ -44,18 +46,26 @@ def moves(rng):
         for k in rng.sample(list(MISSIONS), rng.choice([1, 2, 3])):
             path += BLOCKS[k, n]
         path += [i for t in TRAINING if t["lesson"] == n for i in (t["challenge"]["id"], t["game"]["id"])]
+        if n >= PLANNING["lesson"]:
+            path += ([c["id"] for c in PLANNING["challenges"]] if n == PLANNING["lesson"] else []) + rng.sample(list(PLANS), rng.choice([1, 2]))
     look = {"helmet": "#e7ebef", "stripe": "#ffc72c", "skin": "#b98262", "visor": "visor-smoke", "suit": "suit-sage", "unit": "bolt", "mission": "",
             "aircraft": "fighter", "satellite": "recon", "primary": "", "secondary": "", "accent": ""}
     for item in path:
         if rng.random() < 0.3:
             stray = rng.choice(list(ITEMS))
             yield ("attempt", {"item": stray, "kind": "launch", "passed": True, "code": "z"})
+            if stray in PLANS:
+                yield "plan", {"scenario": stray, "order": ["air", "space", "cyber"], "response": 0, "risks": [0, 0, 0], "stars": 2}
         if item in CHALLENGES:
             for _ in range(rng.choice([0, 0, 0, 1, 4])):
                 yield "hint", {"item": item}
             for _ in range(rng.choice([0, 0, 1, 2, 6])):
                 yield "attempt", {"item": item, "kind": rng.choice(["run", "launch"]), "passed": False, "error": rng.choice([None, "NameError: x"]), "code": "y"}
             yield "attempt", {"item": item, "kind": "launch", "passed": True, "code": "x"}
+        elif item in PLANS:
+            yield "game", {"item": item, "stars": 3}                      # plans are saved another way
+            yield "plan", {"scenario": item, "order": rng.choice([["air", "space", "cyber"], ["cyber", "air", "space"], ["air", "air", "space"]]),
+                           "response": rng.choice([0, 1]), "risks": [1, 2, 3], "stars": rng.choice([1, 2, 3])}
         else:
             for stars in rng.choice([[3], [1, 3], [0, 2, 1], [1]]):
                 yield "game", {"item": item, "stars": stars, "hard": rng.random() < 0.4}
@@ -63,6 +73,12 @@ def moves(rng):
             yield rng.choice(["buy", "buy", "equip"]), {"item": rng.choice(R.SHOP)["id"]}
         if rng.random() < 0.2:
             yield "avatar", {**look, "visor": rng.choice(["visor-smoke", "visor-gold"]), "suit": rng.choice(["suit-sage", "suit-field"]), "mission": rng.choice(["", *MISSIONS])}
+
+
+def outcomes():
+    """Plan numbers from the server's rule, to compare with the browser's."""
+    slips = [((0, 0, 0), (0, 0, 0)), ((2, 1, 0), (0, 2, 2)), ((2, 2, 2), (2, 2, 2))]
+    return [[s["id"], o, x, *outcome(s, o, x)] for s in SCENARIOS for o in permutations(DOMAINS) for x in slips]
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
@@ -78,7 +94,7 @@ def test_demo_follows_the_server_rules(world, tmp_path):  # noqa: F811
     content = demo_content()
     content["rules"]["section"] = "M1A"
     data = tmp_path / "runs.json"
-    data.write_text(json.dumps({"content": content, "runs": runs}))
+    data.write_text(json.dumps({"content": content, "runs": runs, "outcomes": outcomes()}))
     r = subprocess.run(["node", str(HERE / "parity.mjs"), str(data)], capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stderr[-3000:]
 

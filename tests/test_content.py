@@ -1,8 +1,10 @@
 """Every challenge must be solvable, unsolved at the start, and coach well."""
 import importlib.util, json, pathlib
+from itertools import permutations
 import pytest
 from server.content.campaign import BLOCKS, BUILT, CHALLENGES, GAMES, LEVELS, MISSIONS, OBJECTIVES, TUTORIAL
 from server.content.misconceptions import MISCONCEPTIONS
+from server.content.planning import DOMAINS, KINDS, SCENARIOS, THREATS, outcome
 from server.content.rewards import SHOP, level_for
 
 spec = importlib.util.spec_from_file_location("harness", pathlib.Path(__file__).parents[1] / "web/js/harness.py")
@@ -78,6 +80,9 @@ def test_content_is_complete(ch):
     ("train-1-code", BY["train-1-code"]["solution"].replace("<=", "<"), "boundary"),
     ("train-2-code", BY["train-2-code"]["starter"]["guided"], "print_vs_return"),
     ("train-3-code", BY["train-3-code"]["starter"]["guided"], "infinite_loop"),
+    ("plan-1-code", BY["plan-1-code"]["starter"]["guided"], "append_result"),
+    ("plan-2-code", BY["plan-2-code"]["starter"]["guided"], "list_method"),
+    ("plan-2-code", BY["plan-2-code"]["solution"].replace("return total", "print(total").replace("- worst", "- worst)"), "print_vs_return"),
     ("train-3-code", BY["train-3-code"]["solution"].replace("< 100", "<= 100"), "off_by_one"),
 ] + [(k, BY[k]["starter"]["guided"], v) for k, v in {
     "air-17-1": "index_base", "air-17-2": "append_result", "air-17-3": "list_length", "air-17-4": "row_col",
@@ -190,3 +195,26 @@ def test_cadet_code_never_touches_real_files(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     H.run_once('f = open("x.txt", "w")\nf.write("hi")\nf.close()')
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("s", SCENARIOS, ids=ids)
+def test_scenario_is_playable(s):
+    ready = [t for t in ("air defense", "engineers", "tankers") if t != s["delayed"]] + [s["arriving"]]
+    places = {p["id"] for p in s["places"]}
+    assert len(ready) == 3 and {k for k, _ in s["intel"]} == set(KINDS) and len(s["gravity"]["wrong"]) == 2
+    assert all(p in places for link in s["links"] for p in link)
+    for r in s["responses"]:
+        assert sorted(THREATS[m["threat"]]["team"] for m in r["moves"]) == sorted(ready)      # each team is needed once
+        assert all(m["from"] in places and m["to"] in places for m in r["moves"])
+
+
+def test_no_plan_wins_every_scenario():
+    best = {}
+    for s in SCENARIOS:
+        scores = {}
+        for order in permutations(DOMAINS):
+            effects, risks = outcome(s, order)
+            scores[order] = sum(effects) - max(risks)
+        best[s["id"]] = max(scores, key=scores.get)
+        assert max(scores.values()) - min(scores.values()) <= 4, scores       # every order stays worth trying
+    assert len(set(best.values())) == 3, best

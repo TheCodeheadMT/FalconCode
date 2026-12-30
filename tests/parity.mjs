@@ -2,8 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { makeApi } from '../web/js/local-api.js';
+import { outcome } from '../web/js/planner.js';
 
-const { content, runs } = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+const { content, runs, outcomes } = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 let steps = 0;
 for (const { start, calls } of runs) {
   let saved = null;
@@ -24,4 +25,8 @@ for (const { start, calls } of runs) {
 }
 const full = makeApi(content, { read: () => null, write: () => {} })('demo/start', { finished: true });
 if (full.open.length !== content.missions.air.blocks.length || full.earned.length < 15) throw new Error('The unlocked demo is not fully unlocked');
+for (const [id, order, slips, effects, risks] of outcomes) {
+  const got = outcome(content.planning.scenarios.find((s) => s.id === id), order, slips);
+  if (!isDeepStrictEqual(got, { effects, risks })) throw new Error(`Plan numbers differ: ${id} ${order} ${JSON.stringify(got)}`);
+}
 console.log(`${steps} steps match`);

@@ -4,6 +4,7 @@ To add a lesson, write a module like lesson12.py and add it to BUILT.
 """
 from . import lesson11, lesson12, lesson13, lesson14, lesson17, lesson18, lesson19, lesson20, lesson21
 from .lesson11 import TUTORIAL
+from .planning import PLANNING, SCENARIOS
 from .training import TRAINING
 
 BUILT = {11: lesson11, 12: lesson12, 13: lesson13, 14: lesson14,
@@ -36,8 +37,19 @@ for _k, _m in MISSIONS.items():
 # Pre-deployment training is optional and belongs to no lesson, so its lesson number is None.
 CHALLENGES.update({t["challenge"]["id"]: ("training", None, t["challenge"]) for t in TRAINING})
 LEVELS = {t["game"]["id"]: ("training", None, t["game"]) for t in TRAINING}
-TRAINING_PATH = [(i, t["lesson"]) for t in TRAINING for i in (t["challenge"]["id"], t["game"]["id"])]   # id, lesson that opens it
-ITEMS = {**CHALLENGES, **GAMES, **LEVELS}
+# The planning table works the same way: two programs, then a plan for each scenario.
+CHALLENGES.update({c["id"]: ("planning", None, c) for c in PLANNING["challenges"]})
+PLANS = {s["id"]: ("planning", None, s) for s in SCENARIOS}
+ITEMS = {**CHALLENGES, **GAMES, **LEVELS, **PLANS}
+
+# Optional items: id -> the lesson that opens it, and the items to finish first.
+OPTIONAL = {}
+_path = [(t["lesson"], i) for t in TRAINING for i in (t["challenge"]["id"], t["game"]["id"])]
+for _at, (_n, _i) in enumerate(_path):
+    OPTIONAL[_i] = (_n, [i for _, i in _path[:_at]])
+_codes = [c["id"] for c in PLANNING["challenges"]]
+for _i in _codes + list(PLANS):
+    OPTIONAL[_i] = (PLANNING["lesson"], _codes[:_codes.index(_i)] if _i in _codes else _codes)
 
 
 def before(n):

@@ -131,3 +131,11 @@ def test_training_programs_answer_for_the_game():
     assert ask(1, {"fn": "lead", "args": [[45, 14], [30, 12]]}) == [7, 4]
     assert ask(2, {"inputs": [[40, 12], [10, 15]]}) == ["Shield down in 5", "Shield down in 6"]
     assert H.probe("def lead(a, b):\n    return 'x'", {"fn": "lead", "args": [[1, 2]]}) == [None]
+
+
+def test_planning_programs_answer_for_the_game():
+    from server.content.planning import FORCES, SCENARIOS, SCORE
+    ask = lambda c, q: json.loads(H.play_json(c["solution"], json.dumps({"game": "probe", "round": q})))
+    for text, s in zip(ask(FORCES, {"inputs": [[s["arriving"], s["delayed"]] for s in SCENARIOS]}), SCENARIOS):
+        assert s["arriving"] in text and s["delayed"] not in text and text.endswith("3")
+    assert ask(SCORE, {"fn": "score", "args": [[[4, 3, 5], [2, 1, 3]], [[3, 3, 3], [1, 1, 5]]]}) == [9, 4]
