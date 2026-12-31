@@ -4,6 +4,7 @@ import * as space from './world-space.js';
 import * as cyber from './world-cyber.js';
 import { coat } from './aircraft.js';
 import { BASE } from './skins.js';
+import { grain, measure } from './surface.js';
 const WORLDS = { air, space, cyber };
 const B = window.BABYLON;
 const V = (x, y, z) => new B.Vector3(x, y, z);
@@ -52,6 +53,9 @@ export class Stage {
       this.shadows.usePercentageCloserFiltering = true;
       this.shadows.bias = 0.002; this.shadows.normalBias = 0.02;
       const p = this.fx = new B.DefaultRenderingPipeline('fx', true, s, [cam]);
+      // Soft shadows where parts meet: under the wings, between the straps and beside the wheels
+      const o = this.creases = new B.SSAO2RenderingPipeline('creases', s, { ssaoRatio: 0.5, blurRatio: 1 }, [cam], true, B.Constants.TEXTURETYPE_HALF_FLOAT);   // half floats keep the bright colors
+      o.radius = 0.9; o.totalStrength = 0.9; o.samples = 12; o.maxZ = 60; o.minZAspect = 0.5; o.expensiveBlur = true; o.textureSamples = 4;
       p.samples = 4; p.fxaaEnabled = true;
       p.bloomEnabled = true; p.bloomThreshold = 0.96; p.bloomWeight = 0.45; p.bloomKernel = 64; p.bloomScale = 0.5;
       p.imageProcessing.vignetteEnabled = true; p.imageProcessing.vignetteWeight = 2.2;
@@ -88,7 +92,7 @@ export class Stage {
     this.load = { n: 0, cpu: 0, gpu: 0 };
     if (!slow) return;
     this.steps = (this.steps || 0) + 1;
-    if (this.steps === 1) { this.fx.samples = 1; this.worlds.air?.dull?.(); this.engine.setHardwareScalingLevel(1); }
+    if (this.steps === 1) { this.creases.dispose(); this.fx.samples = 1; this.worlds.air?.dull?.(); this.engine.setHardwareScalingLevel(1); }
     if (this.steps === 2) { this.fx.bloomEnabled = false; this.engine.setHardwareScalingLevel(1.4); }
     if (this.steps === 3) { this.shadows.getShadowMap().refreshRate = 6; this.engine.setHardwareScalingLevel(1.8); this.meter.dispose(); }
   }
@@ -113,19 +117,21 @@ export class Stage {
   }
 
   // ---------- materials and shapes ----------
-  mat(hex, metallic = 0.3, roughness = 0.5, glow = 0) {
-    const key = [hex, metallic, roughness, glow].join();
+  mat(hex, metallic = 0.3, roughness = 0.5, glow = 0, texture = '') {
+    const key = [hex, metallic, roughness, glow, texture].join();
     this.mats ??= {};
     if (this.mats[key]) return this.mats[key];
     const m = new B.PBRMaterial(key, this.scene);
     m.albedoColor = C(hex); m.metallic = metallic; m.roughness = roughness;
     m.backFaceCulling = false; m.twoSidedLighting = true;
     if (glow) { m.emissiveColor = C(hex); m.emissiveIntensity = glow; }
+    if (texture) grain(this, m, texture);
     return (this.mats[key] = m);
   }
 
   put(mesh, parent, mat, pos, rot) {
     mesh.parent = parent; mesh.material = mat;
+    if (mat?.grain) measure(mesh, mat.grain);
     if (pos) mesh.position.set(...pos);
     if (rot) mesh.rotation.set(...rot);
     if (this.shadows && this.casting) { this.shadows.addShadowCaster(mesh); mesh.receiveShadows = true; }

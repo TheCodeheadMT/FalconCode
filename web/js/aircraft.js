@@ -19,8 +19,8 @@ function kit(s) {
   if (!s.glass) { const m = (s.glass = new B.PBRMaterial('glass', s.scene)); m.albedoColor = B.Color3.FromHexString('#7a5318').toLinearSpace(); m.metallic = 0.65; m.roughness = 0.05; m.alpha = 0.72; m.backFaceCulling = false; m.clearCoat.isEnabled = true; }
   return {
     ...coat(s),
-    edge: s.mat('#4c555d', 0.4, 0.5), hot: s.mat('#5b5450', 0.95, 0.3), black: s.mat('#0a0c0f', 0.1, 0.9), metal: s.mat('#c4cbd1', 0.85, 0.3), white: s.mat('#a9b0b6', 0.2, 0.5),
-    tyre: s.mat('#14171a', 0.05, 0.85), lit: s.mat('#66f0b6', 0, 1, 2),
+    edge: s.mat('#4c555d', 0.4, 0.5, 0, 'metal'), hot: s.mat('#5b5450', 0.95, 0.3, 0, 'metal'), black: s.mat('#0a0c0f', 0.1, 0.9), metal: s.mat('#c4cbd1', 0.85, 0.3, 0, 'metal'), white: s.mat('#a9b0b6', 0.2, 0.5, 0, 'paint'),
+    tyre: s.mat('#14171a', 0.05, 0.85, 0, 'leather'), lit: s.mat('#66f0b6', 0, 1, 2),
   };
 }
 // The hot core and exhaust plume of one engine. It points along -z.
@@ -85,7 +85,7 @@ export function fighter(s, j, w) {
   for (const k of [1, -1]) {
     const x = k * 0.56, r = big ? 0.42 : 0.35;
     s.put(s.cyl(0.9, r * 2, 0.94, 32), j, edge, [x, 0.03, -4.85], [-Math.PI / 2, 0, 0]);
-    for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.2832; s.put(s.box(r * 0.36, 0.035, 0.52), j, i % 2 ? m.hot : s.mat('#6d6058', 0.95, 0.35), [x + (r - 0.03) * Math.cos(a), 0.03 + (r - 0.03) * Math.sin(a), -5.45], [0, 0, a + Math.PI / 2]); }
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.2832; s.put(s.box(r * 0.36, 0.035, 0.52), j, i % 2 ? m.hot : s.mat('#6d6058', 0.95, 0.35, 0, 'metal'), [x + (r - 0.03) * Math.cos(a), 0.03 + (r - 0.03) * Math.sin(a), -5.45], [0, 0, a + Math.PI / 2]); }
     if (big) s.put(s.ring(r * 2.05, 0.05, 40), j, metal, [x, 0.03, -5.22], [Math.PI / 2, 0, 0]);
     flame(s, w, j, [x, 0.03, -5.5], r, 3.2, big);
   }
@@ -217,8 +217,9 @@ export function bomber(s, j, w) {
   const at = (x, c, up = true, lift = 0) => V(x, (up ? 1 : -1) * (thick(x, up) * prof(c) + lift), front(x) + (back(x) - front(x)) * c);
   const over = (x, z) => thick(x, true) * prof(Math.min(1, Math.max(0, (front(x) - z) / (front(x) - back(x)))));
   const xs = [...Array.from({ length: 23 }, (_, i) => (i / 22) * 2.7), ...Array.from({ length: 16 }, (_, i) => 2.7 + ((i + 1) / 16) * (H - 2.7))], all = [...xs.slice(1).map((x) => -x).reverse(), ...xs], cs = Array.from({ length: 25 }, (_, i) => 0.5 - 0.5 * Math.cos((Math.PI * i) / 24));
-  s.put(sheet(s, all.map((x) => cs.map((c) => at(x, c)))), j, skin); s.put(sheet(s, all.map((x) => cs.map((c) => at(x, c, false)))), j, belly);
-  const patch = (x0, x1, c0, c1, mat, lift = 0.012, up = true) => s.put(sheet(s, Array.from({ length: 9 }, (_, i) => Array.from({ length: 9 }, (_, q) => at(x0 + ((x1 - x0) * i) / 8, c0 + ((c1 - c0) * q) / 8, up, lift)))), j, mat);
+  const wing = (rows) => Object.assign(sheet(s, rows), { turned: true });
+  s.put(wing(all.map((x) => cs.map((c) => at(x, c)))), j, skin); s.put(wing(all.map((x) => cs.map((c) => at(x, c, false)))), j, belly);
+  const patch = (x0, x1, c0, c1, mat, lift = 0.012, up = true) => s.put(wing(Array.from({ length: 9 }, (_, i) => Array.from({ length: 9 }, (_, q) => at(x0 + ((x1 - x0) * i) / 8, c0 + ((c1 - c0) * q) / 8, up, lift)))), j, mat);
   // Cockpit windows, control surfaces and wingtip bands
   for (const k of [1, -1]) {
     patch(k * 0.03, k * 0.36, 0.085, 0.15, s.glass); patch(k * 0.41, k * 0.72, 0.09, 0.15, s.glass); patch(k * 0.03, k * 0.72, 0.082, 0.153, black, 0.006);
