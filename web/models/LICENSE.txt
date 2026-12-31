@@ -1,4 +1,23 @@
-The characters in this folder are made from the Microsoft Rocketbox avatar library
+AIRCRAFT
+
+Three of the aircraft are made from these models. Each one is licensed under Creative Commons
+Attribution 4.0 (CC BY 4.0, http://creativecommons.org/licenses/by/4.0/).
+
+fighter.*     "Low poly 1:1 USAF F35A" by Yi Tsung Lee (https://sketchfab.com/WTigerTw)
+              https://sketchfab.com/3d-models/low-poly-11-usaf-f35a-dc727cb5c1404f26b3a29a7e2d50bb2b
+helicopter.*  "US Army UH-60M Black Hawk low poly model" by Yi Tsung Lee (https://sketchfab.com/WTigerTw)
+              https://sketchfab.com/3d-models/us-army-uh-60m-black-hawk-low-poly-model-854bf0feee5b42dc92ac5329976f7942
+airlifter.*   "C-130J" by Oyan3D (https://sketchfab.com/oyan3D)
+              https://sketchfab.com/3d-models/c-130j-0ec8ffc5fa684077b3238a8c1dc77927
+
+FalconCode changed them with tools/planes.py: it resized them, removed unit markings, lettering and
+numbers, and replaced their paint with colors the player chooses. The game adds its own upgrades.
+The makers do not endorse FalconCode. The models come without warranties.
+
+
+CHARACTERS
+
+The characters (male.* and female.*) are made from the Microsoft Rocketbox avatar library
 (https://github.com/microsoft/Microsoft-Rocketbox): Military_Female_02, Military_Male_04 and four
 idle animations. FalconCode reduced them, removed the equipment and camouflage, and added patches
 with tools/people.py. The original license follows.

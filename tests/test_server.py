@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 from server import db
@@ -93,6 +95,21 @@ def test_avatar_body(world):
     for body in ("male", "female"):
         for file in (".bin", "-cloth.webp", "-parts.png", "-bumps.webp", "-face.webp", "-skin.png", "-face-bumps.webp"):
             assert c.get("/models/" + body + file).status_code == 200
+
+def test_aircraft_models(world):
+    c = sign_in(world)
+    credits = c.get("/models/LICENSE.txt").text
+    for craft, maker in (("fighter", "Yi Tsung Lee"), ("helicopter", "Yi Tsung Lee"), ("airlifter", "Oyan3D")):
+        line = next(x for x in credits.splitlines() if x.startswith(craft + ".*"))
+        assert maker in line                                                     # the license asks for this
+        for file in ("-art.webp", "-paint.png"):
+            assert c.get("/models/" + craft + file).status_code == 200
+        data = c.get("/models/" + craft + ".bin").content
+        size = int.from_bytes(data[:4], "little")
+        head, body = json.loads(data[4:4 + size]), len(data) - 4 - size
+        assert all(start + count * int(kind[1]) <= body for start, count, kind in head["arrays"].values())
+        labels = {g[0] for g in head["groups"]}
+        assert labels >= {"fighter": {"body", "gear", "stores", "glass"}, "helicopter": {"body", "rotor", "fan"}, "airlifter": {"body", "gear", "prop0", "prop3"}}[craft]
 
 def test_mission_patch_must_be_earned(world):
     c = sign_in(world); tutorial(c)
