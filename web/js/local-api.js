@@ -188,7 +188,7 @@ export function makeApi(X, save) {
     },
     equip: ({ item }) => { if (item in u.owned) u.owned[item] = !u.owned[item]; return { state: state() }; },
     avatar: (a) => {
-      a = { livery: '', base: '', ...a }; const sets = skins(); if (![a.livery, a.base].every((q) => !q || sets.includes(q))) fail(409, 'Finish that scenario to unlock its skins.');
+      a = { body: 'male', livery: '', base: '', ...a }; if (!['male', 'female'].includes(a.body)) fail(422, 'Check what you entered, then try again.'); const sets = skins(); if (![a.livery, a.base].every((q) => !q || sets.includes(q))) fail(409, 'Finish that scenario to unlock its skins.');
       for (const [part, free] of [['visor', 'visor-smoke'], ['suit', 'suit-sage']]) if (a[part] !== free && !X.skins.some((k) => k.suit === a[part] && sets.includes(k.id)) && !X.shop.some((i) => i.id === a[part] && !i.price && (u.teacher || done(i.needs))) && !(a[part].startsWith(part + '-') && a[part] in u.owned)) fail(409, 'Unlock that item first.');
       if (a.mission && !u.teacher && !done(blocks[a.mission + built[0]][0])) fail(409, "Pass that mission's first challenge to earn its patch.");
       u.avatar = a; return { state: state() };

@@ -25,7 +25,7 @@ from .content.crafts import CRAFTS
 from .content.networks import HOME, NETWORKS
 
 # Some systems, Windows included, serve these with a type browsers refuse to run.
-for _ext, _type in {".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".woff2": "font/woff2"}.items():
+for _ext, _type in {".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".woff2": "font/woff2", ".webp": "image/webp"}.items():
     mimetypes.add_type(_type, _ext)
 
 HTTPS = os.environ.get("FALCON_HTTPS") == "1"
@@ -584,6 +584,7 @@ PAINT = r"^(#[0-9a-fA-F]{6})?$"
 
 
 class Avatar(BaseModel):
+    body: str = Field("male", pattern="^(male|female)$")
     helmet: str = Field(pattern=HEX)
     stripe: str = Field(pattern=HEX)
     skin: str = Field(pattern=HEX)

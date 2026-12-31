@@ -43,6 +43,8 @@ Sign in at `/instructor` and choose **Play the game**. Every lesson, program, ga
 | `web/js/world-air.js`, `world-space.js`, `world-cyber.js` | 3D models for each mission |
 | `web/js/aircraft.js`, `shapes.js` | The fighter, special operations helicopter, bomber and airlifter, and shared shape builders |
 | `web/js/surface.js` | Worn paint, cloth, nylon, leather and helmet surfaces, computed when the page loads |
+| `web/js/people.js`, `web/models/` | The male and female avatars: loading, idle movement, and painting the uniform and skin tone |
+| `tools/people.py` | Makes the files in `web/models/` from the original Microsoft Rocketbox characters. Only needed to change them |
 | `web/js/airfield.js` | The airfield where the airlifter parks, and the day and dusk skies |
 | `web/js/theme.js`, `web/css/base.css` | Light and dark mode, and the USAFA colors |
 | `web/js/operators.js` | Operator reference shown in the minigames |

@@ -46,7 +46,7 @@ const missionDone = (k) => blocksOf(k).every((b) => !nextIn(b));
 const nextUp = (k) => { const q = [k, ...Object.keys(X.missions).filter((m) => m !== k)].find((m) => nextOf(m)); return q && { k: q, step: nextOf(q) }; };
 const nextButton = (k) => { const n = nextUp(k); return n && h('a', { class: 'btn primary', href: linkTo(n.step) }, `${n.k === k ? 'Start next' : `Start ${X.missions[n.k].name}`}: ${n.step.title}`); };
 // Everything the avatar endpoint stores, with defaults for a cadet who has not saved a look yet.
-const look = () => ({ helmet: '#e7ebef', stripe: '#ffc72c', skin: '#b98262', visor: 'visor-smoke', suit: 'suit-sage', unit: 'bolt', mission: '', aircraft: 'fighter', satellite: 'recon', primary: '', secondary: '', accent: '', livery: '', base: '', ...S.avatar });
+const look = () => ({ body: 'male', helmet: '#e7ebef', stripe: '#ffc72c', skin: '#b98262', visor: 'visor-smoke', suit: 'suit-sage', unit: 'bolt', mission: '', aircraft: 'fighter', satellite: 'recon', primary: '', secondary: '', accent: '', livery: '', base: '', ...S.avatar });
 const craftOf = (k) => { const c = X.crafts[k]; return c && c.options.find((o) => o.id === look()[c.part]); };
 function craftPicker(k, after) {
   const c = X.crafts[k]; if (!c) return null;
@@ -140,14 +140,20 @@ function signIn(message) {
   show(h('div', { class: 'corner' }, modeButton()), h('main', { class: 'dock auth' }, h('h1', {}, 'FalconCode'), h('p', {}, 'Learn Python. Build a jet, a satellite network and an AI cyber toolkit as you go.'), form));
 }
 
+const BODIES = [['male', 'Male'], ['female', 'Female']];
+const bodyPicker = (on, pick) => h('div', { class: 'seg', role: 'group', 'aria-label': 'Avatar' }, BODIES.map(([id, name]) => h('button', { type: 'button', 'aria-pressed': String(on === id), onclick: (e) => pick(id, e.currentTarget) }, name)));
+
 async function profile(first) {
+  let body = look().body;
+  const person = first && bodyPicker(body, (id, b) => { body = id; for (const x of b.parentNode.children) x.setAttribute('aria-pressed', String(x === b)); stage.outfit(new Set(), { ...look(), body }); });
   const sections = await api('sections'), err = h('p', { class: 'error', role: 'alert' });
   const form = h('form', { onsubmit: async (e) => {
     e.preventDefault(); const f = new FormData(form); err.textContent = '';
-    try { S = await api('profile', { callsign: f.get('callsign').trim(), section: f.get('section'), opt_in: f.has('opt') }); first ? await start() : (toast('Profile saved'), go('#/avatar')); }
+    try { S = await api('profile', { callsign: f.get('callsign').trim(), section: f.get('section'), opt_in: f.has('opt') }); if (first && body !== look().body) S = (await api('avatar', { ...look(), body })).state; first ? await start() : (toast('Profile saved'), go('#/avatar')); }
     catch (x) { err.textContent = x.status === 422 ? 'Use 2 to 16 letters, numbers, spaces, hyphens or underscores.' : x.message; }
   } },
     h('label', { class: 'field' }, 'Callsign', h('input', { name: 'callsign', maxlength: 16, required: true, autocomplete: 'off', value: S.callsign || '' }), h('small', {}, 'Other players see this name. Leave out your real name.')),
+    person && h('div', { class: 'field' }, 'Avatar', person),
     h('label', { class: 'field' }, 'Section', h('select', { name: 'section', required: true }, h('option', { value: '' }, 'Choose your section'), sections.map((s) => h('option', { value: s, selected: s === S.section }, s))), !sections.length && h('small', {}, teacher() ? 'No sections yet. Add one on the Roster tab of the instructor page.' : 'No sections yet. Ask your instructor to add one.')),
     !teacher() && h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'opt', checked: S.opt_in }), h('span', {}, 'Show me on the leaderboard', h('br'), h('small', { class: 'muted' }, 'Shows your callsign, section, level and XP. You can change this later.'))),
     err, h('div', { class: 'row-btns' }, h('button', { class: 'btn primary' }, first ? 'Report for duty' : 'Save'), !first && h('a', { class: 'btn', href: '#/avatar' }, 'Cancel')));
@@ -383,6 +389,7 @@ function avatar() {
   })));
   const toggle = (label, note, on, set) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: on, onchange: (e) => set(e.target.checked) }), h('span', {}, label, note && [h('br'), h('small', { class: 'muted' }, note)]));
   show(topbar('avatar'), h('main', { class: 'dock' }, h('div', { class: 'group' }, h('h1', {}, S.callsign), h('p', { class: 'muted' }, teacher() ? 'Instructor' : `Section ${S.section}. ${S.opt_in ? 'On' : 'Not on'} the leaderboard.`)),
+    h('div', { class: 'group', 'data-part': 'body' }, h('h2', {}, 'Avatar'), bodyPicker(L.body, (id) => save('body', id))),
     swatch('Helmet', 'helmet', [['#e7ebef', 'White'], ['#2b3036', 'Black'], ['#5f6b4f', 'Olive'], ['#24406e', 'Navy'], ['#a33b2e', 'Red'], ['#c79a2f', 'Gold']]),
     swatch('Stripe', 'stripe', [['#ffc72c', 'Class yellow'], ['#003594', 'Academy blue'], ['#ff8a3d', 'Orange'], ['#4be3a0', 'Green'], ['#6f9bff', 'Light blue'], ['#f4f6f8', 'White'], ['#e0405a', 'Crimson'], ['#a06bff', 'Violet']]),
     swatch('Skin tone', 'skin', [['#f1cfb4', 'Tone 1'], ['#dba67f', 'Tone 2'], ['#b98262', 'Tone 3'], ['#8f5d40', 'Tone 4'], ['#643f2b', 'Tone 5'], ['#3f281d', 'Tone 6']]),

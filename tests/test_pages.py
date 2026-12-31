@@ -78,7 +78,7 @@ def moves(rng):
         if rng.random() < 0.3:
             yield "plan/switch", {"item": rng.choice(list(PLANS))}
         if rng.random() < 0.2:
-            yield "avatar", {**look, "visor": rng.choice(["visor-smoke", "visor-gold"]), "suit": rng.choice(["suit-sage", "suit-field", "suit-harbor"]), "livery": rng.choice(["", "signal", "relief"]), "base": rng.choice(["", "harbor", "signal"]), "mission": rng.choice(["", *MISSIONS])}
+            yield "avatar", {**look, **rng.choice([{}, {"body": "female"}, {"body": "male"}, {"body": "other"}]), "visor": rng.choice(["visor-smoke", "visor-gold"]), "suit": rng.choice(["suit-sage", "suit-field", "suit-harbor"]), "livery": rng.choice(["", "signal", "relief"]), "base": rng.choice(["", "harbor", "signal"]), "mission": rng.choice(["", *MISSIONS])}
 
 
 def outcomes():
