@@ -15,7 +15,7 @@ export function coat(s) {
   trim.albedoColor = B.Color3.FromHexString(c.accent).toLinearSpace();
   return { skin, belly: second, second, trim };
 }
-function kit(s) {
+export function kit(s) {
   if (!s.glass) { const m = (s.glass = new B.PBRMaterial('glass', s.scene)); m.albedoColor = B.Color3.FromHexString('#7a5318').toLinearSpace(); m.metallic = 0.65; m.roughness = 0.05; m.alpha = 0.72; m.backFaceCulling = false; m.clearCoat.isEnabled = true; }
   return {
     ...coat(s),
@@ -24,7 +24,7 @@ function kit(s) {
   };
 }
 // The hot core and exhaust plume of one engine. It points along -z.
-function flame(s, w, parent, [x, y, z], r, len, big, rings = true) {
+export function flame(s, w, parent, [x, y, z], r, len, big, rings = true) {
   const cast = s.casting; s.casting = false;
   const core = new B.PBRMaterial('core', s.scene); core.albedoColor = B.Color3.Black(); core.emissiveColor = B.Color3.FromHexString(big ? '#ff8a3a' : '#a8401a').toLinearSpace(); core.backFaceCulling = false;
   s.put(B.MeshBuilder.CreateDisc('d', { radius: r * 0.9, tessellation: 28 }, s.scene), parent, core, [x, y, z + 0.15]);
@@ -42,18 +42,18 @@ function gear(s, j, m, legs) {
     if (top > -0.5) s.put(s.box(0.03, 0.55, k ? 1.3 : 0.9), j, m.white, [x + (k ? k * 0.42 : 0.3), -0.7, z], [0, 0, k * 0.25]);
   }
 }
-function missile(s, j, m, [x, y, z], q = 1) {
+export function missile(s, j, m, [x, y, z], q = 1) {
   const n = new B.TransformNode('missile', s.scene); n.parent = j; n.position.set(x, y, z); n.scaling.setAll(q);
   s.put(s.cyl(2.5, 0.15, 0.15, 20), n, m.white, null, [Math.PI / 2, 0, 0]); s.put(s.cyl(0.42, 0.01, 0.15, 20), n, s.mat('#2c3238', 0.5, 0.25), [0, 0, 1.46], [Math.PI / 2, 0, 0]); s.put(s.cyl(0.07, 0.156, 0.156, 20), n, m.trim, [0, 0, 0.8], [Math.PI / 2, 0, 0]);
   for (let i = 0; i < 4; i++) for (const [fz, len] of [[-1.05, 0.2], [0.35, 0.13]]) { const a = i * 1.5708 + 0.785; s.put(s.box(len, 0.015, 0.24), n, m.edge, [(0.07 + len / 2) * Math.cos(a), (0.07 + len / 2) * Math.sin(a), fz], [0, 0, a]); }
   s.put(s.box(0.09, 0.26, 1.1), n, m.edge, [0, 0.19, -0.1]);
 }
-function tank(s, j, m, [x, y, z], q = 1) {
+export function tank(s, j, m, [x, y, z], q = 1) {
   const r2 = smooth([[1.9, 0.01], [1.3, 0.2], [0.3, 0.29], [-1.2, 0.27], [-2.3, 0.02]], 22);
   s.put(sheet(s, r2.map(([dz, r]) => Array.from({ length: 21 }, (_, i) => V(x + q * r * Math.cos(i * 0.31416), y + q * r * Math.sin(i * 0.31416), z + q * dz)))), j, m.belly); s.put(s.box(0.1, 0.36, 1.2 * q), j, m.edge, [x, y + 0.3, z]);
 }
-const sensorBall = (s, j, p, d = 0.17) => { const e = s.put(B.MeshBuilder.CreatePolyhedron('eots', { type: 2, size: d }, s.scene), j, s.mat('#6b4a12', 0.95, 0.04), p); e.scaling.y = 0.8; };
-const lamps = (s, j, x, y, z) => { for (const [k, c] of [[1, '#ff4b4b'], [-1, '#4bff8a']]) s.put(s.ball(0.07, 8), j, s.mat(c, 0, 1, 3), [k * x, y, z]); };
+export const sensorBall = (s, j, p, d = 0.17) => { const e = s.put(B.MeshBuilder.CreatePolyhedron('eots', { type: 2, size: d }, s.scene), j, s.mat('#6b4a12', 0.95, 0.04), p); e.scaling.y = 0.8; };
+export const lamps = (s, j, x, y, z) => { for (const [k, c] of [[1, '#ff4b4b'], [-1, '#4bff8a']]) s.put(s.ball(0.07, 8), j, s.mat(c, 0, 1, 3), [k * x, y, z]); };
 const canopy = (s, j, m, rows, base, bows) => {
   const can = smooth(rows, 26); s.put(sheet(s, can.map((r) => arch(r, 16, base))), j, s.glass);
   for (const b of bows) s.put(tube(s, arch(can[b], 16, base).map((p) => p.asArray()), Array(17).fill(0.022), 8), j, m.edge);
@@ -211,7 +211,7 @@ export function airlifter(s, parent, w) {
 
 export function bomber(s, j, w) {
   const g = s.gear, m = kit(s), { skin, belly, second, edge, black, trim, metal } = m, big = g.has('air-engines'), H = 6.6;
-  const front = (x) => 4.4 - 0.74 * (Math.sqrt(x * x + 0.16) - 0.4), back = (x) => { const a = Math.abs(x); return a < 2.7 ? -2.9 + (a / 2.7) * 2.2 : -0.7 - ((a - 2.7) / (H - 2.7)) * 1.2; };
+  const front = (x) => 4.4 - 0.74 * (Math.sqrt(x * x + 0.16) - 0.4), SAW = [[0, -2.75], [0.8591, -2.0], [1.7182, -2.75], [3.4313, -1.05], [H, -2.0]], back = (x) => { const a = Math.min(H, Math.abs(x)), i = Math.max(1, SAW.findIndex((q) => a <= q[0])), [x0, z0] = SAW[i - 1], [x1, z1] = SAW[i]; return z0 + ((a - x0) / (x1 - x0)) * (z1 - z0); };   // the sawtooth back edge
   const prof = (c) => 10 * (0.2969 * Math.sqrt(c) - 0.126 * c - 0.3516 * c * c + 0.2843 * c ** 3 - 0.1036 * c ** 4);
   const thick = (x, up) => { const q = 1 - Math.abs(x) / H; return up ? 0.05 + 0.26 * q + 0.56 * Math.exp(-((x / 1.15) ** 2)) : 0.05 + 0.2 * q + 0.24 * Math.exp(-((x / 1.7) ** 2)); };
   const at = (x, c, up = true, lift = 0) => V(x, (up ? 1 : -1) * (thick(x, up) * prof(c) + lift), front(x) + (back(x) - front(x)) * c);
@@ -229,7 +229,7 @@ export function bomber(s, j, w) {
     s.put(sheet(s, zs.map((z, i) => Array.from({ length: 19 }, (_, q) => { const a = (Math.PI * q) / 18, x = cx + wd * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.7; return V(x, over(x, z) - 0.03 + hi * up[i] * Math.sin(a) ** 0.8, z + 0.12 * Math.sin(a)); }))), j, second);
     s.put(sheet(s, [0, 1].map((e) => Array.from({ length: 19 }, (_, q) => { const a = (Math.PI * q) / 18, x = cx + (wd - 0.05) * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.7; return V(x, over(x, 1.95) - 0.03 + e * (hi * 0.8 - 0.05) * Math.sin(a) ** 0.8, 1.95); }))), j, black);
     patch(cx - 0.42, cx + 0.42, 0.8, 0.97, m.hot, 0.012); patch(cx - 0.34, cx + 0.34, 0.83, 0.93, big ? s.mat('#ff8a3a', 0, 1, 1.1) : black, 0.02);
-    const slot = new B.TransformNode('slot', s.scene); slot.parent = j; slot.position.set(cx, 0.1, back(1.55) + 0.05); slot.scaling.set(1.9, 0.4, 1); flame(s, w, slot, [0, 0, 0], big ? 0.24 : 0.18, 2.4, big, false);
+    const slot = new B.TransformNode('slot', s.scene); slot.parent = j; slot.position.set(cx, 0.03, back(1.55) + 0.1); slot.scaling.set(1.9, 0.22, 1); flame(s, w, slot, [0, 0, 0], big ? 0.24 : 0.18, 2.4, big, false);
   }
   // Weapon bay doors
   for (const k of [1, -1]) patch(k * 0.05, k * 0.75, 0.38, 0.72, edge, 0.008, false);

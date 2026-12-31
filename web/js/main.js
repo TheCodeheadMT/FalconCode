@@ -399,7 +399,7 @@ function avatar() {
     gear('Visor', 'visor', { id: 'visor-smoke', name: 'Smoke visor' }), gear('Flight suit', 'suit', { id: 'suit-sage', name: 'Sage suit' }),
     h('div', { class: 'group' }, h('h2', {}, 'Settings'), modePicker(), toggle('Sound effects', '', sound.on, (v) => { store.set('sound', v ? 'on' : 'off'); sound.play('tap'); }),
       toggle('Simpler graphics', 'Use this if the game feels slow. The page reloads.', store.get('quality') === 'low', (v) => { store.set('quality', v ? 'low' : 'high'); location.reload(); }),
-      h('div', { class: 'row-btns' }, h('a', { class: 'btn small', href: '#/profile' }, 'Edit profile'), h('button', { class: 'btn small', onclick: () => act(async () => { if (DEMO && !confirm('Start over? This erases your progress in this browser.')) return; await api('logout', {}); S = null; location.hash = ''; signIn(); }) }, DEMO ? 'Start over' : 'Sign out')))));
+      h('div', { class: 'row-btns' }, h('a', { class: 'btn small', href: '#/profile' }, 'Edit profile'), h('button', { class: 'btn small', onclick: () => act(async () => { if (DEMO && !confirm('Start over? This erases your progress in this browser.')) return; await api('logout', {}); S = null; location.hash = ''; signIn(); }) }, DEMO ? 'Start over' : 'Sign out')), h('a', { class: 'link', style: 'justify-self:start', href: 'models/LICENSE.txt', target: '_blank', rel: 'noopener' }, 'Who made the 3D models'))));
 }
 
 function modePicker() {

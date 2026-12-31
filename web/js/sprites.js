@@ -1,6 +1,7 @@
 // Turns the 3D models into flat pictures for the side-scrolling games, so cadets play as their own avatar and aircraft.
 import { B, V, node, tube } from './shapes.js';
-import { CRAFT, fabrics, leg, torso } from './world-air.js';
+import { craft as build, fabrics, leg, torso } from './world-air.js';
+import { PLANES, load as loadPlane } from './planes.js';
 
 const SCALE = 110;                                     // pixels for each meter of a person
 const HIP = 0.9, KNEE = 0.5;
@@ -92,8 +93,9 @@ async function machines(s) {
 }
 
 async function craft(s, kind = s.look.aircraft, above = false) {
+  if (s.high && PLANES[kind]) await loadPlane(kind);
   const jet = new B.TransformNode('flyby', s.scene); s.wheelsUp = true;
-  try { (CRAFT[kind] || CRAFT.fighter)(s, jet, { flames: [] }); } finally { s.wheelsUp = false; }
+  try { build(s, kind, jet, { flames: [] }); } finally { s.wheelsUp = false; }
   s.fuse(jet); if (above) jet.rotation.z = -Math.PI / 2; jet.computeWorldMatrix(true); jet.getChildMeshes().forEach((m) => m.computeWorldMatrix(true));
   const { min, max } = jet.getHierarchyBoundingVectors(true), size = Math.max(max.z - min.z, max.x - min.x) / 2 + 0.6, y = (min.y + max.y) / 2, tall = (max.y - min.y) / 2 + 1;
   try { return await snap(s, jet, [-size, size, y - tall, y + tall], 640 / (2 * size), above ? 0 : 0.35); } finally { jet.dispose(); }

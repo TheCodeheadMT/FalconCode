@@ -13,7 +13,7 @@ export function globe(s, r, n = 96) {
 }
 // A sphere that glows at its edge, for air and shields.
 B.Effect.ShadersStore.rimVertexShader = 'precision highp float;attribute vec3 position,normal;uniform mat4 world,viewProjection;varying vec3 p,n;void main(){vec4 w=world*vec4(position,1.);p=w.xyz;n=mat3(world)*normal;gl_Position=viewProjection*w;}';
-B.Effect.ShadersStore.rimFragmentShader = 'precision highp float;uniform vec3 eye,tint;uniform float power,strength;varying vec3 p,n;void main(){float e=1.-abs(dot(normalize(eye-p),normalize(n)));gl_FragColor=vec4(tint,strength*pow(e,power));}';
+B.Effect.ShadersStore.rimFragmentShader = 'precision highp float;uniform vec3 eye,tint;uniform float power,strength;varying vec3 p,n;void main(){float e=max(0.,1.-abs(dot(normalize(eye-p),normalize(n))));gl_FragColor=vec4(tint,strength*pow(e,power));}';
 export function halo(s, r, hex, power = 3, strength = 0.8) {
   const m = s.ball(r * 2, 64), a = new B.ShaderMaterial('halo', s.scene, 'rim', { attributes: ['position', 'normal'], uniforms: ['world', 'viewProjection', 'eye', 'tint', 'power', 'strength'], needAlphaBlending: true });
   a.setColor3('tint', B.Color3.FromHexString(hex).toLinearSpace()); a.setFloat('power', power); a.setFloat('strength', strength); a.alphaMode = B.Engine.ALPHA_ADD; a.onBindObservable.add(() => a.getEffect().setVector3('eye', s.scene.activeCamera.globalPosition));

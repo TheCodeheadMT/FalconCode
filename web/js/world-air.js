@@ -5,9 +5,18 @@ import { fit } from './upgrades.js';
 import { B, V, sheet, smooth, tube } from './shapes.js';
 import { grain } from './surface.js';
 import { load, person, stand } from './people.js';
+import { PLANES, load as loadPlane, plane } from './planes.js';
 import { BASE, SUIT, decorate, weave } from './skins.js';
 export { load as preload };
-export const CRAFT = { fighter, helicopter, bomber, airlifter };
+// Three of the aircraft are detailed models once their files are here, or the simple ones with Simpler graphics or if they cannot load. The bomber is always the one in aircraft.js.
+const SIMPLE = { fighter, helicopter, bomber, airlifter };
+export function craft(s, name, j, w) {
+  if (!SIMPLE[name]) name = 'fighter';
+  const box = s.high && plane(name);
+  if (!s.high || !PLANES[name] || box?.failed) return SIMPLE[name](s, j, w);
+  if (box?.ready) return PLANES[name](s, j, w);
+  loadPlane(name).then(() => { if (s.look.aircraft === name) s.dress('air'); });
+}
 export function build(s) {
   const top = new B.TransformNode('air', s.scene), root = new B.TransformNode('hangar', s.scene), w = { root: top, hall: root }; root.parent = top;
   const floor = B.MeshBuilder.CreateGround('floor', { width: 44, height: 44 }, s.scene), fm = new B.PBRMaterial('floor', s.scene);
@@ -55,7 +64,7 @@ export function dress(s) {
   const w = s.worlds.air; w.jet?.dispose(); w.pilot?.dispose(); w.kit?.dispose(); w.decor?.dispose(); w.restyle(); s.casting = true;
   const out = s.look.aircraft === 'airlifter'; if (out) w.field ??= airfield.build(s, w.root); w.hall.setEnabled(!out); w.field?.root.setEnabled(out);
   const j = (w.jet = new B.TransformNode('jet', s.scene)); j.parent = w.root; j.position.y = 1.62;
-  w.flames = []; w.rotor = w.fan = w.props = null; (CRAFT[s.look.aircraft] || fighter)(s, j, w);
+  w.flames = []; w.rotor = w.fan = w.props = null; craft(s, s.look.aircraft, j, w);
   w.pilot = pilot(s); w.pilot.parent = w.root; w.pilot.position.set(3.7, 0, out ? 5.3 : 3.9); w.pilot.rotation.y = 0.35;
   w.kit = new B.TransformNode('kit', s.scene); w.kit.parent = w.root; w.move = fit(s, 'air', w.kit); s.casting = false;
   w.decor = decorate(s, w.root, s.look.base, out);
