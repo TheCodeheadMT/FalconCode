@@ -1,4 +1,5 @@
 // Shared shape builders for the 3D models.
+import { grain } from './surface.js';
 export const B = window.BABYLON, V = (x, y, z) => new B.Vector3(x, y, z);
 export const smooth = (keys, n) => {               // Catmull-Rom through rows of numbers
   const out = [];
@@ -42,9 +43,16 @@ export function hull(s, slot, base, camo, design, accent) {
   if (had) { draw(had.albedoTexture.getContext()); had.albedoTexture.update(); had.paintKey = key; return had; }
   s.seams ??= s.relief(S, (g) => { g.fillStyle = '#999'; g.fillRect(0, 0, S, S); paint(g, '#333', '#a6a6a6', '#707070'); });
   const m = new B.PBRMaterial('hull-' + slot, s.scene); m.paintKey = key;
-  m.albedoTexture = s.painted(S, S, draw); m.bumpTexture = s.seams; m.metallic = 0.35; m.roughness = 0.46; m.backFaceCulling = false; m.twoSidedLighting = true;
+  m.albedoTexture = s.painted(S, S, draw); m.bumpTexture = s.seams; m.metallic = 0.4; m.roughness = 0.54;   // sheets have both sides, so each side is drawn once
   m.clearCoat.isEnabled = true; m.clearCoat.intensity = 0.25; m.clearCoat.roughness = 0.35;
-  return (s.hulls[slot] = m);
+  // Seams are matte and dirty. Each access door has its own shine, as if it was painted on a different day.
+  s.panels ??= s.painted(S, S, (g) => {
+    g.fillStyle = '#ffd0ff'; g.fillRect(0, 0, S, S);
+    for (const [x, y, w, h] of doors) { g.fillStyle = `rgb(255,${165 + ((x * 7 + y) % 90 | 0)},255)`; g.fillRect(x, y, w, h); }
+    g.filter = 'blur(4px)'; g.strokeStyle = 'rgba(120,255,200,.75)'; g.lineWidth = 5; for (const [x, y, w, h] of lines) { g.beginPath(); g.moveTo(x, y); g.lineTo(h ? x : w, h ? y + h : y); g.stroke(); }
+  });
+  m.metallicTexture = s.panels; m.useAmbientOcclusionFromMetallicTextureRed = true; m.useRoughnessFromMetallicTextureGreen = true; m.useRoughnessFromMetallicTextureAlpha = false; m.useMetallnessFromMetallicTextureBlue = true;
+  grain(s, m, 'paint'); return (s.hulls[slot] = m);
 }
 
 // A smooth wing. Corners: root front, root back, tip front, tip back. t0 and t1 are thickness.
@@ -56,7 +64,7 @@ export function foil(s, rf, rb, tf, tb, t0, t1) {
     for (let i = 0; i <= 2 * N; i++) { const side = i <= N ? 1 : -1, c = 0.5 - 0.5 * Math.cos((Math.PI * (i <= N ? i : 2 * N - i)) / N); row.push(B.Vector3.Lerp(a, b, c).add(up.scale(side * t * shape(c)))); }
     rows.push(row);
   }
-  return sheet(s, rows);
+  return Object.assign(sheet(s, rows), { turned: true });
 }
 export const pair = (s, parent, mat, ...a) => { for (const k of [1, -1]) s.put(foil(s, ...a.slice(0, 4).map(([x, y, z]) => [x * k, y, z]), a[4], a[5]), parent, mat); };
 export const tube = (s, pts, radii, n = 16) => { const rows = smooth(pts.map((p, i) => [...p, radii[i]]), 20); return B.MeshBuilder.CreateTube('tube', { path: rows.map((r) => V(r[0], r[1], r[2])), radiusFunction: (i) => rows[i][3], tessellation: n, cap: B.Mesh.CAP_ALL }, s.scene); };
