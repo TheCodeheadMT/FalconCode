@@ -2,5 +2,8 @@
 web/vendor/** -text linguist-vendored
 *.woff2 binary
 *.env binary
+*.bin binary
+*.webp binary
+*.png binary
 *.wasm binary
 *.zip binary

@@ -83,6 +83,17 @@ def test_shop(world):
     c.post("/api/buy", json={"item": "visor-gold"})
     assert c.post("/api/avatar", json=look).status_code == 200
 
+def test_avatar_body(world):
+    c = sign_in(world)
+    look = {"helmet": "#ffffff", "stripe": "#ff0000", "skin": "#aa7755", "visor": "visor-smoke", "suit": "suit-sage"}
+    assert c.post("/api/avatar", json=look).json()["state"]["avatar"]["body"] == "male"      # looks saved before there was a choice
+    assert c.post("/api/avatar", json={**look, "body": "female"}).json()["state"]["avatar"]["body"] == "female"
+    assert c.get("/api/me").json()["avatar"]["body"] == "female"
+    assert c.post("/api/avatar", json={**look, "body": "../x"}).status_code == 422
+    for body in ("male", "female"):
+        for file in (".bin", "-cloth.webp", "-parts.png", "-bumps.webp", "-face.webp", "-skin.png", "-face-bumps.webp"):
+            assert c.get("/models/" + body + file).status_code == 200
+
 def test_mission_patch_must_be_earned(world):
     c = sign_in(world); tutorial(c)
     look = {"helmet": "#ffffff", "stripe": "#ff0000", "skin": "#aa7755", "visor": "visor-smoke", "suit": "suit-sage", "unit": "talon", "mission": "air"}

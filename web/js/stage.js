@@ -17,7 +17,7 @@ const VIEWS = {
   cyber: { a: 0.9, b: 1.33, r: 17, t: [0, 2.35, 0], lim: [null, null, 0.6, 1.5, 9, 22] },
 };
 
-const LOOK = { helmet: '#e7ebef', stripe: '#ffc72c', skin: '#b98262', visor: 'visor-smoke', suit: 'suit-sage', unit: 'bolt', mission: '', aircraft: 'fighter', satellite: 'recon', primary: '', secondary: '', accent: '', livery: '', base: '' };
+const LOOK = { body: 'male', helmet: '#e7ebef', stripe: '#ffc72c', skin: '#b98262', visor: 'visor-smoke', suit: 'suit-sage', unit: 'bolt', mission: '', aircraft: 'fighter', satellite: 'recon', primary: '', secondary: '', accent: '', livery: '', base: '' };
 const SIZE = { air: { helicopter: 0.94, bomber: 1.12, airlifter: 1.16 } };   // how far back the camera stands for each craft
 
 export class Stage {
@@ -243,6 +243,7 @@ export class Stage {
     if (!this.worlds[world]) { this.worlds[world] = WORLDS[world].build(this); this.dress(world); }
     for (const [k, w] of Object.entries(this.worlds)) { w.root.setEnabled(k === world); if (k === 'space' && w.links) w.links.setEnabled(k === world); }
     this.mood(world);
+    if (view === 'avatar' && this.high) ['male', 'female'].forEach(air.preload);   // so switching is quick
     if (!changed && !again) return;
     const v = VIEWS[view], cam = this.cam, wide = view === 'air';
     // The hangar has walls, so widen the lens there instead of backing the camera into one.
